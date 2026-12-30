@@ -1,0 +1,229 @@
+{
+  "stories": [
+    {
+      "id": 11,
+      "title": "Alice's Adventures in Wonderland",
+      "author": "Lewis Carroll",
+      "language": "en",
+      "category": "classic",
+      "gutenberg_url": "https://www.gutenberg.org/files/11/11-h/11-h.htm",
+      "tags": ["fantasy", "adventure", "classic"]
+    },
+    {
+      "id": 12,
+      "title": "Through the Looking-Glass",
+      "author": "Lewis Carroll",
+      "language": "en",
+      "category": "classic",
+      "gutenberg_url": "https://www.gutenberg.org/files/12/12-h/12-h.htm",
+      "tags": ["fantasy", "adventure", "classic"]
+    },
+    {
+      "id": 55,
+      "title": "The Wonderful Wizard of Oz",
+      "author": "L. Frank Baum",
+      "language": "en",
+      "category": "classic",
+      "gutenberg_url": "https://www.gutenberg.org/files/55/55-h/55-h.htm",
+      "tags": ["fantasy", "adventure", "classic"]
+    },
+    {
+      "id": 105,
+      "title": "The Golden Goose",
+      "author": "Brothers Grimm",
+      "language": "en",
+      "category": "grimm",
+      "gutenberg_url": "https://www.gutenberg.org/files/105/105-h/105-h.htm",
+      "tags": ["fairy_tale", "grimm", "classic"]
+    },
+    {
+      "id": 108,
+      "title": "Hansel and Gretel",
+      "author": "Brothers Grimm",
+      "language": "en",
+      "category": "grimm",
+      "gutenberg_url": "https://www.gutenberg.org/files/108/108-h/108-h.htm",
+      "tags": ["fairy_tale", "grimm", "classic"]
+    },
+    {
+      "id": 229,
+      "title": "Rumpelstiltskin",
+      "author": "Brothers Grimm",
+      "language": "en",
+      "category": "grimm",
+      "gutenberg_url": "https://www.gutenberg.org/files/229/229-h/229-h.htm",
+      "tags": ["fairy_tale", "grimm", "classic"]
+    },
+    {
+      "id": 10500,
+      "title": "The Brave Little Tailor",
+      "author": "Brothers Grimm",
+      "language": "en",
+      "category": "grimm",
+      "gutenberg_url": "https://www.gutenberg.org/files/10500/10500-h/10500-h.htm",
+      "tags": ["fairy_tale", "grimm", "classic"]
+    },
+    {
+      "id": 27850,
+      "title": "The Elves and the Shoemaker",
+      "author": "Brothers Grimm",
+      "language": "en",
+      "category": "grimm",
+      "gutenberg_url": "https://www.gutenberg.org/files/27850/27850-h/27850-h.htm",
+      "tags": ["fairy_tale", "grimm", "classic"]
+    },
+    {
+      "id": 24571,
+      "title": "Struwwelpeter",
+      "author": "Heinrich Hoffmann",
+      "language": "de",
+      "category": "german",
+      "gutenberg_url": "https://www.gutenberg.org/files/24571/24571-h/24571-h.htm",
+      "tags": ["fairy_tale", "german", "classic", "illustrated"]
+    },
+    {
+      "id": 12116,
+      "title": "Struwwelpeter (English)",
+      "author": "Heinrich Hoffmann",
+      "language": "en",
+      "category": "english",
+      "gutenberg_url": "https://www.gutenberg.org/files/12116/12116-h/12116-h.htm",
+      "tags": ["fairy_tale", "english", "classic", "illustrated"]
+    },
+    {
+      "id": 24371,
+      "title": "Max und Moritz",
+      "author": "Wilhelm Busch",
+      "language": "de",
+      "category": "german",
+      "gutenberg_url": "https://www.gutenberg.org/files/24371/24371-h/24371-h.htm",
+      "tags": ["fairy_tale", "german", "classic", "illustrated", "comical"]
+    },
+    {
+      "id": 19994,
+      "title": "Max und Moritz (English)",
+      "author": "Wilhelm Busch",
+      "language": "en",
+      "category": "english",
+      "gutenberg_url": "https://www.gutenberg.org/files/19994/19994-h/19994-h.htm",
+      "tags": ["fairy_tale", "english", "classic", "illustrated", "comical"]
+    },
+    {
+      "id": 1597,
+      "title": "Andersen's Fairy Tales",
+      "author": "Hans Christian Andersen",
+      "language": "en",
+      "category": "andersen",
+      "gutenberg_url": "https://www.gutenberg.org/files/1597/1597-h/1597-h.htm",
+      "tags": ["fairy_tale", "andersen", "classic", "collection"]
+    },
+    {
+      "id": 17860,
+      "title": "Stories from Hans Andersen",
+      "author": "Hans Christian Andersen",
+      "language": "en",
+      "category": "andersen",
+      "gutenberg_url": "https://www.gutenberg.org/files/17860/17860-h/17860-h.htm",
+      "tags": ["fairy_tale", "andersen", "classic", "collection"]
+    },
+    {
+      "id": 2781,
+      "title": "Just So Stories",
+      "author": "Rudyard Kipling",
+      "language": "en",
+      "category": "classic",
+      "gutenberg_url": "https://www.gutenberg.org/files/2781/2781-h/2781-h.htm",
+      "tags": ["fairy_tale", "kipling", "classic", "animal"]
+    },
+    {
+      "id": 708,
+      "title": "The Princess and the Goblin",
+      "author": "George MacDonald",
+      "language": "en",
+      "category": "classic",
+      "gutenberg_url": "https://www.gutenberg.org/files/708/708-h/708-h.htm",
+      "tags": ["fantasy", "macdonald", "classic"]
+    },
+    {
+      "id": 236,
+      "title": "The Jungle Book",
+      "author": "Rudyard Kipling",
+      "language": "en",
+      "category": "classic",
+      "gutenberg_url": "https://www.gutenberg.org/files/236/236-h/236-h.htm",
+      "tags": ["adventure", "kipling", "classic", "animal"]
+    },
+    {
+      "id": 21585,
+      "title": "The Secret Garden",
+      "author": "Frances Hodgson Burnett",
+      "language": "en",
+      "category": "classic",
+      "gutenberg_url": "https://www.gutenberg.org/files/21585/21585-h/21585-h.htm",
+      "tags": ["fantasy", "burnett", "classic", "children"]
+    },
+    {
+      "id": 289,
+      "title": "The Wind in the Willows",
+      "author": "Kenneth Grahame",
+      "language": "en",
+      "category": "classic",
+      "gutenberg_url": "https://www.gutenberg.org/files/289/289-h/289-h.htm",
+      "tags": ["fantasy", "grahame", "classic", "animal"]
+    },
+    {
+      "id": 120,
+      "title": "Treasure Island",
+      "author": "Robert Louis Stevenson",
+      "language": "en",
+      "category": "classic",
+      "gutenberg_url": "https://www.gutenberg.org/files/120/120-h/120-h.htm",
+      "tags": ["adventure", "stevenson", "classic", "pirate"]
+    },
+    {
+      "id": 11757,
+      "title": "The Velveteen Rabbit",
+      "author": "Margery Williams Bianco",
+      "language": "en",
+      "category": "classic",
+      "gutenberg_url": "https://www.gutenberg.org/files/11757/11757-h/11757-h.htm",
+      "tags": ["fantasy", "bianco", "classic", "children"]
+    },
+    {
+      "id": 271,
+      "title": "Black Beauty",
+      "author": "Anna Sewell",
+      "language": "en",
+      "category": "classic",
+      "gutenberg_url": "https://www.gutenberg.org/files/271/271-h/271-h.htm",
+      "tags": ["animal", "sewell", "classic", "children"]
+    },
+    {
+      "id": 146,
+      "title": "A Little Princess",
+      "author": "Frances Hodgson Burnett",
+      "language": "en",
+      "category": "classic",
+      "gutenberg_url": "https://www.gutenberg.org/files/146/146-h/146-h.htm",
+      "tags": ["children", "burnett", "classic"]
+    },
+    {
+      "id": 1456,
+      "title": "An Episode under the Terror",
+      "author": "Honoré de Balzac",
+      "language": "en",
+      "category": "placeholder",
+      "gutenberg_url": "https://www.gutenberg.org/files/1456/1456-h/1456-h.htm",
+      "tags": ["classic", "balzac"]
+    },
+    {
+      "id": 35,
+      "title": "The Time Machine",
+      "author": "H. G. Wells",
+      "language": "en",
+      "category": "classic",
+      "gutenberg_url": "https://www.gutenberg.org/files/35/35-h/35-h.htm",
+      "tags": ["sci_fi", "wells", "classic"]
+    }
+  ]
+}
