@@ -175,3 +175,4 @@ Build order: #36, #35, #37, #38. A = Application.Tests, I = Infrastructure.Tests
 - Art notes never carry the name: `{name}` becomes "the child" and wording tokens use the neutral option. Personalising changes page text only.
 - Page-level `Personalise` throws `NotPersonalisableException` for a story that is not a template.
 - Templates live in `content/templates` (pending owner approval).
+- Correction: names may also contain combining marks that follow a letter (needed for names such as Hindi ones). Marks without a preceding letter are rejected.
