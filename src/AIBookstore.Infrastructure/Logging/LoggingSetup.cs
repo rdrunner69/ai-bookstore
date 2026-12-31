@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Logging;
 using ILogger = Serilog.ILogger;
 using Serilog;
@@ -61,6 +62,7 @@ public static class LoggingSetup
         cfg.MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Fatal);
         cfg.MinimumLevel.Override("Microsoft.EntityFrameworkCore.Query", LogEventLevel.Fatal);
         cfg.MinimumLevel.Override("Microsoft.EntityFrameworkCore.Update", LogEventLevel.Fatal);
+        cfg.MinimumLevel.Override("System.Net.Http", LogEventLevel.Fatal);
 
         return cfg;
     }
@@ -147,12 +149,15 @@ public static class LoggingSetup
         return services;
     }
 
-    // Database logging services only; HTTP logging is not built yet.
     public static IServiceCollection AddOutboundLogging(this IServiceCollection services)
     {
         services.AddLogging();
         services.TryAddSingleton(typeof(ILogService<>), typeof(LogService<>));
         services.TryAddSingleton<IOutboundCallLogger, OutboundCallLogger>();
+        // The default HttpClient loggers write full URLs, including query strings.
+        services.ConfigureHttpClientDefaults(b => b.RemoveAllLoggers());
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IHttpMessageHandlerBuilderFilter, OutboundLoggingFilter>());
         services.TryAddSingleton<OutboundDbInterceptor>();
         return services;
     }
