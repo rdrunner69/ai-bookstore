@@ -49,8 +49,12 @@ public class AppLoggingTests
         Assert.Equal(LogEventLevel.Warning, sink.Events[3].Level);
         Assert.Equal(LogEventLevel.Error, sink.Events[4].Level);
         
-        // Verify the last event has the exception
-        Assert.NotNull(sink.Events[4].Exception);
-        Assert.Equal("boom", sink.Events[4].Exception!.Message);
+        // Verify the last event is sanitized: type kept, exception and its message dropped (#17)
+        var error = sink.Events[4];
+        Assert.Null(error.Exception);
+        Assert.True(error.Properties.ContainsKey("ExceptionDetail"), "ExceptionDetail property is missing");
+        Assert.Contains("System.Exception", error.Properties["ExceptionDetail"].ToString());
+        Assert.DoesNotContain("boom", error.RenderMessage());
+        Assert.All(error.Properties.Values, value => Assert.DoesNotContain("boom", value.ToString()));
     }
 }
