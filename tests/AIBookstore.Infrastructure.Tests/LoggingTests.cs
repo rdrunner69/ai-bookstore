@@ -12,6 +12,7 @@ public class LoggingTests
         private readonly bool _throwOnLog;
         public FakeLogger(bool throwOnLog) => _throwOnLog = throwOnLog;
         public int Calls { get; private set; }
+        public string? LastMessage { get; private set; }
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
         public bool IsEnabled(LogLevel logLevel) => true;
@@ -21,7 +22,7 @@ public class LoggingTests
         {
             Calls++;
             if (_throwOnLog) throw new InvalidOperationException("sink failed");
-            formatter(state, exception);
+            LastMessage = formatter(state, exception);
         }
     }
 
@@ -99,5 +100,17 @@ public class LoggingTests
 
         Assert.Null(thrown);
         Assert.Equal(3, logger.Calls);
+    }
+
+    // Issue #10
+    [Fact]
+    public void LogService_TemplateWithArguments_LogsSubstitutedValues()
+    {
+        var logger = new FakeLogger(throwOnLog: false);
+        var service = new LogService<LoggingTests>(logger);
+
+        service.Info("Story {Id} saved as {Title}", 7, "Heidi");
+
+        Assert.Equal("Story 7 saved as Heidi", logger.LastMessage);
     }
 }
