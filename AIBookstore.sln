@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AIBookstore.Application.Tes
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AIBookstore.Infrastructure.Tests", "tests\AIBookstore.Infrastructure.Tests\AIBookstore.Infrastructure.Tests.csproj", "{8271AF7A-491C-4DE0-AFFD-04E72FDFAB5F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AIBookstore.Web.Tests", "tests\AIBookstore.Web.Tests\AIBookstore.Web.Tests.csproj", "{79A31B35-6DEB-4A36-ABDF-D8076C40491B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -46,6 +48,10 @@ Global
 		{8271AF7A-491C-4DE0-AFFD-04E72FDFAB5F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8271AF7A-491C-4DE0-AFFD-04E72FDFAB5F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8271AF7A-491C-4DE0-AFFD-04E72FDFAB5F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{79A31B35-6DEB-4A36-ABDF-D8076C40491B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{79A31B35-6DEB-4A36-ABDF-D8076C40491B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{79A31B35-6DEB-4A36-ABDF-D8076C40491B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{79A31B35-6DEB-4A36-ABDF-D8076C40491B}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{1BEC78D4-812D-4BF1-AC5F-A041F4327D84} = {FCEA411B-ACC9-408D-A91E-A16162F9D3B5}
@@ -53,5 +59,6 @@ Global
 		{C5E848CF-A859-4DE3-BEB3-F913F67A7D12} = {FCEA411B-ACC9-408D-A91E-A16162F9D3B5}
 		{0F751E56-C8F1-4EB6-9DF7-8C84EAE70101} = {55572A1F-92FF-401E-AC00-6E7EC5F6B352}
 		{8271AF7A-491C-4DE0-AFFD-04E72FDFAB5F} = {55572A1F-92FF-401E-AC00-6E7EC5F6B352}
+		{79A31B35-6DEB-4A36-ABDF-D8076C40491B} = {55572A1F-92FF-401E-AC00-6E7EC5F6B352}
 	EndGlobalSection
 EndGlobal
