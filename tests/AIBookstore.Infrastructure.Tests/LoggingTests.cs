@@ -1,4 +1,4 @@
-﻿using AIBookstore.Infrastructure.Logging;
+using AIBookstore.Infrastructure.Logging;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
@@ -25,12 +25,13 @@ public class LoggingTests
         }
     }
 
+    // T14
     [Theory]
     [InlineData("debug", LogMode.Debug)]
     [InlineData(" Verbose ", LogMode.Verbose)]
     [InlineData("NORMAL", LogMode.Normal)]
     [InlineData("low", LogMode.Low)]
-    public void T14_ParseMode_RecognisedValue(string value, LogMode expected)
+    public void ParseMode_KnownValue_ReturnsMatchingMode(string value, LogMode expected)
     {
         var result = LoggingSetup.ParseMode(value, out var recognised);
 
@@ -38,10 +39,11 @@ public class LoggingTests
         Assert.True(recognised);
     }
 
+    // T15
     [Theory]
     [InlineData(null)]
     [InlineData("   ")]
-    public void T15_ParseMode_MissingValue_IsNormalAndRecognised(string? value)
+    public void ParseMode_MissingValue_ReturnsNormalAndRecognised(string? value)
     {
         var result = LoggingSetup.ParseMode(value, out var recognised);
 
@@ -49,10 +51,11 @@ public class LoggingTests
         Assert.True(recognised);
     }
 
+    // T15
     [Theory]
     [InlineData("loud")]
     [InlineData("0")]
-    public void T15_ParseMode_UnknownValue_IsNormalAndNotRecognised(string value)
+    public void ParseMode_UnknownValue_ReturnsNormalAndNotRecognised(string value)
     {
         var result = LoggingSetup.ParseMode(value, out var recognised);
 
@@ -60,8 +63,9 @@ public class LoggingTests
         Assert.False(recognised);
     }
 
+    // T42
     [Fact]
-    public void T42_LogService_WhenLoggerThrows_DoesNotThrow()
+    public void LogService_LoggerThrows_DoesNotThrow()
     {
         var logger = new FakeLogger(throwOnLog: true);
         var service = new LogService<LoggingTests>(logger);
@@ -79,8 +83,9 @@ public class LoggingTests
         Assert.Equal(5, logger.Calls);
     }
 
+    // T47
     [Fact]
-    public void T47_LogService_WithBadTemplate_DoesNotThrow()
+    public void LogService_BadMessageTemplate_DoesNotThrow()
     {
         var logger = new FakeLogger(throwOnLog: false);
         var service = new LogService<LoggingTests>(logger);

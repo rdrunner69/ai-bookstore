@@ -35,8 +35,9 @@ public class EfStoryRepositoryTests
         await context.Database.EnsureCreatedAsync();
     }
 
+    // T2
     [Fact]
-    public async Task T2_AddAsync_Persists_WithFreshContext()
+    public async Task AddAsync_NewStory_IsSavedToDatabase()
     {
         // Arrange
         var repository = new EfStoryRepository(new AppDbContext(_options));
@@ -53,8 +54,9 @@ public class EfStoryRepositoryTests
         Assert.Equal("Test Story", result.Title);
     }
 
+    // T3
     [Fact]
-    public async Task T3_GetByIdAsync_Returns_Story_Null_For_Missing_Id()
+    public async Task GetByIdAsync_MissingId_ReturnsNull()
     {
         // Arrange
         var repository = new EfStoryRepository(new AppDbContext(_options));
@@ -66,8 +68,9 @@ public class EfStoryRepositoryTests
         Assert.Null(result);
     }
 
+    // T4
     [Fact]
-    public async Task T4_ListAsync_With_Null_And_Empty_Returns_All()
+    public async Task ListAsync_NullOrEmptyAgeGroup_ReturnsAllStories()
     {
         // Arrange
         var repository = new EfStoryRepository(new AppDbContext(_options));
@@ -84,8 +87,9 @@ public class EfStoryRepositoryTests
         Assert.Equal(2, result2.Count());
     }
 
+    // T5
     [Fact]
-    public async Task T5_ListAsync_AgeGroup_Returns_Matches_Empty_For_Unknown_Group()
+    public async Task ListAsync_AgeGroupFilter_ReturnsOnlyMatchingStories()
     {
         // Arrange
         var repository = new EfStoryRepository(new AppDbContext(_options));
@@ -103,8 +107,9 @@ public class EfStoryRepositoryTests
         Assert.Empty(result2);
     }
 
+    // T6
     [Fact]
-    public async Task T6_SearchAsync_Matches_Title_Tags_And_BodyPreview()
+    public async Task SearchAsync_Term_MatchesTitleTagsAndBodyPreview()
     {
         // Arrange
         var repository = new EfStoryRepository(new AppDbContext(_options));
@@ -128,8 +133,9 @@ public class EfStoryRepositoryTests
         Assert.Equal("Science Story", only3.Title);
     }
 
+    // T7
     [Fact]
-    public async Task T7_SearchAsync_No_Match_Returns_Empty_Empty_String_Returns_All()
+    public async Task SearchAsync_UnknownOrEmptyTerm_ReturnsNoneOrAllStories()
     {
         // Arrange
         var repository = new EfStoryRepository(new AppDbContext(_options));
@@ -146,8 +152,9 @@ public class EfStoryRepositoryTests
         Assert.Equal(2, result2.Count());
     }
 
+    // T8
     [Fact]
-    public async Task T8_UpdateAsync_Persists_Changes_To_Detached_Entity()
+    public async Task UpdateAsync_ChangedStory_SavesNewValues()
     {
         // Arrange
         await ResetDatabaseAsync();
@@ -168,8 +175,9 @@ public class EfStoryRepositoryTests
         Assert.Equal("class1-4", updated.AgeGroup);
     }
 
+    // T9
     [Fact]
-    public async Task T9_DeleteAsync_Removes_Existing_Story()
+    public async Task DeleteAsync_ExistingId_RemovesOnlyThatStory()
     {
         // Arrange
         await ResetDatabaseAsync();
@@ -190,8 +198,9 @@ public class EfStoryRepositoryTests
         Assert.Equal("To Keep", kept.Title);
     }
 
+    // T10
     [Fact]
-    public async Task T10_DeleteAsync_With_Missing_Id_Does_Not_Throw_And_Leaves_Other_Stories()
+    public async Task DeleteAsync_MissingId_KeepsAllStoriesWithoutThrowing()
     {
         // Arrange
         await ResetDatabaseAsync();
@@ -216,8 +225,9 @@ public class EfStoryRepositoryTests
         Assert.Equal("Story Two", story2.Title);
     }
 
+    // T11
     [Fact]
-    public async Task T11_CountAsync_Returns_Zero_Then_Number_Added()
+    public async Task CountAsync_BeforeAndAfterAdding_ReturnsNumberOfStories()
     {
         // Act & Assert: Count starts at zero
         await ResetDatabaseAsync();

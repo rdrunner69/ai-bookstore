@@ -6,7 +6,7 @@ namespace AIBookstore.Application.Tests
     public class StoryTests
     {
         [Fact]
-        public void Story_Should_Have_Correct_Properties()
+        public void NewStory_Defaults_AreEmptyStringsAndZero()
         {
             // Arrange
             var story = new Story();
