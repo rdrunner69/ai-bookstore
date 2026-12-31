@@ -1,3 +1,8 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Serilog;
+using Serilog.Core;
+
 namespace AIBookstore.Infrastructure.Logging;
 
 public static class LoggingSetup
@@ -27,5 +32,21 @@ public static class LoggingSetup
 
         recognised = false;
         return LogMode.Normal;
+    }
+
+    public static LoggerConfiguration Configure(LoggerConfiguration cfg, LogMode mode, ILogEventSink output)
+    {
+        throw new NotImplementedException();
+    }
+
+    public static ILogEventSink CreateOutputSink(IConfiguration config)
+    {
+        throw new NotImplementedException();
+    }
+
+    public static IServiceCollection AddAppLogging(this IServiceCollection services,
+        IConfiguration config, ILogEventSink? output = null)
+    {
+        throw new NotImplementedException();
     }
 }
