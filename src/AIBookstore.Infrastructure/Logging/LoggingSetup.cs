@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Serilog.Core;
+using Serilog.Events;
 
 namespace AIBookstore.Infrastructure.Logging;
 
@@ -36,7 +37,21 @@ public static class LoggingSetup
 
     public static LoggerConfiguration Configure(LoggerConfiguration cfg, LogMode mode, ILogEventSink output)
     {
-        throw new NotImplementedException();
+        var level = mode switch
+        {
+            LogMode.Debug => LogEventLevel.Verbose,
+            LogMode.Verbose => LogEventLevel.Debug,
+            LogMode.Normal => LogEventLevel.Information,
+            LogMode.Low => LogEventLevel.Warning,
+            _ => LogEventLevel.Information,
+        };
+
+        cfg.MinimumLevel.Is(level);
+        cfg.Enrich.FromLogContext();
+        cfg.WriteTo.Sink(output);
+        cfg.MinimumLevel.Override("AIBookstore.Outbound", LogEventLevel.Verbose);
+
+        return cfg;
     }
 
     public static ILogEventSink CreateOutputSink(IConfiguration config)
