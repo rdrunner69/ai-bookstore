@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using ILogger = Serilog.ILogger;
@@ -140,6 +141,15 @@ public static class LoggingSetup
             sp.GetRequiredService<ILogger<LogModeReporter>>(), mode, rawMode, recognised));
         services.AddSerilog((sp, cfg) => Configure(cfg, mode, output ?? sp.GetService<ILogEventSink>() ?? CreateOutputSink(config)),
             preserveStaticLogger: true);
+        return services;
+    }
+
+    // Database logging services only; HTTP logging is not built yet.
+    public static IServiceCollection AddOutboundLogging(this IServiceCollection services)
+    {
+        services.AddLogging();
+        services.TryAddSingleton<IOutboundCallLogger, OutboundCallLogger>();
+        services.TryAddSingleton<OutboundDbInterceptor>();
         return services;
     }
 
