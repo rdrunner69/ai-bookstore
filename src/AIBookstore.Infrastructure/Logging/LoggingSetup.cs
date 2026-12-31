@@ -1,5 +1,8 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using ILogger = Serilog.ILogger;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
@@ -92,9 +95,12 @@ public static class LoggingSetup
     public static IServiceCollection AddAppLogging(this IServiceCollection services,
         IConfiguration config, ILogEventSink? output = null)
     {
-        var mode = ParseMode(config["Logging:Mode"], out _);
+        var rawMode = config["Logging:Mode"];
+        var mode = ParseMode(rawMode, out var recognised);
         services.AddLogging();
         services.AddSingleton(typeof(ILogService<>), typeof(LogService<>));
+        services.AddSingleton<IHostedService>(sp => new LogModeReporter(
+            sp.GetRequiredService<ILogger<LogModeReporter>>(), mode, rawMode, recognised));
         services.AddSerilog((sp, cfg) => Configure(cfg, mode, output ?? sp.GetService<ILogEventSink>() ?? CreateOutputSink(config)),
             preserveStaticLogger: true);
         return services;
