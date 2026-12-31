@@ -42,9 +42,16 @@ public static class StoryParser
         var tags = ReadValue(header, "TAGS:")
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
+        var isTemplate = ReadValue(header, "KIND:") == "template";
+        if (isTemplate)
+        {
+            Personaliser.Validate(title);
+            Personaliser.Validate(body);
+        }
+
         return new ParsedStory(title, tags, age, body)
         {
-            IsTemplate = ReadValue(header, "KIND:") == "template"
+            IsTemplate = isTemplate
         };
     }
 

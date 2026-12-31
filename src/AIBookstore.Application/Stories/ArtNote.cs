@@ -38,7 +38,8 @@ public static class ArtNote
 
     private static string FirstSentence(string text)
     {
-        var flat = Regex.Replace(text, @"\s+", " ").Trim();
+        // Tokens are replaced before the cut, so a note never carries a name token.
+        var flat = Regex.Replace(Personaliser.Anonymise(text), @"\s+", " ").Trim();
         var end = StoryMarkers.SentenceEnd.Match(flat);
         var sentence = end.Success ? flat[..(end.Index + end.Length)] : flat;
         if (sentence.Length <= MaxLength)
