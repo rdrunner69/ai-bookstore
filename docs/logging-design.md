@@ -197,7 +197,7 @@ builder.Services.AddAppLogging(builder.Configuration);
 var cs = builder.Configuration.GetConnectionString("Default");
 if (!string.IsNullOrWhiteSpace(cs)) builder.Services.AddInfrastructure(cs);
 var app = builder.Build();
-app.UseSerilogRequestLogging();   // inbound; path only, hidden in Low
+app.UseSerilogRequestLogging(o => o.Logger = app.Services.GetRequiredService<Serilog.ILogger>());   // inbound; path only, hidden in Low
 app.MapGet("/", () => "Hello World!");
 app.Run();
 

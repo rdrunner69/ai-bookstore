@@ -2,6 +2,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AIBookstore.Application\AIBookstore.Application.csproj" />
+    <ProjectReference Include="..\AIBookstore.Infrastructure\AIBookstore.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
   </ItemGroup>
 
   <PropertyGroup>
