@@ -41,8 +41,7 @@ public class LogService<T> : ILogService<T>
     {
         try
         {
-            _logger.Log<string>(level, default, messageTemplate, exception,
-                (state, _) => state);
+            _logger.Log(level, exception, messageTemplate, args);
         }
         catch
         {
