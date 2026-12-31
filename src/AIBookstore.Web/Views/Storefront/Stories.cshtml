@@ -1,0 +1,39 @@
+@model StoryLibraryViewModel
+@{
+    ViewData["Title"] = "Story library";
+    var count = Model.Stories.Count;
+}
+<h1>Story library</h1>
+<p data-testid="age-review-notice">Age groups come from how the library is filed. They have not yet been checked by a person.</p>
+
+<form class="filter" method="get" action="/stories">
+    <div>
+        <label for="ageGroup">Age group</label>
+        <select id="ageGroup" name="ageGroup">
+            <option value="">All age groups</option>
+            @foreach (var band in StoryLibraryViewModel.Bands)
+            {
+                <option value="@band.Value" selected="@(band.Value == Model.AgeGroup)">@band.Label</option>
+            }
+        </select>
+    </div>
+    <button type="submit">Show stories</button>
+</form>
+
+@if (count == 0)
+{
+    <p class="card" data-testid="story-empty">No stories to show for this choice. <a href="/stories">See all stories</a>.</p>
+}
+else
+{
+    <p>@count @(count == 1 ? "story" : "stories")</p>
+    <ul class="grid" data-testid="story-list">
+        @foreach (var story in Model.Stories)
+        {
+            <li class="card" data-testid="story-item">
+                <h2 data-testid="story-title">@story.Title</h2>
+                <span class="tag">@StoryLibraryViewModel.LabelFor(story.AgeGroup)</span>
+            </li>
+        }
+    </ul>
+}

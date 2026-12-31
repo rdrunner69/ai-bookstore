@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using AIBookstore.Application;
+using AIBookstore.Application.Logging;
+using AIBookstore.Application.Stories;
 using AIBookstore.Infrastructure.Logging;
+using AIBookstore.Infrastructure.Stories;
 
 namespace AIBookstore.Infrastructure
 {
@@ -17,6 +20,18 @@ namespace AIBookstore.Infrastructure
             
             services.AddScoped<IStoryRepository, EfStoryRepository>();
             
+            return services;
+        }
+
+        /// <summary>File-based story catalog. Needs no database.</summary>
+        public static IServiceCollection AddStoryCatalog(this IServiceCollection services, string libraryPath)
+        {
+            // Registers ILogService<>; safe to call more than once.
+            services.AddOutboundLogging();
+
+            services.AddSingleton<IStoryCatalog>(sp => new FileStoryCatalog(
+                libraryPath, sp.GetRequiredService<ILogService<FileStoryCatalog>>()));
+
             return services;
         }
     }

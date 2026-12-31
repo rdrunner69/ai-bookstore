@@ -1,0 +1,31 @@
+@{
+    var path = Context.Request.Path.Value;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] - AI Bookstore</title>
+    <partial name="_Styles" />
+</head>
+<body>
+    <a class="skip" href="#content">Skip to content</a>
+    <div class="banner">Preview site. Nothing can be bought yet.</div>
+    <header>
+        <div class="wrap">
+            <span class="brand">AI Bookstore <small>(working name)</small></span>
+            <nav aria-label="Main">
+                <a href="/" aria-current="@(path == "/" ? "page" : null)">Home</a>
+                <a href="/stories" aria-current="@(path == "/stories" ? "page" : null)">Story library</a>
+            </nav>
+        </div>
+    </header>
+    <main id="content" class="wrap">
+        @RenderBody()
+    </main>
+    <footer>
+        <div class="wrap">This is an early preview. Features described as planned are not built yet.</div>
+    </footer>
+</body>
+</html>
