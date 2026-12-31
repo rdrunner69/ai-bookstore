@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
+using Serilog.Formatting.Compact;
 using Serilog.Extensions.Hosting;
 using AIBookstore.Application.Logging;
 
@@ -58,7 +59,34 @@ public static class LoggingSetup
 
     public static ILogEventSink CreateOutputSink(IConfiguration config)
     {
-        throw new NotImplementedException();
+        try
+        {
+            var loggerConfig = new LoggerConfiguration()
+                .MinimumLevel.Verbose()
+                .WriteTo.Async(a => a.Console(), bufferSize: 10_000, blockWhenFull: false);
+
+            if (bool.TryParse(config["Logging:File:Enabled"], out var fileEnabled) && fileEnabled)
+            {
+                var filePath = config["Logging:File:Path"];
+                if (!string.IsNullOrWhiteSpace(filePath))
+                {
+                    loggerConfig = loggerConfig.WriteTo.Async(a => a.File(
+                        new CompactJsonFormatter(),
+                        filePath,
+                        rollingInterval: RollingInterval.Day,
+                        fileSizeLimitBytes: 50_000_000,
+                        rollOnFileSizeLimit: true,
+                        retainedFileCountLimit: 14), bufferSize: 10_000, blockWhenFull: false);
+                }
+            }
+
+            var logger = loggerConfig.CreateLogger();
+            return new LoggerSink(logger);
+        }
+        catch
+        {
+            return new NoOpSink();
+        }
     }
 
     public static IServiceCollection AddAppLogging(this IServiceCollection services,
@@ -70,5 +98,31 @@ public static class LoggingSetup
         services.AddSerilog((sp, cfg) => Configure(cfg, mode, output ?? sp.GetService<ILogEventSink>() ?? CreateOutputSink(config)),
             preserveStaticLogger: true);
         return services;
+    }
+
+    private sealed class LoggerSink : ILogEventSink, IDisposable
+    {
+        private readonly ILogger _logger;
+
+        public LoggerSink(ILogger logger)
+        {
+            _logger = logger;
+        }
+
+        public void Emit(LogEvent logEvent)
+        {
+            _logger.Write(logEvent);
+        }
+
+        // Flushes the background queues and closes the file.
+        public void Dispose() => (_logger as IDisposable)?.Dispose();
+    }
+
+    private sealed class NoOpSink : ILogEventSink
+    {
+        public void Emit(LogEvent logEvent)
+        {
+            // No-op
+        }
     }
 }
