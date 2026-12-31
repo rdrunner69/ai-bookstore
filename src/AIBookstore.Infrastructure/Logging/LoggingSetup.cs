@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
+using Serilog.Extensions.Hosting;
+using AIBookstore.Application.Logging;
 
 namespace AIBookstore.Infrastructure.Logging;
 
@@ -62,6 +64,11 @@ public static class LoggingSetup
     public static IServiceCollection AddAppLogging(this IServiceCollection services,
         IConfiguration config, ILogEventSink? output = null)
     {
-        throw new NotImplementedException();
+        var mode = ParseMode(config["Logging:Mode"], out _);
+        services.AddLogging();
+        services.AddSingleton(typeof(ILogService<>), typeof(LogService<>));
+        services.AddSerilog((sp, cfg) => Configure(cfg, mode, output ?? sp.GetService<ILogEventSink>() ?? CreateOutputSink(config)),
+            preserveStaticLogger: true);
+        return services;
     }
 }
