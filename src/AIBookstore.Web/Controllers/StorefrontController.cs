@@ -18,7 +18,8 @@ public sealed class StorefrontController : Controller
     {
         var filter = string.IsNullOrWhiteSpace(ageGroup) ? null : ageGroup;
         var stories = await _catalog.ListAsync(filter, ct);
-        var sorted = stories.OrderBy(s => s.Title, StringComparer.OrdinalIgnoreCase).ToList();
+        // Unapproved drafts are only offered, labelled, on the personalise page.
+        var sorted = stories.Where(s => !s.IsDraft).OrderBy(s => s.Title, StringComparer.OrdinalIgnoreCase).ToList();
         return View(new StoryLibraryViewModel(filter, sorted));
     }
 }

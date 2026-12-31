@@ -1,0 +1,30 @@
+using System.Text.RegularExpressions;
+using AIBookstore.Application.Stories;
+
+namespace AIBookstore.Web.Models;
+
+public sealed record StoryChoice(string Id, string Label, bool IsDraft);
+
+// Holds personalised text only for the one response; the name itself is never a property.
+public sealed record BookPreview(string Title, bool IsDraft, IReadOnlyList<StoryPage> Pages);
+
+public sealed record PersonaliseViewModel(IReadOnlyList<StoryChoice> Stories)
+{
+    public string? StoryId { get; init; }
+
+    public ChildWording Wording { get; init; } = ChildWording.Neutral;
+
+    public bool NameError { get; init; }
+
+    public bool StoryNotFound { get; init; }
+
+    public BookPreview? Preview { get; init; }
+
+    // A title for the story list, before any name is known.
+    public static string LabelFor(string title)
+    {
+        var label = Regex.Replace(title, @"\{[^{}|]*\|[^{}|]*\|([^{}|]*)\}", "$1")
+            .Replace("{name}", "your child", StringComparison.Ordinal);
+        return label.Length == 0 ? label : char.ToUpperInvariant(label[0]) + label[1..];
+    }
+}

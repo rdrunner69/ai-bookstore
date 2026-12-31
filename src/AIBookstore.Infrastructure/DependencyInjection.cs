@@ -24,13 +24,24 @@ namespace AIBookstore.Infrastructure
         }
 
         /// <summary>File-based story catalog. Needs no database.</summary>
-        public static IServiceCollection AddStoryCatalog(this IServiceCollection services, string libraryPath)
+        public static IServiceCollection AddStoryCatalog(
+            this IServiceCollection services,
+            string libraryPath,
+            string? templatePath = null,
+            bool templatesAreDrafts = false)
         {
             // Registers ILogService<>; safe to call more than once.
             services.AddOutboundLogging();
 
-            services.AddSingleton<IStoryCatalog>(sp => new FileStoryCatalog(
-                libraryPath, sp.GetRequiredService<ILogService<FileStoryCatalog>>()));
+            services.AddSingleton<IStoryCatalog>(sp =>
+            {
+                var log = sp.GetRequiredService<ILogService<FileStoryCatalog>>();
+                var library = new FileStoryCatalog(libraryPath, log);
+                return templatePath is null
+                    ? library
+                    : new TemplateStoryCatalog(
+                        library, new FileStoryCatalog(templatePath, log), templatesAreDrafts);
+            });
 
             return services;
         }

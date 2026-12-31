@@ -1,0 +1,70 @@
+@using AIBookstore.Application.Stories
+@model PersonaliseViewModel
+@{
+    ViewData["Title"] = "Personalise a story";
+}
+<h1>Personalise a story</h1>
+<p>We ask for your child's first name or nickname only to put it into the story you preview. It is not saved.</p>
+
+@if (Model.StoryNotFound)
+{
+    <p class="card alert" role="alert" data-testid="story-not-found">We could not find that story. Please choose one from the list.</p>
+}
+
+@if (Model.Stories.Count == 0)
+{
+    <p class="card">No stories can be personalised yet. <a href="/stories">Browse the story library</a>.</p>
+}
+
+<form class="card personalise" method="post" action="/personalise" data-testid="personalise-form">
+    @Html.AntiForgeryToken()
+    <div>
+        <label for="childName">Child's first name or nickname</label>
+        <input id="childName" name="childName" type="text" maxlength="30" required autocomplete="off" spellcheck="false" data-testid="child-name" />
+        @if (Model.NameError)
+        {
+            <p class="error" role="alert" data-testid="name-error">Please enter a name of up to 30 characters, using letters, spaces, hyphens or apostrophes.</p>
+        }
+    </div>
+    <fieldset>
+        <legend>Wording</legend>
+        <label><input type="radio" name="wording" value="boy" checked="@(Model.Wording == ChildWording.Boy)" data-testid="wording-boy" /> He / his</label>
+        <label><input type="radio" name="wording" value="girl" checked="@(Model.Wording == ChildWording.Girl)" data-testid="wording-girl" /> She / her</label>
+        <label><input type="radio" name="wording" value="neutral" checked="@(Model.Wording == ChildWording.Neutral)" data-testid="wording-neutral" /> They / their (no preference)</label>
+    </fieldset>
+    <div>
+        <label for="storyId">Story</label>
+        <select id="storyId" name="storyId" data-testid="story-select">
+            @foreach (var story in Model.Stories)
+            {
+                <option value="@story.Id" selected="@(story.Id == Model.StoryId)">@story.Label@(story.IsDraft ? " (draft story, not approved)" : "")</option>
+            }
+        </select>
+    </div>
+    <div><button type="submit">Show preview</button></div>
+</form>
+
+@if (Model.Preview is { } preview)
+{
+    <section class="preview" data-testid="preview">
+        @if (preview.IsDraft)
+        {
+            <p><span class="tag" data-testid="draft-label">draft story, not approved</span></p>
+        }
+        <h2 data-testid="preview-title">@preview.Title</h2>
+        <ol class="pages">
+            @foreach (var sheet in preview.Pages)
+            {
+                <li class="card">
+                    <small>Page @sheet.Number</small>
+                    <div data-testid="preview-page">
+                        @foreach (var paragraph in sheet.Text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            <p>@paragraph</p>
+                        }
+                    </div>
+                </li>
+            }
+        </ol>
+    </section>
+}

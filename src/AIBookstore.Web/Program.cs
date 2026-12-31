@@ -11,7 +11,18 @@ if (!string.IsNullOrWhiteSpace(cs)) builder.Services.AddInfrastructure(cs);
 // story-library folder next to the repository (content root is src/AIBookstore.Web).
 var libraryPath = builder.Configuration["Stories:LibraryPath"];
 if (string.IsNullOrWhiteSpace(libraryPath)) libraryPath = Path.Combine("..", "..", "..", "story-library");
-builder.Services.AddStoryCatalog(Path.GetFullPath(libraryPath, builder.Environment.ContentRootPath));
+
+// Personalised templates. A folder named templates-draft holds unapproved stories and is
+// only ever read in Development.
+var templatePath = builder.Configuration["Stories:TemplatePath"];
+templatePath = string.IsNullOrWhiteSpace(templatePath)
+    ? null
+    : Path.TrimEndingDirectorySeparator(Path.GetFullPath(templatePath, builder.Environment.ContentRootPath));
+var drafts = string.Equals(Path.GetFileName(templatePath), "templates-draft", StringComparison.OrdinalIgnoreCase);
+if (drafts && !builder.Environment.IsDevelopment()) templatePath = null;
+
+builder.Services.AddStoryCatalog(
+    Path.GetFullPath(libraryPath, builder.Environment.ContentRootPath), templatePath, drafts);
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();

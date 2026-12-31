@@ -7,7 +7,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@ViewData["Title"] - AI Bookstore</title>
-    <partial name="_Styles" />
+    @await Html.PartialAsync("_Styles")
 </head>
 <body>
     <a class="skip" href="#content">Skip to content</a>
@@ -18,6 +18,7 @@
             <nav aria-label="Main">
                 <a href="/" aria-current="@(path == "/" ? "page" : null)">Home</a>
                 <a href="/stories" aria-current="@(path == "/stories" ? "page" : null)">Story library</a>
+                <a href="/personalise" aria-current="@(path == "/personalise" ? "page" : null)">Personalise</a>
             </nav>
         </div>
     </header>

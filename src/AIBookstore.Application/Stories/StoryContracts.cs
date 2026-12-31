@@ -1,6 +1,10 @@
 namespace AIBookstore.Application.Stories;
 
-public sealed record StoryInfo(string Id, string Title, string AgeGroup, bool IsTemplate);
+public sealed record StoryInfo(string Id, string Title, string AgeGroup, bool IsTemplate)
+{
+    /// <summary>A template that nobody has approved yet.</summary>
+    public bool IsDraft { get; init; }
+}
 
 public sealed record StoryPage(int Number, string Text, string ArtNote);
 
