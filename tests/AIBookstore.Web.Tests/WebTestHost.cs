@@ -49,6 +49,14 @@ public sealed class WebTestHost : IDisposable
     public HttpClient CreateNoRedirectClient() =>
         _createClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
+    /// <summary>A client on the given origin that shows redirects instead of following them.</summary>
+    public HttpClient CreateClientFor(string baseAddress) =>
+        _createClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri(baseAddress),
+            AllowAutoRedirect = false
+        });
+
     public static WebTestHost Start(string mode, Action<IWebHostBuilder>? configure = null)
     {
         // Program is internal until the design's `public partial class Program { }` exists,
