@@ -14,26 +14,39 @@ public class LogService<T> : ILogService<T>
 
     public void Trace(string messageTemplate, params object?[] args)
     {
-        throw new NotImplementedException();
+        Log(LogLevel.Trace, messageTemplate, args, null);
     }
 
     public void Debug(string messageTemplate, params object?[] args)
     {
-        throw new NotImplementedException();
+        Log(LogLevel.Debug, messageTemplate, args, null);
     }
 
     public void Info(string messageTemplate, params object?[] args)
     {
-        throw new NotImplementedException();
+        Log(LogLevel.Information, messageTemplate, args, null);
     }
 
     public void Warning(string messageTemplate, params object?[] args)
     {
-        throw new NotImplementedException();
+        Log(LogLevel.Warning, messageTemplate, args, null);
     }
 
     public void Error(Exception? exception, string messageTemplate, params object?[] args)
     {
-        throw new NotImplementedException();
+        Log(LogLevel.Error, messageTemplate, args, exception);
+    }
+
+    private void Log(LogLevel level, string messageTemplate, object?[] args, Exception? exception)
+    {
+        try
+        {
+            _logger.Log<string>(level, default, messageTemplate, exception,
+                (state, _) => state);
+        }
+        catch
+        {
+            // Logging failure must never reach the caller.
+        }
     }
 }
