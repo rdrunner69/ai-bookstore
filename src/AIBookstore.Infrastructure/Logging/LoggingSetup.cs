@@ -56,13 +56,18 @@ public static class LoggingSetup
 
         cfg.MinimumLevel.Is(level);
         cfg.Enrich.FromLogContext();
-        cfg.WriteTo.Sink(output);
+        // After the log context, so that pushed properties are masked too.
+        cfg.Enrich.With(new RedactionEnricher());
+        cfg.Destructure.With(new ExceptionDestructuringPolicy());
+        cfg.WriteTo.Sink(new SanitizingSink(output));
         cfg.MinimumLevel.Override("AIBookstore.Outbound", LogEventLevel.Verbose);
         // EF's own events carry SQL text and exception messages; the interceptor replaces them.
         cfg.MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Fatal);
         cfg.MinimumLevel.Override("Microsoft.EntityFrameworkCore.Query", LogEventLevel.Fatal);
         cfg.MinimumLevel.Override("Microsoft.EntityFrameworkCore.Update", LogEventLevel.Fatal);
         cfg.MinimumLevel.Override("System.Net.Http", LogEventLevel.Fatal);
+        // Request-start events carry query strings.
+        cfg.MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning);
 
         return cfg;
     }

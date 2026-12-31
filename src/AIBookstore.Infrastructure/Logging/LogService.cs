@@ -41,7 +41,7 @@ public class LogService<T> : ILogService<T>
     {
         try
         {
-            _logger.Log(level, exception, messageTemplate, args);
+            _logger.Log(level, exception, messageTemplate, ExceptionArguments.Clean(args));
         }
         catch (Exception ex)
         {
