@@ -28,7 +28,7 @@ namespace AIBookstore.Infrastructure
             this IServiceCollection services,
             string libraryPath,
             string? templatePath = null,
-            bool templatesAreDrafts = false)
+            bool allowDrafts = false)
         {
             // Registers ILogService<>; safe to call more than once.
             services.AddOutboundLogging();
@@ -36,11 +36,10 @@ namespace AIBookstore.Infrastructure
             services.AddSingleton<IStoryCatalog>(sp =>
             {
                 var log = sp.GetRequiredService<ILogService<FileStoryCatalog>>();
-                var library = new FileStoryCatalog(libraryPath, log);
+                var library = new FileStoryCatalog(libraryPath, log, allowDrafts);
                 return templatePath is null
                     ? library
-                    : new TemplateStoryCatalog(
-                        library, new FileStoryCatalog(templatePath, log), templatesAreDrafts);
+                    : new TemplateStoryCatalog(library, new FileStoryCatalog(templatePath, log, allowDrafts));
             });
 
             return services;

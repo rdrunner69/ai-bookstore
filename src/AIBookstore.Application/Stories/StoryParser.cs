@@ -45,6 +45,12 @@ public static class StoryParser
         var isTemplate = ReadValue(header, "KIND:") == "template";
         if (isTemplate)
         {
+            // Art notes are never personalised, so a token there is an authoring error.
+            if (body.Split('\n').Any(line => StoryMarkers.IsArtLine(line) && line.AsSpan().IndexOfAny('{', '}') >= 0))
+            {
+                throw new StoryFormatException(StoryFormatReason.BraceInArtNote);
+            }
+
             Personaliser.Validate(title);
             Personaliser.Validate(body);
         }
