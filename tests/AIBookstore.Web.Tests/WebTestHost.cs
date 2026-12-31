@@ -25,10 +25,17 @@ public sealed class CollectingSink : ILogEventSink
 public sealed class WebTestHost : IDisposable
 {
     private readonly IDisposable _factory;
+    private readonly Func<WebApplicationFactoryClientOptions, HttpClient> _createClient;
 
-    private WebTestHost(IDisposable factory, HttpClient client, IServiceProvider services, CollectingSink sink)
+    private WebTestHost(
+        IDisposable factory,
+        Func<WebApplicationFactoryClientOptions, HttpClient> createClient,
+        HttpClient client,
+        IServiceProvider services,
+        CollectingSink sink)
     {
         _factory = factory;
+        _createClient = createClient;
         Client = client;
         Services = services;
         Sink = sink;
@@ -37,6 +44,10 @@ public sealed class WebTestHost : IDisposable
     public HttpClient Client { get; }
     public IServiceProvider Services { get; }
     public CollectingSink Sink { get; }
+
+    /// <summary>A client that shows redirects instead of following them. Keeps its own cookies.</summary>
+    public HttpClient CreateNoRedirectClient() =>
+        _createClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
     public static WebTestHost Start(string mode, Action<IWebHostBuilder>? configure = null)
     {
@@ -61,7 +72,7 @@ public sealed class WebTestHost : IDisposable
             configure?.Invoke(builder);
         });
         var client = factory.CreateClient();
-        return new WebTestHost(factory, client, factory.Services, sink);
+        return new WebTestHost(factory, factory.CreateClient, client, factory.Services, sink);
     }
 
     public void Dispose()

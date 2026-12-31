@@ -11,6 +11,9 @@ public sealed class FakeStoryCatalog : IStoryCatalog
 
     public FakeStoryCatalog(params StoryInfo[] stories) => _stories = stories;
 
+    /// <summary>Raw story files by id, returned by ReadAsync.</summary>
+    public Dictionary<string, string> Texts { get; } = new(StringComparer.Ordinal);
+
     public IReadOnlyList<string?> RequestedAgeGroups => _requested.ToArray();
 
     public Task<IReadOnlyList<StoryInfo>> ListAsync(string? ageGroup, CancellationToken ct = default)
@@ -23,5 +26,5 @@ public sealed class FakeStoryCatalog : IStoryCatalog
     }
 
     public Task<string?> ReadAsync(string storyId, CancellationToken ct = default) =>
-        Task.FromResult<string?>(null);
+        Task.FromResult(Texts.GetValueOrDefault(storyId));
 }
