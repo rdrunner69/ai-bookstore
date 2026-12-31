@@ -57,6 +57,10 @@ public static class LoggingSetup
         cfg.Enrich.FromLogContext();
         cfg.WriteTo.Sink(output);
         cfg.MinimumLevel.Override("AIBookstore.Outbound", LogEventLevel.Verbose);
+        // EF's own events carry SQL text and exception messages; the interceptor replaces them.
+        cfg.MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Fatal);
+        cfg.MinimumLevel.Override("Microsoft.EntityFrameworkCore.Query", LogEventLevel.Fatal);
+        cfg.MinimumLevel.Override("Microsoft.EntityFrameworkCore.Update", LogEventLevel.Fatal);
 
         return cfg;
     }
@@ -135,8 +139,7 @@ public static class LoggingSetup
 
         var rawMode = config["Logging:Mode"];
         var mode = ParseMode(rawMode, out var recognised);
-        services.AddLogging();
-        services.AddSingleton(typeof(ILogService<>), typeof(LogService<>));
+        services.AddOutboundLogging();
         services.AddSingleton<IHostedService>(sp => new LogModeReporter(
             sp.GetRequiredService<ILogger<LogModeReporter>>(), mode, rawMode, recognised));
         services.AddSerilog((sp, cfg) => Configure(cfg, mode, output ?? sp.GetService<ILogEventSink>() ?? CreateOutputSink(config)),
@@ -148,6 +151,7 @@ public static class LoggingSetup
     public static IServiceCollection AddOutboundLogging(this IServiceCollection services)
     {
         services.AddLogging();
+        services.TryAddSingleton(typeof(ILogService<>), typeof(LogService<>));
         services.TryAddSingleton<IOutboundCallLogger, OutboundCallLogger>();
         services.TryAddSingleton<OutboundDbInterceptor>();
         return services;

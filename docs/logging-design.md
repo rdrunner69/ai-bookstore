@@ -409,3 +409,5 @@ Baseline on 2026-12-31: Application 100% (`Story` only), Infrastructure 0%.
 - `Reset()` clears the writer, the per-source throttle and `SelfLog`.
 - `Report` before `Enable` writes to `Console.Error`.
 - Tests assert the `LOGGING FAILURE in {source}` prefix and the short exception type name only. The 60 s expiry is not tested.
+
+- (#15) `Operation` is the SQL verb only, for example `SELECT`. The `(CommandSource)` suffix in section 3 is dropped.

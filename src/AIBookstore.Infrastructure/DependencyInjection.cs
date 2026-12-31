@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using AIBookstore.Application;
+using AIBookstore.Infrastructure.Logging;
 
 namespace AIBookstore.Infrastructure
 {
@@ -8,8 +9,11 @@ namespace AIBookstore.Infrastructure
     {
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
         {
-            services.AddDbContext<AppDbContext>(options =>
-                options.UseSqlServer(connectionString));
+            services.AddOutboundLogging();
+
+            services.AddDbContext<AppDbContext>((sp, options) => options
+                .UseSqlServer(connectionString)
+                .AddInterceptors(sp.GetRequiredService<OutboundDbInterceptor>()));
             
             services.AddScoped<IStoryRepository, EfStoryRepository>();
             
