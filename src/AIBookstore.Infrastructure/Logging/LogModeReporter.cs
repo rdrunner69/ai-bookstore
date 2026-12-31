@@ -14,9 +14,10 @@ public class LogModeReporter(ILogger<LogModeReporter> logger, LogMode mode, stri
                 logger.LogWarning("Unknown Logging:Mode '{Value}', using Normal", rawValue);
             logger.LogInformation("Logging mode {Mode}", mode);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // Logging failure must never stop startup.
+            LoggingFailSafe.Report("LogModeReporter", ex);
         }
 
         return Task.CompletedTask;

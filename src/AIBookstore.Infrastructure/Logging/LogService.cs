@@ -43,9 +43,10 @@ public class LogService<T> : ILogService<T>
         {
             _logger.Log(level, exception, messageTemplate, args);
         }
-        catch
+        catch (Exception ex)
         {
             // Logging failure must never reach the caller.
+            LoggingFailSafe.Report("LogService", ex);
         }
     }
 }

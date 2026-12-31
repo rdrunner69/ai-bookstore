@@ -64,37 +64,74 @@ public static class LoggingSetup
     {
         try
         {
-            var loggerConfig = new LoggerConfiguration()
-                .MinimumLevel.Verbose()
-                .WriteTo.Async(a => a.Console(), bufferSize: 10_000, blockWhenFull: false);
-
-            if (bool.TryParse(config["Logging:File:Enabled"], out var fileEnabled) && fileEnabled)
-            {
-                var filePath = config["Logging:File:Path"];
-                if (!string.IsNullOrWhiteSpace(filePath))
-                {
-                    loggerConfig = loggerConfig.WriteTo.Async(a => a.File(
-                        new CompactJsonFormatter(),
-                        filePath,
-                        rollingInterval: RollingInterval.Day,
-                        fileSizeLimitBytes: 50_000_000,
-                        rollOnFileSizeLimit: true,
-                        retainedFileCountLimit: 14), bufferSize: 10_000, blockWhenFull: false);
-                }
-            }
-
-            var logger = loggerConfig.CreateLogger();
-            return new LoggerSink(logger);
+            var file = ReadFileSettings(config);
+            return BuildSink(file);
         }
-        catch
+        catch (Exception ex)
         {
+            LoggingFailSafe.Report("CreateOutputSink", ex);
+        }
+
+        try
+        {
+            return BuildSink(file: null);
+        }
+        catch (Exception ex)
+        {
+            LoggingFailSafe.Report("CreateOutputSink.Console", ex);
             return new NoOpSink();
         }
     }
 
+    // Null means no file sink. Throws on an invalid value.
+    private static FileSettings? ReadFileSettings(IConfiguration config)
+    {
+        var enabled = config["Logging:File:Enabled"];
+        if (enabled is null || !bool.Parse(enabled))
+            return null;
+
+        var path = config["Logging:File:Path"] ?? "logs/aibookstore-.log";
+        if (string.IsNullOrWhiteSpace(path))
+            throw new ArgumentException("Blank log file path.");
+
+        var count = config["Logging:File:RetainedFileCount"];
+        var retained = count is null ? 14 : int.Parse(count);
+        if (retained <= 0)
+            throw new ArgumentOutOfRangeException(nameof(config), "RetainedFileCount must be positive.");
+
+        // Fails here, not later in the background, if the path is unusable.
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+
+        return new FileSettings(path, retained);
+    }
+
+    private static ILogEventSink BuildSink(FileSettings? file)
+    {
+        var loggerConfig = new LoggerConfiguration()
+            .MinimumLevel.Verbose()
+            .WriteTo.Async(a => a.Console(), bufferSize: 10_000, blockWhenFull: false);
+
+        if (file is not null)
+        {
+            loggerConfig = loggerConfig.WriteTo.Async(a => a.File(
+                new CompactJsonFormatter(),
+                file.Path,
+                rollingInterval: RollingInterval.Day,
+                fileSizeLimitBytes: 50_000_000,
+                rollOnFileSizeLimit: true,
+                retainedFileCountLimit: file.RetainedFileCount), bufferSize: 10_000, blockWhenFull: false);
+        }
+
+        return new LoggerSink(loggerConfig.CreateLogger());
+    }
+
+    private sealed record FileSettings(string Path, int RetainedFileCount);
+
     public static IServiceCollection AddAppLogging(this IServiceCollection services,
         IConfiguration config, ILogEventSink? output = null)
     {
+        LoggingFailSafe.Enable();
+
         var rawMode = config["Logging:Mode"];
         var mode = ParseMode(rawMode, out var recognised);
         services.AddLogging();
