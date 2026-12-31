@@ -1,0 +1,19 @@
+TITLE: {name} and the Little Lantern
+TAGS: preschool,test-fixture
+AGE: preschool
+KIND: template
+---
+[art: a small lantern on a snowy path]
+
+{name} found a lantern in the snow.
+{He is|She is|They are} very brave.
+
+[page]
+
+The owl asked {name} to carry {his|her|their} lamp home.
+
+[page]
+
+[art: a warm red door]
+
+At the door, {he|she|they} smiled at the owl.
