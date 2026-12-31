@@ -26,6 +26,15 @@ public class EfStoryRepositoryTests
         ctx.Database.EnsureCreated();
     }
 
+    private AppDbContext NewContext() => new AppDbContext(_options);
+
+    private async Task ResetDatabaseAsync()
+    {
+        using var context = NewContext();
+        await context.Database.EnsureDeletedAsync();
+        await context.Database.EnsureCreatedAsync();
+    }
+
     [Fact]
     public async Task T2_AddAsync_Persists_WithFreshContext()
     {
@@ -135,5 +144,94 @@ public class EfStoryRepositoryTests
         // Act & Assert for empty string
         var result2 = await repository.SearchAsync("");
         Assert.Equal(2, result2.Count());
+    }
+
+    [Fact]
+    public async Task T8_UpdateAsync_Persists_Changes_To_Detached_Entity()
+    {
+        // Arrange
+        await ResetDatabaseAsync();
+        var repository = new EfStoryRepository(NewContext());
+        await repository.AddAsync(new Story { Id = 1, Title = "Original Title", AgeGroup = "preschool" });
+
+        // Act: Load tracked entity, modify, then UpdateAsync
+        var story = await repository.GetByIdAsync(1);
+        story!.Title = "Updated Title";
+        story.AgeGroup = "class1-4";
+        await repository.UpdateAsync(story);
+
+        // Assert: Verify through fresh context
+        using var context = NewContext();
+        var updated = await context.Stories.FindAsync(1);
+        Assert.NotNull(updated);
+        Assert.Equal("Updated Title", updated.Title);
+        Assert.Equal("class1-4", updated.AgeGroup);
+    }
+
+    [Fact]
+    public async Task T9_DeleteAsync_Removes_Existing_Story()
+    {
+        // Arrange
+        await ResetDatabaseAsync();
+        var repository = new EfStoryRepository(NewContext());
+        await repository.AddAsync(new Story { Id = 1, Title = "To Delete", AgeGroup = "preschool" });
+        await repository.AddAsync(new Story { Id = 2, Title = "To Keep", AgeGroup = "class1-4" });
+
+        // Act
+        await repository.DeleteAsync(1);
+
+        // Assert: Verify deletion through fresh context
+        using var context = new AppDbContext(_options);
+        var deleted = await context.Stories.FindAsync(1);
+        Assert.Null(deleted);
+
+        var kept = await context.Stories.FindAsync(2);
+        Assert.NotNull(kept);
+        Assert.Equal("To Keep", kept.Title);
+    }
+
+    [Fact]
+    public async Task T10_DeleteAsync_With_Missing_Id_Does_Not_Throw_And_Leaves_Other_Stories()
+    {
+        // Arrange
+        await ResetDatabaseAsync();
+        var repository = new EfStoryRepository(NewContext());
+        await repository.AddAsync(new Story { Id = 1, Title = "Story One", AgeGroup = "preschool" });
+        await repository.AddAsync(new Story { Id = 2, Title = "Story Two", AgeGroup = "class1-4" });
+
+        // Act: Delete with missing id
+        await repository.DeleteAsync(999);
+
+        // Assert: No exception thrown, stories remain
+        var count = await repository.CountAsync();
+        Assert.Equal(2, count);
+
+        using var context = new AppDbContext(_options);
+        var story1 = await context.Stories.FindAsync(1);
+        Assert.NotNull(story1);
+        Assert.Equal("Story One", story1.Title);
+
+        var story2 = await context.Stories.FindAsync(2);
+        Assert.NotNull(story2);
+        Assert.Equal("Story Two", story2.Title);
+    }
+
+    [Fact]
+    public async Task T11_CountAsync_Returns_Zero_Then_Number_Added()
+    {
+        // Act & Assert: Count starts at zero
+        await ResetDatabaseAsync();
+        var repository = new EfStoryRepository(NewContext());
+        var initialCount = await repository.CountAsync();
+        Assert.Equal(0, initialCount);
+
+        // Act: Add stories
+        await repository.AddAsync(new Story { Id = 1, Title = "Story A", AgeGroup = "preschool" });
+        await repository.AddAsync(new Story { Id = 2, Title = "Story B", AgeGroup = "class1-4" });
+        await repository.AddAsync(new Story { Id = 3, Title = "Story C", AgeGroup = "young-adult" });
+
+        // Assert: Count reflects added stories
+        var finalCount = await repository.CountAsync();
+        Assert.Equal(3, finalCount);
     }
 }
