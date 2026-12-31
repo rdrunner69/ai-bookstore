@@ -401,3 +401,11 @@ dotnet test AIBookstore.sln --collect:"XPlat Code Coverage"
 Read Application from the Application.Tests report and Infrastructure from the Infrastructure.Tests report (`coverage.cobertura.xml`, `line-rate` per package). Do not average the two reports.
 
 Baseline on 2026-12-31: Application 100% (`Story` only), Infrastructure 0%.
+
+## 10. Fail-safe test decisions (#13)
+
+- SelfLog text never carries an exception message: cut the line at the exception type name, then apply the 200 character limit.
+- `Enable(writer)` replaces the writer. `Enable()` keeps the current one, or uses `Console.Error`.
+- `Reset()` clears the writer, the per-source throttle and `SelfLog`.
+- `Report` before `Enable` writes to `Console.Error`.
+- Tests assert the `LOGGING FAILURE in {source}` prefix and the short exception type name only. The 60 s expiry is not tested.
