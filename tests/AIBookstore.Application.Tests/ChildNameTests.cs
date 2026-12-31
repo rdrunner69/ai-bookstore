@@ -26,6 +26,8 @@ public class ChildNameTests
     [InlineData("D\u2019Arcy")]              // typographic apostrophe
     [InlineData("Mary Jane")]                // plain space
     [InlineData("Abcdefghijklmnopqrstuvwxyzabcd")] // 30 characters
+    [InlineData("q\u0301")]                  // mark after a letter, no composed form
+    [InlineData("\u092A\u094D\u0930\u093F\u092F\u093E")] // Hindi, with vowel signs and virama
     public void TryCreate_ValidName_ReturnsTrueAndRevealsIt(string input)
     {
         Assert.Equal(input, Create(input).Reveal());
@@ -85,7 +87,7 @@ public class ChildNameTests
     [InlineData("Mia\tLou")]                        // only the plain space
     [InlineData("Mia\nLou")]
     [InlineData("Mia\u00A0Lou")]
-    [InlineData("q\u0301")]                         // a mark NFC cannot compose
+    [InlineData("Mia \u0301")]                      // lone mark: no letter before it
     public void TryCreate_InvalidName_ReturnsFalseAndNoName(string? input)
     {
         // Control: proves the rejection below is not "rejects everything".
