@@ -261,7 +261,7 @@ public class PersonalisePageTests
     [InlineData("   ")]
     [InlineData("12345")]
     [InlineData("Zyxqora<script>alert(1)</script>")]
-    [InlineData("Zyxqoraaaaaaaaaaaaaaaaaaaaaaaa")] // 31 letters
+    [InlineData("Zyxqoraaaaaaaaaaaaaaaaaaaaaaaaa")] // 31 letters
     public async Task PostPersonalise_InvalidName_ShowsFriendlyErrorWithStatus200(string? name)
     {
         using var host = StartHost();
