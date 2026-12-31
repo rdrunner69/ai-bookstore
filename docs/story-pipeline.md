@@ -156,3 +156,13 @@ Build order: #36, #35, #37, #38. A = Application.Tests, I = Infrastructure.Tests
 6. Should the web app ever keep a finished PDF (for re-download)? If so, how long? Default here: not at all.
 7. Is a free-text dedication wanted? It would be more personal data. Default: fixed sentence.
 8. Which local image model, and may it be downloaded (#37, later step)?
+
+
+## Decisions for #36
+
+- Catalog: unknown ids and path traversal return null. A bad file is skipped with one Warning.
+- Header: missing TAGS means no tags. An AGE outside the four library groups counts as MissingAge.
+- Cleaner: a repeated title matches ignoring case and punctuation. Lines starting `CHAPTER` plus a number or Roman numeral are dropped, whatever follows. `[art:]` and `[page]` lines stay separate paragraphs.
+- Splitter: a word is a whitespace-separated token. A sentence ends at `.`, `!` or `?`, plus any closing quote, before whitespace. Art lines do not count towards the word limit.
+- Art note: the first `[art:]` line on a page wins. The 200 character cut falls on a word boundary. Braces are rejected in `[art:]` lines only.
+- The 60 page warning belongs to the command line tool.
