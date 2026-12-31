@@ -244,4 +244,43 @@ public class EfStoryRepositoryTests
         var finalCount = await repository.CountAsync();
         Assert.Equal(3, finalCount);
     }
+
+    // Issue #11
+    [Fact]
+    public async Task GetByIdAsync_ExistingId_ReturnsStoredStory()
+    {
+        // Arrange
+        await ResetDatabaseAsync();
+        var repository = new EfStoryRepository(NewContext());
+        
+        var story = new Story
+        {
+            Id = 1,
+            Folder = "test-folder",
+            AgeGroup = "class1-4",
+            Title = "Test Story Title",
+            Tags = "tag1,tag2,tag3",
+            WordCount = 1500,
+            FilePath = "path/to/story.txt",
+            BodyPreview = "This is a preview of the story content.",
+            CreatedAt = new DateTime(2024, 5, 15, 10, 30, 0)
+        };
+        
+        await repository.AddAsync(story);
+
+        // Act
+        var result = await repository.GetByIdAsync(1);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(1, result.Id);
+        Assert.Equal("test-folder", result.Folder);
+        Assert.Equal("class1-4", result.AgeGroup);
+        Assert.Equal("Test Story Title", result.Title);
+        Assert.Equal("tag1,tag2,tag3", result.Tags);
+        Assert.Equal(1500, result.WordCount);
+        Assert.Equal("path/to/story.txt", result.FilePath);
+        Assert.Equal("This is a preview of the story content.", result.BodyPreview);
+        Assert.Equal(new DateTime(2024, 5, 15, 10, 30, 0), result.CreatedAt);
+    }
 }
