@@ -166,3 +166,12 @@ Build order: #36, #35, #37, #38. A = Application.Tests, I = Infrastructure.Tests
 - Splitter: a word is a whitespace-separated token. A sentence ends at `.`, `!` or `?`, plus any closing quote, before whitespace. Art lines do not count towards the word limit.
 - Art note: the first `[art:]` line on a page wins. The 200 character cut falls on a word boundary. Braces are rejected in `[art:]` lines only.
 - The 60 page warning belongs to the command line tool.
+
+## Decisions for #35
+
+- Braces: only `{name}` (case-sensitive) or `{a|b|c}` with three non-blank options. No nesting. A `|` outside braces is ordinary text. Title and body are both validated.
+- `StoryParser.Parse` validates templates on load.
+- Name: NFC-normalised and trimmed, 1 to 30 characters with at least one letter; letters, plain space, hyphen and apostrophes only.
+- Art notes never carry the name: `{name}` becomes "the child" and wording tokens use the neutral option. Personalising changes page text only.
+- Page-level `Personalise` throws `NotPersonalisableException` for a story that is not a template.
+- Templates live in `content/templates` (pending owner approval).

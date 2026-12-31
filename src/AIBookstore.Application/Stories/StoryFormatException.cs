@@ -6,7 +6,8 @@ public enum StoryFormatReason
     MissingAge,
     MissingSeparator,
     EmptyBody,
-    BraceInArtNote
+    BraceInArtNote,
+    BadTemplateToken
 }
 
 public sealed class StoryFormatException : Exception
