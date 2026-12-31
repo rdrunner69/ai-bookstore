@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,7 +38,7 @@ public sealed class WebTestHost : IDisposable
     public IServiceProvider Services { get; }
     public CollectingSink Sink { get; }
 
-    public static WebTestHost Start(string mode)
+    public static WebTestHost Start(string mode, Action<IWebHostBuilder>? configure = null)
     {
         // Program is internal until the design's `public partial class Program { }` exists,
         // so the generic argument is supplied by reflection. Works before and after.
@@ -45,10 +46,10 @@ public sealed class WebTestHost : IDisposable
         var create = typeof(WebTestHost)
             .GetMethod(nameof(Create), BindingFlags.NonPublic | BindingFlags.Static)!
             .MakeGenericMethod(entryPoint);
-        return (WebTestHost)create.Invoke(null, new object[] { mode })!;
+        return (WebTestHost)create.Invoke(null, new object?[] { mode, configure })!;
     }
 
-    private static WebTestHost Create<TEntryPoint>(string mode) where TEntryPoint : class
+    private static WebTestHost Create<TEntryPoint>(string mode, Action<IWebHostBuilder>? configure) where TEntryPoint : class
     {
         var sink = new CollectingSink();
         var factory = new WebApplicationFactory<TEntryPoint>().WithWebHostBuilder(builder =>
@@ -57,6 +58,7 @@ public sealed class WebTestHost : IDisposable
             builder.UseSetting("Logging:File:Enabled", "false");
             builder.UseSetting("ConnectionStrings:Default", "");
             builder.ConfigureTestServices(s => s.AddSingleton<ILogEventSink>(sink));
+            configure?.Invoke(builder);
         });
         var client = factory.CreateClient();
         return new WebTestHost(factory, client, factory.Services, sink);
