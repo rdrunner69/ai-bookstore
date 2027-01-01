@@ -48,18 +48,22 @@ public class PageSplitterTests
         Assert.Equal(Words(second), Words(pages[1].Text));
     }
 
-    // T6
-    [Fact]
-    public void Split_OversizedSentence_StaysWholeOnItsOwnPage()
+    // T6, #53: the word limit holds even for one long sentence; no word is lost or moved.
+    [Theory]
+    [InlineData("preschool", 40)]
+    [InlineData("class1-4", 90)]
+    [InlineData("age11-14", 200)]
+    [InlineData("age15-18", 300)]
+    public void Split_OversizedSentence_IsSpreadOverPagesWithinTheLimit(string ageGroup, int limit)
     {
-        var longSentence = Run("a", 55) + ".";
+        var longSentence = Run("a", limit + 15) + ".";
+        var story = new[] { "Start.", longSentence, "End." };
 
-        var pages = PageSplitter.Split(new[] { "Start.", longSentence, "End." }, "preschool");
+        var pages = PageSplitter.Split(story, ageGroup);
 
-        Assert.Equal(3, pages.Count);
-        Assert.Equal(new[] { "Start." }, Words(pages[0].Text));
-        Assert.Equal(Words(longSentence), Words(pages[1].Text));
-        Assert.Equal(new[] { "End." }, Words(pages[2].Text));
+        Assert.All(pages, p => Assert.True(
+            Words(p.Text).Length <= limit, $"Page {p.Number} has {Words(p.Text).Length} words."));
+        Assert.Equal(Words(string.Join(' ', story)), pages.SelectMany(p => Words(p.Text)));
     }
 
     // T6
