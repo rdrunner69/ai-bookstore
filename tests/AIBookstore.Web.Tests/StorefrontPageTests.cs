@@ -17,9 +17,13 @@ public class StorefrontPageTests
     private static readonly StoryInfo Hen = new("preschool/hen", "The Little Red Hen", "preschool", false);
     private static readonly StoryInfo Carp = new("class1-4/carp", "Kenneth and the Carp", "class1-4", false);
 
-    private static WebTestHost StartWith(IStoryCatalog catalog) => WebTestHost.Start(
-        "Normal",
-        b => b.ConfigureTestServices(s => s.AddSingleton(catalog)));
+    // The assertions here are about English wording, so the client sends the English culture cookie.
+    private static WebTestHost StartWith(IStoryCatalog catalog)
+    {
+        var host = WebTestHost.Start("Normal", b => b.ConfigureTestServices(s => s.AddSingleton(catalog)));
+        host.Client.UseEnglish();
+        return host;
+    }
 
     private static async Task<(string Raw, IHtmlDocument Document)> GetPage(WebTestHost host, string url)
     {

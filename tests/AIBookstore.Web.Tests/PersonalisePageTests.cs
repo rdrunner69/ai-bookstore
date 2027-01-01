@@ -49,7 +49,10 @@ public class PersonalisePageTests
     private static WebTestHost StartHost(string mode = "Normal")
     {
         var catalog = Catalog();
-        return WebTestHost.Start(mode, b => b.ConfigureTestServices(s => s.AddSingleton<IStoryCatalog>(catalog)));
+        var host = WebTestHost.Start(mode, b => b.ConfigureTestServices(s => s.AddSingleton<IStoryCatalog>(catalog)));
+        // Wording assertions are English, so the client sends the English culture cookie.
+        host.Client.UseEnglish();
+        return host;
     }
 
     private sealed record Page(HttpResponseMessage Response, string Raw, IHtmlDocument Document);
@@ -296,7 +299,7 @@ public class PersonalisePageTests
     public async Task PostPersonalise_ValidName_IsNotPutInRedirectCookieOrUrl()
     {
         using var host = StartHost();
-        using var client = host.CreateNoRedirectClient();
+        using var client = host.CreateNoRedirectClient().UseEnglish();
 
         var page = AssertPreview(await Submit(client, Name, Lantern.Id));
 
