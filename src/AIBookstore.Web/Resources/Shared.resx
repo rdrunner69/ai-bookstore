@@ -54,4 +54,6 @@
   <data name="AgeTile_class1-4" xml:space="preserve"><value>Für erste Leseabenteuer</value></data>
   <data name="AgeTile_age11-14" xml:space="preserve"><value>Zum Eintauchen und Mitfiebern</value></data>
   <data name="AgeTile_age15-18" xml:space="preserve"><value>Für junge Erwachsene</value></data>
+  <data name="SearchLabel" xml:space="preserve"><value>Geschichten suchen</value></data>
+  <data name="SearchButton" xml:space="preserve"><value>Suchen</value></data>
 </root>

@@ -4,10 +4,13 @@
     var culture = CultureInfo.CurrentUICulture.Name;
     var german = culture.StartsWith("de", StringComparison.Ordinal);
     // Only the library filter is carried over; other query values never reach the page.
-    var ageGroup = Context.Request.Query["ageGroup"].ToString();
+    var filters = string.Join('&', new[] { "ageGroup", "tag" }
+        .Select(name => (Name: name, Value: Context.Request.Query[name].ToString()))
+        .Where(f => f.Value.Length > 0)
+        .Select(f => f.Name + "=" + Uri.EscapeDataString(f.Value)));
     var returnUrl = ViewData["ReturnUrl"] as string
         ?? Context.Request.PathBase + Context.Request.Path
-            + (path == "/stories" && ageGroup.Length > 0 ? "?ageGroup=" + Uri.EscapeDataString(ageGroup) : "");
+            + (path == "/stories" && filters.Length > 0 ? "?" + filters : "");
 }
 <!DOCTYPE html>
 <html lang="@culture">
@@ -32,6 +35,16 @@
                 <a href="/stories" aria-current="@(path == "/stories" ? "page" : null)">@L["NavStories"]</a>
                 <a href="/personalise" aria-current="@(path == "/personalise" ? "page" : null)">@L["NavPersonalise"]</a>
             </nav>
+            @* The library has its own, labelled search box. *@
+            @if (path != "/stories")
+            {
+                <form class="find" method="post" action="/stories" role="search">
+                    @Html.AntiForgeryToken()
+                    <label class="sr" for="header-q">@L["SearchLabel"]</label>
+                    <input id="header-q" type="search" name="q" maxlength="100" autocomplete="off" placeholder="@L["SearchLabel"]" />
+                    <button type="submit">@L["SearchButton"]</button>
+                </form>
+            }
             <form class="lang" method="post" action="/culture" aria-label="@L["LanguageLabel"]" data-testid="culture-form">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="returnUrl" value="@returnUrl" />

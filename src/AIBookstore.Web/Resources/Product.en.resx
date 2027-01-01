@@ -21,4 +21,29 @@
   <data name="DraftOption" xml:space="preserve"><value>{0} (draft story, not approved)</value></data>
   <data name="PageNumber" xml:space="preserve"><value>Page {0}</value></data>
   <data name="ChildPlaceholder" xml:space="preserve"><value>your child</value></data>
+  <data name="Breadcrumbs" xml:space="preserve"><value>You are here</value></data>
+  <data name="WordCount" xml:space="preserve"><value>{0:N0} words</value></data>
+  <data name="SizesTitle" xml:space="preserve"><value>Available book sizes</value></data>
+  <data name="Pages" xml:space="preserve"><value>{0} pages</value></data>
+  <data name="NoSize" xml:space="preserve"><value>No book size currently fits the length of this story.</value></data>
+  <data name="SampleTitle" xml:space="preserve"><value>Sample page</value></data>
+  <data name="OptionsTitle" xml:space="preserve"><value>Make it your book</value></data>
+  <data name="OptionsNote" xml:space="preserve"><value>Books cannot be ordered yet. These choices show what is planned and are not saved.</value></data>
+  <data name="PageCountLabel" xml:space="preserve"><value>Number of pages</value></data>
+  <data name="CoverThemeLabel" xml:space="preserve"><value>Cover colour theme</value></data>
+  <data name="PleaseChoose" xml:space="preserve"><value>Please choose</value></data>
+  <data name="Cover_forest" xml:space="preserve"><value>Forest</value></data>
+  <data name="Cover_space" xml:space="preserve"><value>Space</value></data>
+  <data name="Cover_ocean" xml:space="preserve"><value>Ocean</value></data>
+  <data name="Cover_castle" xml:space="preserve"><value>Castle</value></data>
+  <data name="Cover_meadow" xml:space="preserve"><value>Meadow</value></data>
+  <data name="DedicationLabel" xml:space="preserve"><value>Dedication</value></data>
+  <data name="NoDedication" xml:space="preserve"><value>No dedication</value></data>
+  <data name="Dedication_love" xml:space="preserve"><value>For you, with lots of love.</value></data>
+  <data name="Dedication_adventure" xml:space="preserve"><value>Here is to many adventures together!</value></data>
+  <data name="Dedication_dream" xml:space="preserve"><value>Dream big and keep reading.</value></data>
+  <data name="LargePrint" xml:space="preserve"><value>Large print</value></data>
+  <data name="OpenPersonalise" xml:space="preserve"><value>Go to the personalise page</value></data>
+  <data name="ProductNotFoundTitle" xml:space="preserve"><value>Story not found</value></data>
+  <data name="ProductNotFoundMessage" xml:space="preserve"><value>There is no such story here. The library has many others.</value></data>
 </root>

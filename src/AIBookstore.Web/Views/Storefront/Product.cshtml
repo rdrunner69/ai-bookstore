@@ -1,0 +1,100 @@
+@model ProductViewModel
+@inject IStringLocalizer<Product> T
+@inject IStringLocalizer<Catalog> C
+@{
+    ViewData["Title"] = Model.Title;
+    var options = Model.Options;
+}
+<nav class="crumbs" aria-label="@T["Breadcrumbs"]" data-testid="breadcrumbs">
+    <a href="/">@L["NavHome"]</a>
+    <a href="/stories">@L["NavStories"]</a>
+    <span aria-current="page">@Model.Title</span>
+</nav>
+
+<div class="product">
+    <div class="jacket">
+        @await Html.PartialAsync("_Cover", CoverArt.For(Model.Id))
+    </div>
+    <div>
+        <h1 data-testid="product-title">@Model.Title</h1>
+        @if (Model.IsDraft)
+        {
+            <p><span class="tag" data-testid="product-draft">@T["DraftMark"]</span></p>
+        }
+        <p class="facts">
+            <span class="tag" data-testid="product-age">@C["Age_" + Model.AgeGroup]</span>
+            <span data-testid="product-word-count">@T["WordCount", Model.WordCount]</span>
+        </p>
+        @if (Model.Tags.Count > 0)
+        {
+            <ul class="themes" data-testid="product-tags">
+                @foreach (var tag in Model.Tags)
+                {
+                    <li data-testid="product-tag" data-tag="@tag">@C["Tag_" + tag]</li>
+                }
+            </ul>
+        }
+        <h2>@T["SizesTitle"]</h2>
+        @if (options.PageCounts.Count > 0)
+        {
+            <ul class="themes">
+                @foreach (var size in options.PageCounts)
+                {
+                    <li data-testid="product-page-size" data-pages="@size">@T["Pages", size]</li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p data-testid="product-no-size">@T["NoSize"]</p>
+        }
+    </div>
+</div>
+
+<section class="sample">
+    <h2>@T["SampleTitle"]</h2>
+    <div class="page">
+        <div class="text">
+            @foreach (var paragraph in Model.Sample.Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+            {
+                <p>@paragraph</p>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="card options" data-testid="product-options">
+    <h2>@T["OptionsTitle"]</h2>
+    <p>@T["OptionsNote"]</p>
+    @if (options.NameAndWording)
+    {
+        @* A POST, so the name never travels in a URL. The preview uses the name and wording only. *@
+        <form class="option-grid" method="post" action="/personalise">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="storyId" value="@Model.Id" />
+            <div data-testid="option-name">
+                <label for="childName">@T["NameLabel"]</label>
+                <input id="childName" type="text" name="childName" maxlength="30" autocomplete="off" required />
+            </div>
+            <div data-testid="option-wording">
+                <label for="wording">@T["WordingLegend"]</label>
+                <select id="wording" name="wording">
+                    <option value="neutral">@T["WordingNeutral"]</option>
+                    <option value="boy">@T["WordingBoy"]</option>
+                    <option value="girl">@T["WordingGirl"]</option>
+                </select>
+            </div>
+            @await Html.PartialAsync("_BookOptions", options)
+            <div class="submit">
+                <button class="cta" type="submit">@T["ShowPreview"]</button>
+                <a href="/personalise" data-testid="product-personalise-link">@T["OpenPersonalise"]</a>
+            </div>
+        </form>
+    }
+    else
+    {
+        <div class="option-grid">
+            @await Html.PartialAsync("_BookOptions", options)
+        </div>
+    }
+</section>

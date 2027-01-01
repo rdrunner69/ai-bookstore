@@ -33,6 +33,7 @@ namespace AIBookstore.Infrastructure
             // Registers ILogService<>; safe to call more than once.
             services.AddOutboundLogging();
 
+            services.AddSingleton<IStorySearch, StorySearch>();
             services.AddSingleton<IStoryCatalog>(sp =>
             {
                 var log = sp.GetRequiredService<ILogService<FileStoryCatalog>>();

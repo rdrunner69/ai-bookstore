@@ -1,0 +1,10 @@
+@inject IStringLocalizer<Product> T
+@{
+    ViewData["Title"] = T["ProductNotFoundTitle"].Value;
+}
+<section class="card oops" data-testid="product-not-found">
+    <svg aria-hidden="true" focusable="false"><use href="#m-8"/></svg>
+    <h1>@T["ProductNotFoundTitle"]</h1>
+    <p>@T["ProductNotFoundMessage"]</p>
+    <p><a class="btn" href="/stories">@T["BrowseLibrary"]</a></p>
+</section>
