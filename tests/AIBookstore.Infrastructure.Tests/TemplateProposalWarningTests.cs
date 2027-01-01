@@ -28,10 +28,13 @@ public sealed class TemplateProposalWarningTests : IDisposable
     [Fact]
     public async Task ProposeAsync_NameLeftOver_WarnsAndLeavesIt()
     {
-        var codes = await Warnings("Lena ran. Then Lena slept.", "en", new Edit("Lena", "{name}"));
+        var codes = await Warnings("Lena ran.\n[art: Lena asleep]\nThen Lena slept.", "en",
+            new Edit("Lena", "{name}"));
 
         Assert.Contains("NameLeft", codes);
-        Assert.EndsWith("Then Lena slept.", File.ReadAllText(_site.DraftFile));
+        var draft = File.ReadAllText(_site.DraftFile);
+        Assert.Contains("[art: Lena asleep]", draft);
+        Assert.EndsWith("Then {name} slept.", draft);
     }
 
     // T23
