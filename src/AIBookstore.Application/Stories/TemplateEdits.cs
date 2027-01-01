@@ -17,7 +17,19 @@ public static class TemplateEdits
     // Stands for protected text, so positions stay the same and nothing can be found there.
     private const char Hidden = '\0';
 
-    private sealed record Span(int Start, int Length, string Token);
+    // Start is a position in the flattened story.
+    private sealed record Span(int Start, int Length, string Token)
+    {
+        public bool Overlaps(Span other) => Start < other.Start + other.Length && other.Start < Start + Length;
+    }
+
+    // Source maps every position back into the body; Breaks are the spaces that stand for a line break.
+    private sealed record FlatStory(string Text, List<int> Source, List<int> Breaks)
+    {
+        public int BreakCount(int start, int length) => Breaks.Count(at => at >= start && at < start + length);
+
+        public bool HasBreak(int start, int length) => BreakCount(start, length) > 0;
+    }
 
     private sealed record Language(HashSet<string> Gendered, HashSet<string> Neutral);
 
@@ -122,68 +134,144 @@ public static class TemplateEdits
         return new TemplateEdit(original, token, context, occurrence);
     }
 
-    /// <summary>Returns the body with the edits applied, or refuses all of them.</summary>
-    public static string Apply(string body, IReadOnlyList<TemplateEdit> edits, string protagonist, string language)
+    /// <summary>
+    /// Returns the body with every good edit applied and the others listed with their reason.
+    /// Without one applied name edit the whole answer is refused.
+    /// </summary>
+    public static TemplateApplication Apply(
+        string body, IReadOnlyList<TemplateEdit> edits, string protagonist, string language)
     {
         var words = For(language);
-        var story = HideProtectedLines(body);
+        var story = Flatten(body);
         var spans = new List<Span>();
-        foreach (var edit in edits)
+        var applied = new bool[edits.Count];
+        var reasons = new TemplateProposalReason?[edits.Count];
+        var named = false;
+
+        // Name edits are placed first, then wording edits in the model's order.
+        foreach (var index in Enumerable.Range(0, edits.Count).OrderBy(i => edits[i].Context is null ? 0 : 1))
         {
-            if (edit.Context is null)
+            var edit = edits[index];
+            try
             {
-                if (edit.Original != protagonist) throw Refused(TemplateProposalReason.NotReplaceable);
-                spans.AddRange(WholeWords(story, edit.Original, 0, story.Length)
-                    .Select(at => new Span(at, edit.Original.Length, edit.Token)));
+                var found = Find(story, edit, protagonist, words);
+                if (found.Any(span => spans.Any(span.Overlaps)))
+                {
+                    throw Refused(TemplateProposalReason.OverlappingSpans);
+                }
+
+                spans.AddRange(found);
+                applied[index] = true;
+                named |= edit.Context is null && found.Count > 0;
             }
-            else
+            catch (TemplateProposalException ex)
             {
-                CheckWording(edit.Original, edit.Token, protagonist, words);
-                spans.Add(new Span(Locate(story, edit), edit.Original.Length, edit.Token));
+                reasons[index] = ex.Reason;
             }
+        }
+
+        if (!named)
+        {
+            throw Refused(TemplateProposalReason.NoNameReplaced);
         }
 
         var result = new StringBuilder();
         var position = 0;
         foreach (var span in spans.OrderBy(s => s.Start))
         {
-            if (span.Start < position)
-            {
-                throw Refused(TemplateProposalReason.OverlappingSpans);
-            }
-
             // Everything between the spans is copied from the source unchanged.
-            result.Append(body, position, span.Start - position).Append(span.Token);
-            position = span.Start + span.Length;
+            var start = story.Source[span.Start];
+            result.Append(body, position, start - position).Append(span.Token);
+            position = start + span.Length;
         }
 
-        if (!spans.Any(s => s.Token == NameToken))
-        {
-            throw Refused(TemplateProposalReason.NoNameReplaced);
-        }
-
-        return result.Append(body, position, body.Length - position).ToString();
+        return new TemplateApplication(
+            result.Append(body, position, body.Length - position).ToString(),
+            edits.Where((_, i) => applied[i]).ToList(),
+            edits.Select((edit, i) => (edit, reason: reasons[i]))
+                .Where(x => x.reason is not null)
+                .Select(x => new SkippedEdit(x.edit, x.reason!.Value))
+                .ToList());
     }
 
-    // Art notes and number headings cannot be counted, matched or replaced.
-    private static string HideProtectedLines(string body) =>
-        string.Join('\n', body.Split('\n').Select(line =>
-            StoryMarkers.IsArtLine(line) || StoryMarkers.IsNumberHeading(line)
-                ? new string(Hidden, line.Length)
-                : line));
-
-    // Where the one word meant by a wording edit starts.
-    private static int Locate(string story, TemplateEdit edit)
+    // The words one edit wants to replace.
+    private static List<Span> Find(FlatStory story, TemplateEdit edit, string protagonist, Language words)
     {
-        var context = edit.Context!;
-        var at = context.Contains(Hidden) ? -1 : story.IndexOf(context, StringComparison.Ordinal);
-        if (at < 0) throw Refused(TemplateProposalReason.ContextNotFound);
-        if (story.IndexOf(context, at + 1, StringComparison.Ordinal) >= 0)
+        if (edit.Context is not null)
         {
-            throw Refused(TemplateProposalReason.AmbiguousContext);
+            CheckWording(edit.Original, edit.Token, protagonist, words);
+            return [new Span(Locate(story, edit), edit.Original.Length, edit.Token)];
         }
 
-        var found = WholeWords(story, edit.Original, at, at + context.Length).ToList();
+        if (edit.Original != protagonist) throw Refused(TemplateProposalReason.NotReplaceable);
+        return WholeWords(story.Text, edit.Original, 0, story.Text.Length)
+            .Where(at => !story.HasBreak(at, edit.Original.Length))
+            .Select(at => new Span(at, edit.Original.Length, edit.Token))
+            .ToList();
+    }
+
+    // The story as one searchable line. A single break between two story lines reads as a space.
+    // Art notes, number headings and blank lines cannot be matched or crossed.
+    private static FlatStory Flatten(string body)
+    {
+        var text = new StringBuilder(body.Length);
+        var source = new List<int>(body.Length);
+        var breaks = new List<int>();
+        var offset = 0;
+        var open = false;
+
+        void Add(char c, int at)
+        {
+            text.Append(c);
+            source.Add(at);
+        }
+
+        var lines = body.Split('\n');
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var line = lines[i].EndsWith('\r') ? lines[i][..^1] : lines[i];
+            var hidden = StoryMarkers.IsArtLine(line) || StoryMarkers.IsNumberHeading(line);
+            var story = !hidden && !string.IsNullOrWhiteSpace(line);
+            if (i > 0)
+            {
+                if (open && story) breaks.Add(text.Length);
+                Add(open && story ? ' ' : Hidden, offset - 1);
+            }
+
+            for (var at = 0; at < line.Length; at++)
+            {
+                Add(hidden ? Hidden : line[at], offset + at);
+            }
+
+            open = story;
+            offset += lines[i].Length + 1;
+        }
+
+        return new FlatStory(text.ToString(), source, breaks);
+    }
+
+    // Where the one word meant by a wording edit starts.
+    private static int Locate(FlatStory story, TemplateEdit edit)
+    {
+        var context = edit.Context!.Replace("\r\n", " ").Replace('\n', ' ');
+        var matches = new List<int>();
+        if (!context.Contains(Hidden))
+        {
+            for (var at = story.Text.IndexOf(context, StringComparison.Ordinal);
+                 at >= 0 && matches.Count < 2;
+                 at = story.Text.IndexOf(context, at + 1, StringComparison.Ordinal))
+            {
+                if (story.BreakCount(at, context.Length) <= 1) matches.Add(at);
+            }
+        }
+
+        if (matches.Count == 0) throw Refused(TemplateProposalReason.ContextNotFound);
+        if (matches.Count > 1) throw Refused(TemplateProposalReason.AmbiguousContext);
+
+        // The replaced words themselves stand on one line, so no line break is ever lost.
+        var found = WholeWords(story.Text, edit.Original, matches[0], matches[0] + context.Length)
+            .Where(at => !story.HasBreak(at, edit.Original.Length))
+            .ToList();
         if (found.Count == 0) throw Refused(TemplateProposalReason.OriginalNotInContext);
         if (edit.Occurrence is not { } occurrence)
         {

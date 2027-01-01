@@ -1,4 +1,6 @@
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using AIBookstore.Application.Logging;
 using AIBookstore.Application.Stories;
@@ -14,10 +16,17 @@ public sealed class TemplateProposalService : ITemplateProposalService
         "original":{"type":"string"},"token":{"type":"string","enum":["{name}"]},"occurrences":{"type":"string","enum":["all"]}},
         "required":["original","token","occurrences"],"additionalProperties":false},
         {"type":"object","properties":{
-        "original":{"type":"string"},"token":{"type":"string","pattern":"^\\{[^{}|\"]+\\|[^{}|\"]+\\|[^{}|\"]+\\}$"},"context":{"type":"string"},"occurrence":{"type":"integer"}},
+        "original":{"type":"string"},"token":{"type":"string","pattern":"^\\{[^{}|\"]+\\|[^{}|\"]+\\|[^{}|\"]+\\}$"},"context":{"type":"string","maxLength":200},"occurrence":{"type":"integer"}},
         "required":["original","token","context"],"additionalProperties":false}]}}},
         "required":["edits"],"additionalProperties":false}
         """;
+
+    // Readable for the editor, umlauts and quotes included. The file is never served.
+    private static readonly JsonSerializerOptions SidecarJson = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
 
     private static readonly Regex Separator = new(@"^[ \t]*---[ \t\r]*(\n|$)", RegexOptions.Multiline);
     private static readonly Regex LanguageLine = new(@"^LANG:[ \t]*(de|en)[ \t\r]*$", RegexOptions.Multiline);
@@ -90,7 +99,8 @@ public sealed class TemplateProposalService : ITemplateProposalService
 
         var answer = await _ai.CompleteJsonAsync(Instruction(protagonist, language), body, Schema, ct);
         var edits = TemplateEdits.ParseAnswer(answer);
-        var template = TemplateEdits.Apply(body, edits, protagonist, language);
+        var applied = TemplateEdits.Apply(body, edits, protagonist, language);
+        var template = applied.Template;
 
         var newline = header.Contains("\r\n") ? "\r\n" : "\n";
         var draft = KindLine.Replace(header, string.Empty) + "KIND: template" + newline
@@ -98,10 +108,35 @@ public sealed class TemplateProposalService : ITemplateProposalService
         StoryParser.Parse(draft);
 
         await WriteNewAsync(file, draft, ct);
-        _log.Info("Template draft for {StoryId} written with {EditCount} edits", storyKey, edits.Count);
+        await WriteSkippedAsync(Path.Combine(_draftPath, storyKey + ".skipped.json"), applied.Skipped, ct);
+        _log.Info("Template draft for {StoryId} written with {EditCount} edits, {SkippedCount} skipped",
+            storyKey, applied.Applied.Count, applied.Skipped.Count);
 
         return new TemplateProposal(
-            storyKey, edits, TemplateEdits.Warnings(title, template, protagonist, language));
+            storyKey, applied.Applied, TemplateEdits.Warnings(title, template, protagonist, language),
+            applied.Skipped);
+    }
+
+    // The editor's to-do list beside the draft. One from an earlier run never survives a new draft.
+    private static async Task WriteSkippedAsync(
+        string file, IReadOnlyList<SkippedEdit> skipped, CancellationToken ct)
+    {
+        if (skipped.Count == 0)
+        {
+            File.Delete(file);
+            return;
+        }
+
+        var list = skipped.Select(s => new
+        {
+            original = s.Edit.Original,
+            token = s.Edit.Token,
+            context = s.Edit.Context,
+            occurrence = s.Edit.Occurrence,
+            reason = s.Reason.ToString()
+        });
+        await File.WriteAllTextAsync(
+            file, JsonSerializer.Serialize(new { skipped = list }, SidecarJson), new UTF8Encoding(false), ct);
     }
 
     // CreateNew: a draft a person may have edited is never overwritten.
@@ -145,9 +180,10 @@ public sealed class TemplateProposalService : ITemplateProposalService
             Then one edit for each gendered word that means the hero (pronouns, "boy", "son" and the like):
             - original: the word as written, with the same capital letters
             - token: "{boy|girl|neutral}" wording with exactly three options
-            - context: a few words (about 3 to 8) copied exactly from one line of the story, containing the
-              word. The story has line breaks in the middle of sentences: a context must never run past
-              the end of a line. Use only words that stand on the same line.
+            - context: a few words (about 3 to 8) copied exactly from the story, containing the word.
+              The story has line breaks in the middle of sentences: a context may run across one such
+              break (write it as a space), but never across two, an empty line, an "[art:" line or a
+              number heading. The original itself must stand on one line.
               Copy every character, including punctuation and quotation marks. It must appear only
               once in the whole story, so take enough neighbouring words. At most 200 characters.
             - occurrence: only if the word appears more than once inside the context; 1 is the first.

@@ -33,10 +33,20 @@ public enum TemplateWarningCode
 /// <summary>Something the editor must look at.</summary>
 public sealed record TemplateWarning(TemplateWarningCode Code, int Count);
 
+/// <summary>An edit that was not applied, and why. It quotes story and model text: never log it.</summary>
+public sealed record SkippedEdit(TemplateEdit Edit, TemplateProposalReason Reason);
+
+/// <summary>The body with the good edits applied. Both lists are in the model's order.</summary>
+public sealed record TemplateApplication(
+    string Template,
+    IReadOnlyList<TemplateEdit> Applied,
+    IReadOnlyList<SkippedEdit> Skipped);
+
 public sealed record TemplateProposal(
     string DraftId,
     IReadOnlyList<TemplateEdit> Edits,
-    IReadOnlyList<TemplateWarning> Warnings);
+    IReadOnlyList<TemplateWarning> Warnings,
+    IReadOnlyList<SkippedEdit> Skipped);
 
 public enum TemplateProposalReason
 {

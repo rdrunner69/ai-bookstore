@@ -41,11 +41,15 @@ try
         .ProposeAsync(storyKey, protagonist);
 
     Console.WriteLine($"Draft: {Path.Combine(drafts, proposal.DraftId + ".txt")}");
+    Console.WriteLine($"Applied: {proposal.Edits.Count}, skipped: {proposal.Skipped.Count}");
     foreach (var edit in proposal.Edits)
     {
-        var where = edit.Context is null ? "all" : $"in \"{edit.Context}\""
-            + (edit.Occurrence is { } n ? $" #{n}" : string.Empty);
-        Console.WriteLine($"  {edit.Original} -> {edit.Token}  ({where})");
+        Console.WriteLine($"  {Describe(edit)}");
+    }
+
+    foreach (var skipped in proposal.Skipped)
+    {
+        Console.WriteLine($"  SKIPPED {skipped.Reason}: {Describe(skipped.Edit)}");
     }
 
     foreach (var warning in proposal.Warnings)
@@ -60,4 +64,11 @@ catch (Exception ex) when (ex is TemplateProposalException or StoryNotFoundExcep
 {
     Console.Error.WriteLine(ex.Message);
     return 1;
+}
+
+static string Describe(TemplateEdit edit)
+{
+    var where = edit.Context is null ? "all" : $"in \"{edit.Context}\""
+        + (edit.Occurrence is { } n ? $" #{n}" : string.Empty);
+    return $"{edit.Original} -> {edit.Token}  ({where})";
 }
