@@ -43,7 +43,9 @@ try
     Console.WriteLine($"Draft: {Path.Combine(drafts, proposal.DraftId + ".txt")}");
     foreach (var edit in proposal.Edits)
     {
-        Console.WriteLine($"  {edit.Offset,6}  {edit.Original} -> {edit.Token}  ({edit.Reason})");
+        var where = edit.Context is null ? "all" : $"in \"{edit.Context}\""
+            + (edit.Occurrence is { } n ? $" #{n}" : string.Empty);
+        Console.WriteLine($"  {edit.Original} -> {edit.Token}  ({where})");
     }
 
     foreach (var warning in proposal.Warnings)

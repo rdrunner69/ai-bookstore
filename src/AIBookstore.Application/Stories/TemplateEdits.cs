@@ -11,6 +11,13 @@ public static class TemplateEdits
     private const string NameToken = "{name}";
     private const int MaxOptionLength = 40;
     private const int MaxOriginalWords = 5;
+    private const int MaxEdits = 200;
+    private const int MaxContextLength = 200;
+
+    // Stands for protected text, so positions stay the same and nothing can be found there.
+    private const char Hidden = '\0';
+
+    private sealed record Span(int Start, int Length, string Token);
 
     private sealed record Language(HashSet<string> Gendered, HashSet<string> Neutral);
 
@@ -40,7 +47,9 @@ public static class TemplateEdits
 
     public static bool ContainsWord(string text, string word) => CountWord(text, word) > 0;
 
-    // Reads {"edits":[{offset, original, token, reason}]}. Anything else is refused.
+    // Reads {"edits":[...]} in one of two exact shapes. Anything else is refused.
+    //   {"original", "token", "occurrences":"all"}
+    //   {"original", "token", "context", "occurrence"?}
     public static IReadOnlyList<TemplateEdit> ParseAnswer(string answer)
     {
         try
@@ -54,23 +63,12 @@ public static class TemplateEdits
                 throw Refused(TemplateProposalReason.InvalidResponse);
             }
 
-            var edits = new List<TemplateEdit>();
-            foreach (var item in array.EnumerateArray())
+            if (array.GetArrayLength() > MaxEdits)
             {
-                if (item.ValueKind != JsonValueKind.Object
-                    || !item.TryGetProperty("offset", out var offset)
-                    || offset.ValueKind != JsonValueKind.Number
-                    || !offset.TryGetInt32(out var position)
-                    || Text(item, "original") is not { Length: > 0 } original
-                    || Text(item, "token") is not { } token)
-                {
-                    throw Refused(TemplateProposalReason.InvalidResponse);
-                }
-
-                edits.Add(new TemplateEdit(position, original, token, Text(item, "reason") ?? string.Empty));
+                throw Refused(TemplateProposalReason.TooManyEdits);
             }
 
-            return edits;
+            return array.EnumerateArray().Select(ParseEdit).ToList();
         }
         catch (JsonException)
         {
@@ -79,36 +77,137 @@ public static class TemplateEdits
         }
     }
 
+    private static TemplateEdit ParseEdit(JsonElement item)
+    {
+        var invalid = Refused(TemplateProposalReason.InvalidResponse);
+        if (item.ValueKind != JsonValueKind.Object) throw invalid;
+
+        var fields = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        foreach (var property in item.EnumerateObject())
+        {
+            if (property.Name is not ("original" or "token" or "occurrences" or "context" or "occurrence")
+                || !fields.TryAdd(property.Name, property.Value))
+            {
+                throw invalid;
+            }
+        }
+
+        if (Text(item, "original") is not { Length: > 0 } original || Text(item, "token") is not { } token)
+        {
+            throw invalid;
+        }
+
+        if (fields.ContainsKey("occurrences"))
+        {
+            // The name form: nothing but "all" and the name token.
+            return fields.Count == 3 && Text(item, "occurrences") == "all" && token == NameToken
+                ? new TemplateEdit(original, token)
+                : throw invalid;
+        }
+
+        // The name is only ever replaced everywhere, so it has no context.
+        if (token == NameToken
+            || Text(item, "context") is not { Length: > 0 and <= MaxContextLength } context)
+        {
+            throw invalid;
+        }
+
+        int? occurrence = null;
+        if (fields.TryGetValue("occurrence", out var number))
+        {
+            if (number.ValueKind != JsonValueKind.Number || !number.TryGetInt32(out var value)) throw invalid;
+            occurrence = value;
+        }
+
+        return new TemplateEdit(original, token, context, occurrence);
+    }
+
     /// <summary>Returns the body with the edits applied, or refuses all of them.</summary>
     public static string Apply(string body, IReadOnlyList<TemplateEdit> edits, string protagonist, string language)
     {
         var words = For(language);
+        var story = HideProtectedLines(body);
+        var spans = new List<Span>();
         foreach (var edit in edits)
         {
-            Check(body, edit, protagonist, words);
+            if (edit.Context is null)
+            {
+                if (edit.Original != protagonist) throw Refused(TemplateProposalReason.NotReplaceable);
+                spans.AddRange(WholeWords(story, edit.Original, 0, story.Length)
+                    .Select(at => new Span(at, edit.Original.Length, edit.Token)));
+            }
+            else
+            {
+                CheckWording(edit.Original, edit.Token, protagonist, words);
+                spans.Add(new Span(Locate(story, edit), edit.Original.Length, edit.Token));
+            }
         }
 
-        var ordered = edits.OrderBy(e => e.Offset).ToList();
         var result = new StringBuilder();
         var position = 0;
-        foreach (var edit in ordered)
+        foreach (var span in spans.OrderBy(s => s.Start))
         {
-            if (edit.Offset < position)
+            if (span.Start < position)
             {
                 throw Refused(TemplateProposalReason.OverlappingSpans);
             }
 
             // Everything between the spans is copied from the source unchanged.
-            result.Append(body, position, edit.Offset - position).Append(edit.Token);
-            position = edit.Offset + edit.Original.Length;
+            result.Append(body, position, span.Start - position).Append(span.Token);
+            position = span.Start + span.Length;
         }
 
-        if (!ordered.Any(e => e.Token == NameToken))
+        if (!spans.Any(s => s.Token == NameToken))
         {
             throw Refused(TemplateProposalReason.NoNameReplaced);
         }
 
         return result.Append(body, position, body.Length - position).ToString();
+    }
+
+    // Art notes and number headings cannot be counted, matched or replaced.
+    private static string HideProtectedLines(string body) =>
+        string.Join('\n', body.Split('\n').Select(line =>
+            StoryMarkers.IsArtLine(line) || StoryMarkers.IsNumberHeading(line)
+                ? new string(Hidden, line.Length)
+                : line));
+
+    // Where the one word meant by a wording edit starts.
+    private static int Locate(string story, TemplateEdit edit)
+    {
+        var context = edit.Context!;
+        var at = context.Contains(Hidden) ? -1 : story.IndexOf(context, StringComparison.Ordinal);
+        if (at < 0) throw Refused(TemplateProposalReason.ContextNotFound);
+        if (story.IndexOf(context, at + 1, StringComparison.Ordinal) >= 0)
+        {
+            throw Refused(TemplateProposalReason.AmbiguousContext);
+        }
+
+        var found = WholeWords(story, edit.Original, at, at + context.Length).ToList();
+        if (found.Count == 0) throw Refused(TemplateProposalReason.OriginalNotInContext);
+        if (edit.Occurrence is not { } occurrence)
+        {
+            return found.Count == 1 ? found[0] : throw Refused(TemplateProposalReason.AmbiguousOccurrence);
+        }
+
+        return occurrence >= 1 && occurrence <= found.Count
+            ? found[occurrence - 1]
+            : throw Refused(TemplateProposalReason.OccurrenceMismatch);
+    }
+
+    // Whole-word matches lying between start and end, judged against the whole text.
+    private static IEnumerable<int> WholeWords(string text, string word, int start, int end)
+    {
+        for (var at = text.IndexOf(word, start, StringComparison.Ordinal);
+             at >= 0 && at + word.Length <= end;
+             at = text.IndexOf(word, at + 1, StringComparison.Ordinal))
+        {
+            var after = at + word.Length;
+            if ((at == 0 || !IsWordChar(text[at - 1])) && (after == text.Length || !IsWordChar(text[after])))
+            {
+                yield return at;
+            }
+        }
     }
 
     public static IReadOnlyList<TemplateWarning> Warnings(
@@ -137,43 +236,6 @@ public static class TemplateEdits
         }
 
         return warnings;
-    }
-
-    private static void Check(string body, TemplateEdit edit, string protagonist, Language words)
-    {
-        var (offset, original, token, _) = edit;
-        if (offset < 0 || offset > body.Length - original.Length)
-        {
-            throw Refused(TemplateProposalReason.OffsetOutOfRange);
-        }
-
-        if (string.CompareOrdinal(body, offset, original, 0, original.Length) != 0)
-        {
-            throw Refused(TemplateProposalReason.OriginalMismatch);
-        }
-
-        if (token == NameToken)
-        {
-            if (original != protagonist) throw Refused(TemplateProposalReason.NotReplaceable);
-        }
-        else
-        {
-            CheckWording(original, token, protagonist, words);
-        }
-
-        var end = offset + original.Length;
-        if ((offset > 0 && IsWordChar(body[offset - 1])) || (end < body.Length && IsWordChar(body[end])))
-        {
-            throw Refused(TemplateProposalReason.NotAWholeWord);
-        }
-
-        var lineStart = offset == 0 ? 0 : body.LastIndexOf('\n', offset - 1) + 1;
-        var lineEnd = body.IndexOf('\n', end);
-        var lines = body[lineStart..(lineEnd < 0 ? body.Length : lineEnd)];
-        if (lines.Split('\n').Any(StoryMarkers.IsArtLine))
-        {
-            throw Refused(TemplateProposalReason.SpanInArtNote);
-        }
     }
 
     // Three short plain options that only reword gendered words.
@@ -214,22 +276,7 @@ public static class TemplateEdits
         }
     }
 
-    private static int CountWord(string text, string word)
-    {
-        var count = 0;
-        for (var at = text.IndexOf(word, StringComparison.Ordinal);
-             at >= 0;
-             at = text.IndexOf(word, at + 1, StringComparison.Ordinal))
-        {
-            var end = at + word.Length;
-            if ((at == 0 || !IsWordChar(text[at - 1])) && (end == text.Length || !IsWordChar(text[end])))
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
+    private static int CountWord(string text, string word) => WholeWords(text, word, 0, text.Length).Count();
 
     private static bool IsWordChar(char c) =>
         char.IsLetterOrDigit(c) || CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark;

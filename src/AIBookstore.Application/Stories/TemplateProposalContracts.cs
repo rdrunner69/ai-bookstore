@@ -15,7 +15,11 @@ public interface ITemplateProposalService
     Task<TemplateProposal> ProposeAsync(string storyKey, string protagonist, CancellationToken ct = default);
 }
 
-public sealed record TemplateEdit(int Offset, string Original, string Token, string Reason);
+/// <summary>
+/// One proposed edit, naming words instead of positions. Without a context it is the name edit
+/// (every whole-word match); with one, it is a single word inside that fragment.
+/// </summary>
+public sealed record TemplateEdit(string Original, string Token, string? Context = null, int? Occurrence = null);
 
 public enum TemplateWarningCode
 {
@@ -38,11 +42,13 @@ public enum TemplateProposalReason
 {
     InvalidResponse,
     NoNameReplaced,
-    OffsetOutOfRange,
-    OriginalMismatch,
+    TooManyEdits,
+    ContextNotFound,
+    AmbiguousContext,
+    OriginalNotInContext,
+    AmbiguousOccurrence,
+    OccurrenceMismatch,
     OverlappingSpans,
-    NotAWholeWord,
-    SpanInArtNote,
     BadToken,
     NotReplaceable,
     ProtagonistNotFound,
