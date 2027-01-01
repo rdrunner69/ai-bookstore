@@ -12,11 +12,17 @@ public sealed class TranslateCommandTests : IDisposable
     private sealed class FakeAi : IAiClient
     {
         public List<string> Titles { get; } = [];
-        public Func<string, string> Translate { get; set; } = text => "Und die " + text;
+        public Func<string, string> Translate { get; set; } = German;
+        public Action? OnRequest { get; set; }
+
+        public static string German(string text) => "Und die " + text.Replace("fox", "der");
+        public int Calls { get; private set; }
         public bool Down { get; set; }
 
         public Task<string> CompleteJsonAsync(string instruction, string data, string schema, CancellationToken ct = default)
         {
+            Calls++;
+            OnRequest?.Invoke();
             if (Down) throw new HttpRequestException("connection refused");
             using var json = JsonDocument.Parse(data);
             var paragraphs = json.RootElement.GetProperty("paragraphs").EnumerateArray().Select(e => e.GetString()!).ToArray();
@@ -124,7 +130,7 @@ public sealed class TranslateCommandTests : IDisposable
     {
         Story("bad", 10);
         Story("good", 20);
-        _ai.Translate = text => text == "bad" ? "" : "Und die " + text;
+        _ai.Translate = text => text == "bad" ? "" : FakeAi.German(text);
 
         Assert.Equal(1, await Run("translate", "--all"));
 
@@ -209,5 +215,93 @@ public sealed class TranslateCommandTests : IDisposable
     {
         Assert.Throws<ArgumentException>(() => new StoryVariantWriter(Library, Path.Combine(Library, "variants")));
         Assert.Throws<ArgumentException>(() => new StoryVariantWriter(Library, Library));
+    }
+
+    // M3
+    [Fact]
+    public async Task ChangedStory_IsTranslatedAgain()
+    {
+        Story("one", 10);
+        await Run("translate", "--all");
+        Story("one", 12);
+        _ai.Titles.Clear();
+
+        Assert.Equal(0, await Run("translate", "--all"));
+
+        Assert.Equal(["one"], _ai.Titles);
+    }
+
+    [Fact]
+    public async Task FileReviewedWhileItsStoryIsTranslated_IsNotOverwritten()
+    {
+        Story("one", 10);
+        _ai.OnRequest = () => Variant("one", "TRANSLATION: reviewed\nmine");
+
+        Assert.Equal(0, await Run("translate", "--all"));
+
+        Assert.Equal("TRANSLATION: reviewed\nmine", File.ReadAllText(VariantPath("one")));
+        Assert.Empty(Directory.EnumerateFiles(Variants, "*.tmp", SearchOption.AllDirectories));
+        Assert.Contains("0 translated", _out.ToString());
+    }
+
+    private void Variant(string name, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(VariantPath(name))!);
+        File.WriteAllText(VariantPath(name), text);
+    }
+
+    // A variant as written before the source hash existed.
+    private static string Machine(string name, string body, string mark = "machine") =>
+        $"TITLE: {name}\nAGE: preschool\nLANGUAGE: de\nTRANSLATION: {mark}\n---\n{body}\n";
+
+    private const string Good = "Und der Fuchs und der Fuchs und der Fuchs und der Fuchs.";
+
+    [Fact]
+    public async Task Revalidate_DeletesBadMachineVariantsAndStampsGoodOnes()
+    {
+        foreach (var name in new[] { "good", "bad", "mine", "other", "none" }) Story(name, 4);
+        Variant("good", Machine("good", Good));
+        Variant("bad", Machine("bad", "The fox and the hen."));
+        Variant("mine", Machine("mine", "fox fox fox fox.", "reviewed"));
+        Variant("other", "TITLE: half\n");
+        var before = Snapshot();
+
+        Assert.Equal(0, await Run("translate", "--revalidate", "--lang", "de"));
+
+        Assert.Equal(0, _ai.Calls);
+        Assert.Equal(before, Snapshot());
+        Assert.Contains("SOURCE: ", File.ReadAllText(VariantPath("good")));
+        Assert.Contains(Good, File.ReadAllText(VariantPath("good")));
+        Assert.False(File.Exists(VariantPath("bad")));
+        Assert.Equal(Machine("mine", "fox fox fox fox.", "reviewed"), File.ReadAllText(VariantPath("mine")));
+        Assert.Equal("TITLE: half\n", File.ReadAllText(VariantPath("other")));
+        Assert.Contains("preschool/bad: Untranslated", _out.ToString());
+        Assert.Contains("1 passed, 1 deleted, 1 reviewed, 1 left alone.", _out.ToString());
+    }
+
+    [Fact]
+    public async Task Revalidate_DeletesAVariantOfAnEarlierText_AndCanBeRepeated()
+    {
+        Story("one", 4);
+        Story("two", 4);
+        Variant("one", Machine("one", Good));
+        Variant("two", Machine("two", Good));
+        await Run("translate", "--revalidate");
+        var stamped = File.ReadAllText(VariantPath("two"));
+        Story("one", 5);
+
+        Assert.Equal(0, await Run("translate", "--revalidate"));
+
+        Assert.False(File.Exists(VariantPath("one")));
+        Assert.Equal(stamped, File.ReadAllText(VariantPath("two")));
+        Assert.Contains("1 passed, 1 deleted", _out.ToString());
+    }
+
+    [Theory]
+    [InlineData("translate --revalidate --limit 1")]
+    [InlineData("translate --revalidate --revalidate")]
+    public async Task Revalidate_BadArguments_ExitTwo(string line)
+    {
+        Assert.Equal(2, await Run(line.Split(' ')));
     }
 }

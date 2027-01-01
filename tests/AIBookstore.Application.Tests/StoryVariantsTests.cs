@@ -55,4 +55,24 @@ public class StoryVariantsTests
     {
         Assert.Equal(StoryTranslation.Fallback, StoryVariants.Pick(Original, variant, "de").Translation);
     }
+
+    // M3: a variant knows which text it was made from.
+    [Fact]
+    public void VariantOfTheCurrentText_IsUsed()
+    {
+        var variant = Variant() with { SourceHash = StoryVariants.SourceHash(Original) };
+
+        Assert.Equal(StoryTranslation.Machine, StoryVariants.Pick(Original, variant, "de").Translation);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void VariantOfAnEarlierText_FallsBack(bool reviewed)
+    {
+        var variant = Variant() with { SourceHash = StoryVariants.SourceHash(Original), IsReviewed = reviewed };
+        var edited = Original with { Body = "{name} ran home." };
+
+        Assert.Equal(StoryTranslation.Fallback, StoryVariants.Pick(edited, variant, "de").Translation);
+    }
 }

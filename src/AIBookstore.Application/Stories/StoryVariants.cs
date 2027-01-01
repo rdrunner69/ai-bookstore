@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace AIBookstore.Application.Stories;
@@ -26,6 +28,14 @@ public static class StoryVariants
     /// <summary>The languages a variant can be stored in.</summary>
     public static IReadOnlyList<string> Languages { get; } = ["de", "en"];
 
+    /// <summary>Identifies the text a variant was made from: the title and the paragraphs.</summary>
+    public static string SourceHash(ParsedStory original)
+    {
+        var paragraphs = StoryCleaner.Clean(original.Body, original.Title).Paragraphs;
+        var text = original.Title + "\n" + string.Join("\n\n", paragraphs);
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
+    }
+
     public static LocalisedStory Pick(ParsedStory original, ParsedStory? variant, string language)
     {
         if (original.Language == language)
@@ -38,6 +48,8 @@ public static class StoryVariants
             || variant.Language != language
             || variant.AgeGroup != original.AgeGroup
             || variant.IsTemplate != original.IsTemplate
+            // Made from an earlier text. Variants from before the hash existed name none and stay usable.
+            || (variant.SourceHash.Length > 0 && variant.SourceHash != SourceHash(original))
             || (original.IsTemplate && TemplateTokens.Count(variant.Body) is var (names, wordings)
                 && (names > 0, wordings > 0) != HasTokens(original.Body)))
         {

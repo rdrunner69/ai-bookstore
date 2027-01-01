@@ -16,6 +16,8 @@ public class AiClientTests
     {
         public List<(Uri Uri, string Body)> Requests { get; } = new();
 
+        public string? Reply { get; init; }
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(ct);
@@ -25,7 +27,7 @@ public class AiClientTests
                 + "\"response\":\"{\\\"edits\\\":[]}\",\"done\":true}";
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent(json, Encoding.UTF8, "application/json")
+                Content = new StringContent(Reply ?? json, Encoding.UTF8, "application/json")
             };
         }
     }
@@ -89,5 +91,20 @@ public class AiClientTests
         Assert.NotNull(error);
         Assert.IsNotAssignableFrom<Xunit.Sdk.XunitException>(error);
         Assert.Empty(stub.Requests);
+    }
+
+    // A proxy or a half-started server can answer 200 with something else than Ollama's JSON.
+    [Theory]
+    [InlineData("<html>busy</html>")]
+    [InlineData("[]")]
+    [InlineData("{\"message\":\"busy\"}")]
+    [InlineData("{\"message\":{\"content\":1}}")]
+    public async Task CompleteJsonAsync_UnreadableReply_IsAnEmptyAnswer(string reply)
+    {
+        var stub = new OllamaStub { Reply = reply };
+
+        var result = await Complete("http://localhost:11434", stub, new CollectingSink());
+
+        Assert.Equal(string.Empty, result);
     }
 }

@@ -1,7 +1,5 @@
 using AIBookstore.Application.Stories;
 
-using AIBookstore.Application.Stories;
-
 namespace AIBookstore.Web.Models;
 
 /// <summary>One story in the list, with the title as a reader sees it.</summary>

@@ -9,12 +9,15 @@ public sealed record ParsedStory(string Title, IReadOnlyList<string> Tags, strin
 
     /// <summary>A variant a person has approved. Anything else is an unreviewed translation.</summary>
     public bool IsReviewed { get; init; }
+
+    /// <summary>The hash of the text a variant was translated from, empty if the file names none.</summary>
+    public string SourceHash { get; init; } = string.Empty;
 }
 
 public static class StoryParser
 {
     private static readonly string[] AgeGroups = ["preschool", "class1-4", "age11-14", "age15-18"];
-    private static readonly string[] HeaderKeys = ["TITLE:", "TAGS:", "AGE:", "KIND:", "LANGUAGE:", "TRANSLATION:"];
+    private static readonly string[] HeaderKeys = ["TITLE:", "TAGS:", "AGE:", "KIND:", "LANGUAGE:", "TRANSLATION:", "SOURCE:"];
 
     public static ParsedStory Parse(string fileText)
     {
@@ -66,7 +69,8 @@ public static class StoryParser
         {
             IsTemplate = isTemplate,
             Language = language.Length == 0 ? "en" : language,
-            IsReviewed = ReadValue(header, "TRANSLATION:") == "reviewed"
+            IsReviewed = ReadValue(header, "TRANSLATION:") == "reviewed",
+            SourceHash = ReadValue(header, "SOURCE:")
         };
     }
 

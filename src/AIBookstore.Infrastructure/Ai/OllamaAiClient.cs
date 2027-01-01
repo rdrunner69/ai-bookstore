@@ -40,11 +40,26 @@ public sealed class OllamaAiClient : IAiClient
 
         using var response = await _http.PostAsJsonAsync("api/chat", request, ct);
         response.EnsureSuccessStatusCode();
-        using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        return Content(await response.Content.ReadAsStringAsync(ct));
+    }
 
-        return answer.RootElement.TryGetProperty("message", out var message)
-            && message.TryGetProperty("content", out var content)
-                ? content.GetString() ?? string.Empty
-                : string.Empty;
+    // A reply that cannot be read is an empty answer, which the caller refuses like any bad one.
+    private static string Content(string reply)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(reply);
+            return json.RootElement.ValueKind == JsonValueKind.Object
+                && json.RootElement.TryGetProperty("message", out var message)
+                && message.ValueKind == JsonValueKind.Object
+                && message.TryGetProperty("content", out var content)
+                && content.ValueKind == JsonValueKind.String
+                    ? content.GetString()!
+                    : string.Empty;
+        }
+        catch (JsonException)
+        {
+            return string.Empty;
+        }
     }
 }

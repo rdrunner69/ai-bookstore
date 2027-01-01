@@ -27,14 +27,49 @@ public sealed class StoryVariantWriter
             && File.ReadLines(path).TakeWhile(l => l.Trim() != "---").Any(l => l.Trim() == "TRANSLATION: reviewed");
     }
 
-    /// <summary>The file appears complete or not at all.</summary>
-    public async Task WriteAsync(string storyId, string language, string text, CancellationToken ct = default)
+    /// <summary>The stored file as written, or null if there is none.</summary>
+    public async Task<string?> ReadAsync(string storyId, string language, CancellationToken ct = default)
+    {
+        var path = PathOf(storyId, language);
+        return File.Exists(path) ? await File.ReadAllTextAsync(path, ct) : null;
+    }
+
+    /// <summary>
+    /// The file appears complete or not at all. False, and nothing changed, if a person has
+    /// approved the file in the meantime.
+    /// </summary>
+    public async Task<bool> WriteAsync(string storyId, string language, string text, CancellationToken ct = default)
     {
         var path = PathOf(storyId, language);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var temporary = path + ".tmp";
-        await File.WriteAllTextAsync(temporary, text, new UTF8Encoding(false), ct);
-        File.Move(temporary, path, overwrite: true);
+        var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await File.WriteAllTextAsync(temporary, text, new UTF8Encoding(false), ct);
+            if (IsReviewed(storyId, language))
+            {
+                return false;
+            }
+
+            File.Move(temporary, path, overwrite: true);
+            return true;
+        }
+        finally
+        {
+            File.Delete(temporary);
+        }
+    }
+
+    /// <summary>Removes a variant. False, and nothing changed, if a person has approved it.</summary>
+    public bool Delete(string storyId, string language)
+    {
+        if (IsReviewed(storyId, language))
+        {
+            return false;
+        }
+
+        File.Delete(PathOf(storyId, language));
+        return true;
     }
 
     private string PathOf(string storyId, string language)

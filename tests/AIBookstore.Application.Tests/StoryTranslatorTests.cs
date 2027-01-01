@@ -216,4 +216,133 @@ public class StoryTranslatorTests
         Assert.Equal(2, variant.Body.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
         Assert.Equal(4, ai.Requests.Count); // one refused group of three, then title and two paragraphs
     }
+
+    private const string Short = "The fox ran home. He was very sad. The hen hid from him.";
+
+    // H1: every sentence is too short to judge alone, so the joined paragraph has to be.
+    [Fact]
+    public async Task SentenceRetryThatEchoesEnglish_IsRefused()
+    {
+        var ai = new FakeAi { Answer = p => p.Select(x => x == Short ? "" : x.StartsWith("The Fox") ? German(x) : x).ToArray() };
+
+        Assert.Equal(TranslationFailure.Untranslated, await Refused(ai, Story(Short)));
+    }
+
+    [Fact]
+    public async Task ShortEnglishEcho_IsRefused()
+    {
+        var ai = new FakeAi { Answer = p => p.Select(x => x == "He was very sad." ? x : German(x)).ToArray() };
+
+        Assert.Equal(TranslationFailure.Untranslated, await Refused(ai, Story("He was very sad.")));
+    }
+
+    // M1: two of five sentences are missing, which is still more than 0.55 of the length.
+    [Fact]
+    public async Task DroppedSentences_AreNotAccepted()
+    {
+        const string source = "The fox went into the dark wood. The hen sat on her nest all day. "
+            + "A storm came over the hills at night. The dog barked at the wind for hours. In the morning the sun was back.";
+        const string answer = "Der Fuchs ging in den dunklen Wald. Die Henne sa\u00DF den ganzen Tag auf ihrem Nest. "
+            + "Am Morgen war die Sonne wieder da.";
+        var ai = new FakeAi { Answer = p => p.Select(x => x == source ? answer : German(x)).ToArray() };
+
+        var variant = await Translate(ai, Story(source));
+
+        // The short answer is refused and the sentences are asked for one by one.
+        Assert.DoesNotContain(answer, variant.Body);
+        Assert.Equal(5, variant.Body.Split("Und die ").Length - 1);
+        Assert.Equal(
+            TranslationFailure.Truncated,
+            StoryTranslator.Validate(
+                StoryParser.Parse(Story(source)),
+                new ParsedStory("Der Fuchs", [], "preschool", answer) { Language = "de" },
+                "de"));
+    }
+
+    // M2
+    [Theory]
+    [InlineData("Le renard se trouvait dans la for\u00EAt profonde pour chercher la poule avec tous ses poussins.")]
+    [InlineData("Der Fuchs war im Wald und er suchte dort die Henne. The hen was with her chicks in a nest.")]
+    [InlineData("Der Fuchs war im Wald und er suchte dort lange und oft nach der Henne with her chicks and the eggs.")]
+    public async Task WrongLanguageOrHalfEnglish_IsRefused(string answer)
+    {
+        var ai = new FakeAi { Answer = p => p.Select(x => x == Sentence ? answer : German(x)).ToArray() };
+
+        Assert.Equal(TranslationFailure.Untranslated, await Refused(ai, Story(Sentence)));
+    }
+
+    [Theory]
+    [InlineData("{er|she|es}")]
+    [InlineData("{er|sie|they}")]
+    public async Task PartlyTranslatedWordingToken_IsRefused(string token)
+    {
+        var ai = new FakeAi { Answer = p => p.Select(x => German(x).Replace("{er|sie|es}", token)).ToArray() };
+
+        var reason = await Refused(ai, Story("{name} sat down and {he|she|they} was happy.", "template"));
+
+        Assert.Equal(TranslationFailure.Untranslated, reason);
+    }
+
+    [Theory]
+    [InlineData("[page]")]
+    [InlineData("[art: a hen]")]
+    public async Task InlineMarker_IsRefused(string marker)
+    {
+        var ai = new FakeAi { Answer = p => p.Select(x => x == Sentence ? German(x) + " " + marker + " Ende." : German(x)).ToArray() };
+
+        Assert.Equal(TranslationFailure.BadAnswer, await Refused(ai, Story(Sentence)));
+    }
+
+    // Guards against refusing good German.
+    [Theory]
+    [InlineData("\"Help!\" he cried. \"Help me!\" Nobody came to the door.", "\u201EHilfe!\u201C, rief er. \u201EHelft mir!\u201C Niemand kam an die T\u00FCr.")]
+    [InlineData("Mr. Brown and Mrs. Brown went to the town to buy some bread.", "Herr Braun und Frau Braun gingen in die Stadt, um Brot zu kaufen.")]
+    public async Task GoodGerman_IsAccepted(string source, string answer)
+    {
+        var ai = new FakeAi { Answer = p => p.Select(x => x == source ? answer : German(x)).ToArray() };
+
+        var variant = await Translate(ai, Story(source));
+
+        Assert.Contains(answer, variant.Body);
+    }
+
+    // Found in a stored variant: one English word among the copied ones was not enough to notice.
+    [Fact]
+    public async Task ShortEnglishPassageInAGermanSentence_IsRefused()
+    {
+        const string source = "When she was spinning and there was a little knot in the flax, she pulled out a whole heap of it.";
+        const string answer = "Wenn sie spinnen musste und ein little knot in the flax war, zog sie gleich ein ganzes B\u00FCndel davon heraus.";
+        var ai = new FakeAi { Answer = p => p.Select(x => x == source ? answer : German(x)).ToArray() };
+
+        Assert.Equal(TranslationFailure.Untranslated, await Refused(ai, Story(source)));
+    }
+
+    // A moral left as it was, without any of the usual English words.
+    [Fact]
+    public void CopiedSentenceWithoutCommonEnglishWords_IsRefused()
+    {
+        const string source = "The fox ran from the dog. Misfortune often assails us from an unexpected quarter.";
+        const string answer = "Der Fuchs lief vor dem Hund davon. Misfortune often assails us from an unexpected quarter.";
+
+        Assert.Equal(TranslationFailure.Untranslated, Validate(source, answer));
+    }
+
+    // German can have as many sentences as the source and still have lost a third of it.
+    [Fact]
+    public void LongParagraphThatLostAThird_IsRefused()
+    {
+        const string source = "A traveller hired a donkey to carry him to a distant place, and the owner of the donkey went "
+            + "along with him, walking by his side to drive the animal and to show the road; and when the sun grew very hot "
+            + "they stopped to rest, and the traveller wished to take shelter from the heat in the shadow of the donkey.";
+        const string answer = "Ein Reisender mietete einen Esel. Der Besitzer ging mit ihm und zeigte den Weg. "
+            + "Als es hei\u00DF wurde, wollte der Reisende sich vor der Hitze im Schatten des Esels ein wenig ausruhen.";
+
+        Assert.Equal(TranslationFailure.Truncated, Validate(source, answer));
+    }
+
+    private static TranslationFailure? Validate(string source, string answer) =>
+        StoryTranslator.Validate(
+            StoryParser.Parse(Story(source)),
+            new ParsedStory("Der Fuchs", [], "preschool", answer) { Language = "de" },
+            "de");
 }

@@ -34,6 +34,8 @@ public sealed class StoryTranslator
     // Below this many words a short or unchanged answer can be right ("Yes.", a name).
     private const int JudgedWords = 8;
 
+    private const int LongWords = 30;
+
     private const string Schema = """
         {"type":"object","properties":{"translations":{"type":"array","items":{"type":"string"}}},"required":["translations"]}
         """;
@@ -48,6 +50,38 @@ public sealed class StoryTranslator
     {
         "der", "das", "und", "ist", "nicht", "ein", "eine", "er", "sie", "zu", "mit", "den", "es", "ich"
     };
+
+    // Evidence that a paragraph is in the wanted language at all. Words the other language
+    // shares ("die", "a", "on") count only where they cannot be mistaken for it.
+    private static readonly HashSet<string> GermanEvidence = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "der", "die", "das", "und", "ist", "nicht", "ein", "eine", "einen", "einem", "einer", "er", "sie", "es", "zu",
+        "mit", "den", "dem", "ich", "du", "wir", "ihr", "ihm", "ihn", "ihnen", "sich", "auf", "von", "für", "aus",
+        "bei", "nach", "aber", "auch", "als", "wie", "dass", "wenn", "dann", "noch", "nur", "schon", "doch", "war",
+        "was", "wurde", "sein", "seine", "ihre", "kein", "vor", "über", "um", "im", "am"
+    };
+
+    private static readonly HashSet<string> EnglishEvidence = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "the", "and", "of", "to", "in", "he", "she", "it", "was", "is", "you", "i", "that", "with", "for", "his",
+        "her", "they", "not", "but", "at", "be", "as", "had", "have", "him"
+    };
+
+    // Forms a wording token must not keep when its language changes.
+    private static readonly HashSet<string> EnglishForms = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "he", "she", "they", "his", "her", "hers", "their", "theirs", "him", "them", "himself", "herself",
+        "themself", "themselves", "boy", "girl", "child", "son", "daughter", "brother", "sister"
+    };
+
+    private static readonly HashSet<string> GermanForms = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "er", "sie", "es", "sein", "seine", "ihr", "ihre", "ihn", "ihm", "ihnen", "junge", "mädchen", "kind",
+        "sohn", "tochter", "bruder", "schwester"
+    };
+
+    // The run of words looked at for untranslated passages inside a sentence.
+    private const int CopiedRun = 5;
 
     private readonly IAiClient _ai;
 
@@ -80,6 +114,12 @@ public sealed class StoryTranslator
         foreach (var group in pieces.Zip(translated).Skip(1).GroupBy(p => p.First.Paragraph, p => p.Second))
         {
             body[group.Key] = string.Join(' ', group);
+
+            // Parts that passed one by one can still be wrong together.
+            if (Check(paragraphs[group.Key], body[group.Key], language, false) is { } failure)
+            {
+                throw new StoryTranslationException(failure);
+            }
         }
 
         var variant = new StringBuilder()
@@ -88,7 +128,8 @@ public sealed class StoryTranslator
             .Append("AGE: ").Append(story.AgeGroup).Append('\n')
             .Append(story.IsTemplate ? "KIND: template\n" : string.Empty)
             .Append("LANGUAGE: ").Append(language).Append('\n')
-            .Append("TRANSLATION: machine\n---\n")
+            .Append("TRANSLATION: machine\n")
+            .Append("SOURCE: ").Append(StoryVariants.SourceHash(story)).Append("\n---\n")
             .Append(string.Join("\n\n", body)).Append('\n')
             .ToString();
 
@@ -102,6 +143,43 @@ public sealed class StoryTranslator
         }
 
         return variant;
+    }
+
+    /// <summary>
+    /// Checks a stored variant against its story with the rules a new translation has to pass.
+    /// Null if it passes.
+    /// </summary>
+    public static TranslationFailure? Validate(ParsedStory source, ParsedStory variant, string language)
+    {
+        var paragraphs = StoryCleaner.Clean(source.Body, source.Title).Paragraphs;
+        var translated = variant.Body.ReplaceLineEndings("\n")
+            .Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (Check(source.Title, variant.Title, language, true) is { } title)
+        {
+            return title;
+        }
+
+        if (paragraphs.Count != translated.Length)
+        {
+            return TranslationFailure.BadAnswer;
+        }
+
+        for (var i = 0; i < translated.Length; i++)
+        {
+            if (IsMarker(paragraphs[i]))
+            {
+                if (paragraphs[i] != translated[i])
+                {
+                    return TranslationFailure.BadAnswer;
+                }
+            }
+            else if (Check(paragraphs[i], translated[i], language, false) is { } failure)
+            {
+                return failure;
+            }
+        }
+
+        return null;
     }
 
     // The model answers the same input the same way, so what is refused is asked for in
@@ -214,7 +292,8 @@ public sealed class StoryTranslator
         }
 
         // Anything that would change the structure of the file.
-        if (result.IndexOfAny(['\n', '\r']) >= 0 || IsMarker(result) || result == "---")
+        if (result.IndexOfAny(['\n', '\r']) >= 0 || IsMarker(result) || result == "---"
+            || HasNewMarker(source, result, "[page]") || HasNewMarker(source, result, "[art:"))
         {
             return TranslationFailure.BadAnswer;
         }
@@ -236,8 +315,13 @@ public sealed class StoryTranslator
             return result.Length > source.Length * 3 + 30 ? TranslationFailure.BadAnswer : null;
         }
 
-        // A wording token copied as it was would put words of the old language into the text.
-        if (WordingTokens(source).Intersect(WordingTokens(result), StringComparer.OrdinalIgnoreCase).Any())
+        // A wording token copied as it was, or in part, would put words of the old language into the text.
+        var (forms, wanted, other, evidence) = language == "de"
+            ? (EnglishForms, GermanWords, EnglishWords, GermanEvidence)
+            : (GermanForms, EnglishWords, GermanWords, EnglishEvidence);
+        if (WordingTokens(source).Intersect(WordingTokens(result), StringComparer.OrdinalIgnoreCase).Any()
+            || Forms(source).Intersect(Forms(result), StringComparer.OrdinalIgnoreCase).Any(forms.Contains)
+            || IsPartlyUntranslated(source, result, wanted, other))
         {
             return TranslationFailure.Untranslated;
         }
@@ -248,7 +332,16 @@ public sealed class StoryTranslator
             return null;
         }
 
-        if (result.Length < source.Length * 0.55)
+        // Fewer sentences alone can be a matter of style; together with a shorter text it is a loss.
+        if (Sentences(result).Count < Sentences(source).Count
+            && result.Length < source.Length * (language == "de" ? 0.85 : 0.7))
+        {
+            return TranslationFailure.Truncated;
+        }
+
+        // A long paragraph evens out, so much less than its length means that some of it is gone.
+        var least = words.Count < LongWords ? 0.55 : language == "de" ? 0.7 : 0.6;
+        if (result.Length < source.Length * least)
         {
             return TranslationFailure.Truncated;
         }
@@ -258,13 +351,64 @@ public sealed class StoryTranslator
             return TranslationFailure.BadAnswer;
         }
 
-        var (wanted, other) = language == "de" ? (GermanWords, EnglishWords) : (EnglishWords, GermanWords);
+        // A third language has next to none of the everyday words of the wanted one.
         var answered = Words(WithoutTokens(result));
         return string.Equals(source, result, StringComparison.OrdinalIgnoreCase)
-            || (answered.Count(other.Contains) is var foreign and > 1 && foreign > answered.Count(wanted.Contains))
+            || IsForeign(answered, wanted, other)
+            || (answered.Count >= JudgedWords && answered.Count(evidence.Contains) * 10 < answered.Count)
                 ? TranslationFailure.Untranslated
                 : null;
     }
+
+    private static bool IsForeign(IReadOnlyList<string> words, HashSet<string> wanted, HashSet<string> other) =>
+        words.Count(other.Contains) is var foreign and > 1 && foreign > words.Count(wanted.Contains);
+
+    // Sentence by sentence: one left in the old language hides easily in a long paragraph.
+    private static bool IsPartlyUntranslated(
+        string source, string result, HashSet<string> wanted, HashSet<string> other)
+    {
+        var plain = WithoutTokens(source);
+        var originals = Sentences(plain).Select(Joined).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var all = Joined(plain);
+        foreach (var sentence in Sentences(WithoutTokens(result)))
+        {
+            // A sentence taken over whole: short ones need a word of the old language to tell them
+            // from names, longer ones do not.
+            var words = Words(sentence);
+            if (IsForeign(words, wanted, other)
+                || (words.Count >= 3 && (words.Count >= CopiedRun || words.Any(other.Contains))
+                    && !words.Any(wanted.Contains) && originals.Contains(Joined(sentence))))
+            {
+                return true;
+            }
+        }
+
+        var answered = Words(WithoutTokens(result));
+        for (var i = 0; i + CopiedRun <= answered.Count; i++)
+        {
+            var run = answered.GetRange(i, CopiedRun);
+            var foreign = run.Count(other.Contains);
+            if ((foreign > 2 && !run.Any(wanted.Contains))
+                || ((foreign > 1 || (foreign == 1 && !run.Any(wanted.Contains)))
+                    && all.Contains($" {string.Join(' ', run)} ", StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The words of a text between single spaces, so that whole words can be looked for.
+    private static string Joined(string text) => $" {string.Join(' ', Words(text))} ";
+
+    private static bool HasNewMarker(string source, string result, string marker) =>
+        result.Split(marker, StringSplitOptions.None).Length > source.Split(marker, StringSplitOptions.None).Length
+        || (result.Contains(marker, StringComparison.OrdinalIgnoreCase)
+            && !source.Contains(marker, StringComparison.OrdinalIgnoreCase));
+
+    private static IEnumerable<string> Forms(string text) =>
+        WordingTokens(text).SelectMany(t => t.Trim('{', '}').Split('|')).Select(f => f.Trim());
 
     private static IEnumerable<string> WordingTokens(string text) =>
         Regex.Matches(text, @"\{[^{}|]*\|[^{}|]*\|[^{}|]*\}").Select(m => m.Value);

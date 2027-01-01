@@ -44,6 +44,11 @@ public static class StoryToolApp
                                              variants are skipped, so a run can be repeated.
                                              --lang is de unless given; --limit counts the
                                              stories translated in this run.
+          translate --revalidate [--lang de|en] [--key storyKey]
+                                             Check the machine translations already there against
+                                             their stories, without asking the model. Deletes those
+                                             that fail and notes the source text on those that pass.
+                                             Reviewed files are never touched.
           check                              Report stories that fit no book size for their age
                                              label. Changes nothing.
           --help                             Show this text.
@@ -153,18 +158,26 @@ public static class StoryToolApp
         return (page, age);
     }
 
-    private sealed record TranslateOptions(string Language, string? Key, int? Limit);
+    private sealed record TranslateOptions(string Language, string? Key, int? Limit, bool Revalidate);
 
-    // Exactly one of --key and --all; each option at most once; null if anything else is there.
+    // Exactly one of --key and --all, which --revalidate may leave out and which takes no --limit;
+    // each option at most once; null if anything else is there.
     private static TranslateOptions? ReadTranslateOptions(string[] args)
     {
         string? language = null;
         string? key = null;
         int? limit = null;
         var all = false;
+        var revalidate = false;
         for (var i = 0; i < args.Length; i++)
         {
             var value = i + 1 < args.Length ? args[i + 1] : null;
+            if (args[i] == "--revalidate" && !revalidate)
+            {
+                revalidate = true;
+                continue;
+            }
+
             if (args[i] == "--all" && !all)
             {
                 all = true;
@@ -193,7 +206,8 @@ public static class StoryToolApp
             i++;
         }
 
-        return all == (key is null) ? new TranslateOptions(language ?? "de", key, limit) : null;
+        var valid = revalidate ? limit is null && !(all && key is not null) : all == (key is null);
+        return valid ? new TranslateOptions(language ?? "de", key, limit, revalidate) : null;
     }
 
     private static async Task<int> TranslateAsync(
@@ -209,6 +223,12 @@ public static class StoryToolApp
         {
             error.WriteLine($"Story not found: {options.Key}");
             return Failed;
+        }
+
+        if (options.Revalidate)
+        {
+            return await RevalidateAsync(
+                catalog, setup.Writer, stories.Select(s => s.Info.Id), options.Language, output, error);
         }
 
         var open = new List<(StoryInfo Info, int Words, string Text)>();
@@ -237,9 +257,14 @@ public static class StoryToolApp
             try
             {
                 var variant = await translator.TranslateAsync(text, options.Language);
-                await setup.Writer.WriteAsync(info.Id, options.Language, variant);
-                done++;
                 unreachable = 0;
+                if (!await setup.Writer.WriteAsync(info.Id, options.Language, variant))
+                {
+                    output.WriteLine($"{info.Id}: reviewed in the meantime, left as it is.");
+                    continue;
+                }
+
+                done++;
                 wordsDone += words;
                 var rate = wordsDone / Math.Max(run.Elapsed.TotalSeconds, 0.001);
                 output.WriteLine(string.Create(CultureInfo.InvariantCulture,
@@ -271,6 +296,100 @@ public static class StoryToolApp
 
         output.WriteLine($"{done} translated, {failed} failed, {open.Count - done} still open.");
         return failed == 0 ? Ok : Failed;
+    }
+
+    // The rules of a new translation, applied to the machine translations already there.
+    private static async Task<int> RevalidateAsync(
+        IStoryCatalog catalog, StoryVariantWriter writer, IEnumerable<string> ids, string language,
+        TextWriter output, TextWriter error)
+    {
+        var (passed, deleted, reviewed, other, failed) = (0, 0, 0, 0, 0);
+        foreach (var id in ids.Order(StringComparer.Ordinal))
+        {
+            try
+            {
+                if (await writer.ReadAsync(id, language) is not { } file || await catalog.ReadAsync(id) is not { } text)
+                {
+                    continue;
+                }
+
+                if (writer.IsReviewed(id, language))
+                {
+                    reviewed++;
+                    continue;
+                }
+
+                // Only what says it is a machine translation is ours to delete.
+                var lines = file.ReplaceLineEndings("\n").Split('\n').ToList();
+                var separator = lines.FindIndex(l => l.Trim() == "---");
+                var source = StoryParser.Parse(text);
+                if (separator < 0 || !lines.Take(separator).Any(l => l.Trim() == "TRANSLATION: machine")
+                    || source.Language == language)
+                {
+                    other++;
+                    continue;
+                }
+
+                var hash = StoryVariants.SourceHash(source);
+                if (Refusal(source, hash, file, language) is { } reason)
+                {
+                    if (writer.Delete(id, language))
+                    {
+                        deleted++;
+                        output.WriteLine($"{id}: {reason}, deleted.");
+                    }
+                    else
+                    {
+                        reviewed++;
+                    }
+
+                    continue;
+                }
+
+                if (StoryParser.Parse(file).SourceHash.Length == 0)
+                {
+                    lines.Insert(separator, "SOURCE: " + hash);
+                    if (!await writer.WriteAsync(id, language, string.Join('\n', lines)))
+                    {
+                        reviewed++;
+                        continue;
+                    }
+                }
+
+                passed++;
+            }
+            catch (Exception ex) when (ex is StoryFormatException or IOException or UnauthorizedAccessException)
+            {
+                failed++;
+                error.WriteLine($"{id}: {ex.GetType().Name}");
+            }
+        }
+
+        output.WriteLine($"{passed} passed, {deleted} deleted, {reviewed} reviewed, {other} left alone.");
+        return failed == 0 ? Ok : Failed;
+    }
+
+    // Why a stored machine translation is not good enough, or null.
+    private static string? Refusal(ParsedStory source, string hash, string file, string language)
+    {
+        ParsedStory variant;
+        try
+        {
+            variant = StoryParser.Parse(file);
+        }
+        catch (StoryFormatException broken)
+        {
+            return broken.Reason.ToString();
+        }
+
+        if (variant.SourceHash.Length > 0 && variant.SourceHash != hash)
+        {
+            return "Stale";
+        }
+
+        return variant.Language != language || variant.AgeGroup != source.AgeGroup || variant.IsTemplate != source.IsTemplate
+            ? "WrongHeader"
+            : StoryTranslator.Validate(source, variant, language)?.ToString();
     }
 
     // Done, or approved by a person and therefore not ours to replace.
