@@ -35,6 +35,11 @@ public sealed record WrittenParagraph(string EventId, int Index, string Text);
 // The codes are defined with the paragraph checks (slice 3d).
 public enum StoryWarningCode
 {
+    OutsideAgeBand,
+    LongSentence,
+    LongMeanSentence,
+    HardToRead,
+    PronounNearName
 }
 
 public sealed record StoryWarning(StoryWarningCode Code, string? EventId, int? Paragraph);

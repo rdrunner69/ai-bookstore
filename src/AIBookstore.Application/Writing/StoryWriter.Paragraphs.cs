@@ -16,22 +16,51 @@ public sealed partial class StoryWriter
 
         var slot = slots[index];
         var scene = draft.Outline.Events[slot.EventIndex];
-
-        var instruction = StoryPrompts.Paragraph(draft.Request);
-        var text = await _ai.CompleteJsonAtAsync(
-            instruction,
-            ParagraphData.For(draft, slot, MaxPromptLength - instruction.Length),
-            StoryPrompts.ParagraphSchema,
-            _options.CreativeTemperature,
-            ct);
-
-        var reply = ReplyReader.Read<ParagraphReply>(text)
-            ?? throw new StoryWritingException("unreadable_reply", "paragraph", scene.Id, index);
+        var text = await AskParagraphAsync(draft, slot, scene.Id, index, ct);
+        var warnings = ParagraphChecks.Warnings(draft.Request, text)
+            .Select(code => new StoryWarning(code, scene.Id, index));
 
         return draft with
         {
-            Paragraphs = [.. draft.Paragraphs, new WrittenParagraph(scene.Id, index, reply.Paragraph)]
+            Paragraphs = [.. draft.Paragraphs, new WrittenParagraph(scene.Id, index, text)],
+            Warnings = [.. draft.Warnings, .. warnings]
         };
+    }
+
+    // One call and at most one retry that names the faults. Transport errors and cancellation propagate.
+    private async Task<string> AskParagraphAsync(
+        StoryDraft draft, ParagraphSlot slot, string eventId, int index, CancellationToken ct)
+    {
+        var instruction = StoryPrompts.Paragraph(draft.Request);
+        var prompt = instruction;
+        var faults = string.Empty;
+
+        for (var attempt = 1; attempt <= MaxAttempts; attempt++)
+        {
+            var reply = await _ai.CompleteJsonAtAsync(
+                prompt,
+                ParagraphData.For(draft, slot, MaxPromptLength - prompt.Length),
+                StoryPrompts.ParagraphSchema,
+                _options.CreativeTemperature,
+                ct);
+
+            faults = "unreadable_reply";
+            if (ReplyReader.Read<ParagraphReply>(reply) is { } read)
+            {
+                var text = read.Paragraph.Trim();
+                var found = ParagraphChecks.Faults(draft, text);
+                if (found.Count == 0)
+                {
+                    return text;
+                }
+
+                faults = string.Join("; ", found);
+            }
+
+            prompt = $"{instruction}\nThe previous reply was rejected. Correct these faults: {faults}";
+        }
+
+        throw new StoryWritingException(faults, "paragraph", eventId, index);
     }
 
     private sealed record ParagraphReply(string Paragraph);

@@ -51,7 +51,7 @@ public static class BookPlanner
     }
 
     // German words are longer, so a German page holds 15% fewer of them.
-    private static int WordLimit(string ageGroup, string language)
+    internal static int WordLimit(string ageGroup, string language)
     {
         var english = PageSplitter.WordLimit(ageGroup);
         return language switch
