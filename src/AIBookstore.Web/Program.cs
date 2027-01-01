@@ -1,5 +1,6 @@
 using AIBookstore.Infrastructure;
 using AIBookstore.Infrastructure.Logging;
+using AIBookstore.Infrastructure.Pictures;
 using AIBookstore.Web;
 using AIBookstore.Web.Accounts;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,12 @@ builder.Services.AddAppLogging(builder.Configuration);
 var cs = builder.Configuration.GetConnectionString("Default");
 // Database and accounts; both are off without a connection string.
 builder.Services.AddAccounts(builder.Configuration, builder.Environment.IsDevelopment(), cs);
+// Order pictures need accounts. A storage root inside the site or the repository stops the startup here.
+if (!string.IsNullOrWhiteSpace(cs))
+{
+    builder.Services.AddPictureProcessing()
+        .AddStorage(builder.Configuration, builder.Environment.ContentRootPath, builder.Environment.WebRootPath);
+}
 
 // Stories come from files, so the site works without a database. The default is the
 // story-library folder next to the repository (content root is src/AIBookstore.Web).
