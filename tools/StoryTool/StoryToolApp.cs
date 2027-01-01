@@ -1,7 +1,11 @@
 using System.Globalization;
 using AIBookstore.Application.Stories;
+using AIBookstore.Infrastructure.Stories;
 
 namespace StoryTool;
+
+/// <summary>What translate needs beyond the catalog.</summary>
+public sealed record TranslationSetup(IAiClient Ai, StoryVariantWriter Writer);
 
 /// <summary>
 /// The command line of StoryTool. Exit codes: 0 done, 1 the command failed, 2 wrong usage or setup.
@@ -47,7 +51,8 @@ public static class StoryToolApp
         TextWriter output,
         TextWriter error,
         Func<IStoryCatalog?> catalog,
-        Func<string, string, Task<int>> propose)
+        Func<string, string, Task<int>> propose,
+        Func<TranslationSetup?>? translation = null)
     {
         switch (args)
         {

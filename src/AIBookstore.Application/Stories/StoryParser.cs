@@ -3,6 +3,12 @@ namespace AIBookstore.Application.Stories;
 public sealed record ParsedStory(string Title, IReadOnlyList<string> Tags, string AgeGroup, string Body)
 {
     public bool IsTemplate { get; init; }
+
+    /// <summary>Two-letter language of the text. Files that name none are English.</summary>
+    public string Language { get; init; } = "en";
+
+    /// <summary>A variant a person has approved. Anything else is an unreviewed translation.</summary>
+    public bool IsReviewed { get; init; }
 }
 
 public static class StoryParser

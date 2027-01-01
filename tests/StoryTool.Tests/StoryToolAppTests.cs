@@ -197,8 +197,8 @@ public sealed class StoryToolAppTests : IDisposable
         Assert.Equal(0, await Run("list"));
 
         var rows = OutputLines().Select(l => string.Join('|', l.Split(' ', StringSplitOptions.RemoveEmptyEntries))).ToList();
-        Assert.Contains("class1-4/owl|class1-4|1|original|The|owl", rows);
-        Assert.Contains("preschool/fox|preschool|3|original|The|fox", rows);
+        Assert.Contains("class1-4/owl|class1-4|1|en|The|owl", rows);
+        Assert.Contains("preschool/fox|preschool|3|en|The|fox", rows);
         Assert.Contains("2|stories", rows);
     }
 

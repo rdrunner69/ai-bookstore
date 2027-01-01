@@ -28,6 +28,19 @@ public sealed class StoreTestSite : IDisposable
         Write(Path.Combine(_root.FullName, TemplateFolder), age, name,
             $"TITLE: {title}\nTAGS: {Tags(age, tags)}\nAGE: {age}\nKIND: template\n---\n{{name}} went out to play.\n");
 
+    public void AddVariant(string id, string title, string body, string extra = "", string language = "de") =>
+        WriteVariant(Library, id, title, body, extra, language);
+
+    public void AddTemplateVariant(string id, string title, string body) =>
+        WriteVariant(Path.Combine(_root.FullName, TemplateFolder), id, title, body, "KIND: template\n", "de");
+
+    private static void WriteVariant(string folder, string id, string title, string body, string extra, string language)
+    {
+        var parts = id.Split('/');
+        Write(Path.Combine(folder + "-variants", language), parts[0], parts[1],
+            $"TITLE: {title}\nAGE: {parts[0]}\nLANGUAGE: {language}\n{extra}---\n{body}");
+    }
+
     /// <summary>A body of exactly paragraphs * wordsEach words.</summary>
     public static string Body(int paragraphs, int wordsEach) =>
         string.Join("\n\n", Enumerable.Repeat(string.Join(' ', Enumerable.Repeat("word", wordsEach - 1)) + " end.", paragraphs)) + "\n";
