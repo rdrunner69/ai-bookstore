@@ -116,6 +116,18 @@ public class StoryTranslatorTests
         Assert.Equal(expected, await Refused(ai, Story(Sentence)));
     }
 
+    // The model answers the same way every time, so a refused paragraph is asked for differently.
+    [Fact]
+    public async Task RefusedParagraph_IsAskedAgainSentenceBySentence()
+    {
+        var both = Sentence + " " + Sentence;
+        var ai = new FakeAi { Answer = p => p.Select(x => x == both ? "" : German(x)).ToArray() };
+
+        var variant = await Translate(ai, Story(both));
+
+        Assert.Equal(German(Sentence) + " " + German(Sentence), variant.Body.Trim());
+    }
+
     // "Was", "die" and "war" are words of both languages and say nothing about either.
     [Theory]
     [InlineData("\"What do you mean by that?\" said Dorothy, sharply.", "\u201EWas meinst du damit?\u201C, fragte Dorothy scharf.")]
