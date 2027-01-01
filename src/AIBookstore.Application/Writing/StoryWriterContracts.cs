@@ -5,6 +5,9 @@ public interface IStoryWriter
 {
     // Skeleton call, then one call per genre beat. Returns a validated outline.
     Task<StoryDraft> CreateOutlineAsync(StoryRequest request, CancellationToken ct = default);
+
+    // Writes exactly the next unwritten paragraph and returns a new draft. The input is not changed.
+    Task<StoryDraft> WriteNextParagraphAsync(StoryDraft draft, CancellationToken ct = default);
 }
 
 public interface IStoryGenreCatalog
@@ -22,7 +25,10 @@ public sealed record StoryDraft(
     StoryRequest Request,
     StoryOutline Outline,
     IReadOnlyList<WrittenParagraph> Paragraphs,
-    IReadOnlyList<StoryWarning> Warnings);
+    IReadOnlyList<StoryWarning> Warnings)
+{
+    public bool IsComplete => Paragraphs.Count >= ParagraphSlots.For(Request, Outline).Count;
+}
 
 public sealed record WrittenParagraph(string EventId, int Index, string Text);
 

@@ -26,6 +26,34 @@ internal static class StoryPrompts
         Each event has {{Words(request)}} words.
         """;
 
+    public static string Paragraph(StoryRequest request) => $$"""
+        Write the next paragraph of the children's story described in the data.
+        {{AgeRules(request)}}
+        Write one paragraph on one line, with about the number of words in the data.
+        Sentences have {{SentenceLength(request.AgeGroup)}} words.
+        Tell only what happens in thisEvent; nextEvent comes later. Do not repeat previousParagraphs.
+        Add no new named character. Write {name} literally and use no other braces.
+        {{NameRule(request)}}
+        """;
+
+    // The child's gender is unknown, and one German text has to serve every wording (design A2).
+    private static string NameRule(StoryRequest request) => request.Language == "de"
+        ? "Never use a pronoun or a gendered noun for {name}: repeat {name} or restructure the sentence."
+        : string.Empty;
+
+    // story-structure.md section 3.1: mean and longest sentence.
+    private static string SentenceLength(string ageGroup) => ageGroup switch
+    {
+        "preschool" => "5 to 9 words on average and at most 14",
+        "class1-4" => "6 to 10 words on average and at most 16",
+        "age11-14" => "9 to 15 words on average and at most 25",
+        _ => "11 to 18 words on average and at most 35"
+    };
+
+    public const string ParagraphSchema = """
+        {"type":"object","required":["paragraph"],"properties":{"paragraph":{"type":"string"}}}
+        """;
+
     private static string Words(StoryRequest request)
     {
         var (min, max) = ParagraphBand.For(request.AgeGroup, request.Language);

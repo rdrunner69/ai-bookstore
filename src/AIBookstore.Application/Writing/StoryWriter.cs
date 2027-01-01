@@ -3,7 +3,7 @@ using AIBookstore.Application.Stories;
 
 namespace AIBookstore.Application.Writing;
 
-public sealed class StoryWriter : IStoryWriter
+public sealed partial class StoryWriter : IStoryWriter
 {
     private const int MaxAttempts = 2;
     private const int MaxInterests = 3;
