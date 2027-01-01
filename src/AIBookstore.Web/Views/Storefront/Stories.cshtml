@@ -69,6 +69,10 @@ else
                     <h2 data-testid="story-title">@story.Title</h2>
                 </a>
                 <span class="tag">@AgeLabel(story.AgeGroup)</span>
+                @if (story.Translation is StoryTranslation.Fallback or StoryTranslation.Machine)
+                {
+                    <span class="tag" data-testid="story-translation">@(story.Translation == StoryTranslation.Fallback ? T["StoryNotTranslated"] : T["StoryMachineTranslated"])</span>
+                }
             </li>
         }
     </ul>

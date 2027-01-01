@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using AIBookstore.Application.Stories;
 using AIBookstore.Web.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -10,11 +11,10 @@ public sealed class StorefrontController : Controller
 {
     private const int MaxQuery = 100;
 
+    private static readonly Regex PagePath = new("^(?<id>.+)/pages/(?<n>[^/]+)$", RegexOptions.Compiled);
+
     // Stands in for the child in sample pages: reads well in a story of any language.
     private const string SampleName = "Kim";
-
-    // Story files name no language yet and all of them are English.
-    private const string LibraryLanguage = "en";
 
     private readonly IStoryCatalog _catalog;
     private readonly IStorySearch _search;
@@ -52,20 +52,64 @@ public sealed class StorefrontController : Controller
     }
 
     // The id is the catalog id, which contains a slash. Only a listed id is ever read.
+    // A catch-all must end its route, so /stories/{id}/pages/{n} is told apart here.
     [HttpGet("/stories/{**id}")]
     public async Task<IActionResult> Product(string id, CancellationToken ct)
     {
-        var info = (await _catalog.ListAsync(null, ct)).FirstOrDefault(s => s.Id == id);
-        var text = info is null ? null : await _catalog.ReadAsync(info.Id, ct);
-        var model = info is null || text is null ? null : Describe(info, text);
-        if (model is null)
+        var listed = await _catalog.ListAsync(null, ct);
+        var info = listed.FirstOrDefault(s => s.Id == id);
+        if (info is null && PagePath.Match(id) is { Success: true } path)
         {
-            Response.StatusCode = StatusCodes.Status404NotFound;
-            return View("ProductNotFound");
+            return await ReadPageAsync(
+                listed.FirstOrDefault(s => s.Id == path.Groups["id"].Value), path.Groups["n"].Value, ct);
         }
 
-        return View("Product", model);
+        var text = info is null ? null : await _catalog.ReadAsync(info.Id, ct);
+        var model = info is null || text is null ? null : await DescribeAsync(info, text, ct);
+        return model is null ? StoryNotFound() : View("Product", model);
     }
+
+    private async Task<IActionResult> ReadPageAsync(StoryInfo? info, string number, CancellationToken ct)
+    {
+        var text = info is null ? null : await _catalog.ReadAsync(info.Id, ct);
+        if (info is null || text is null || !int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var n))
+        {
+            return StoryNotFound();
+        }
+
+        try
+        {
+            var (story, translation) = await _catalog.LocaliseAsync(info.Id, StoryParser.Parse(text), SiteLanguage, ct);
+            var pages = PageSplitter.Split(StoryCleaner.Clean(story.Body, story.Title).Paragraphs, story.AgeGroup);
+            if (n < 1 || n > pages.Count)
+            {
+                return StoryNotFound();
+            }
+
+            var page = pages[n - 1] with { Text = WithoutName(story, pages[n - 1].Text) };
+            return View("Read", new ReadPageViewModel(
+                info.Id, Title(story.Title, story.IsTemplate), story.AgeGroup, info.IsDraft, page, pages.Count)
+            {
+                Translation = translation
+            });
+        }
+        catch (StoryFormatException)
+        {
+            return StoryNotFound();
+        }
+    }
+
+    private ViewResult StoryNotFound()
+    {
+        Response.StatusCode = StatusCodes.Status404NotFound;
+        return View("ProductNotFound");
+    }
+
+    // Template tokens are never shown raw: a sample name stands in for the child.
+    private static string WithoutName(ParsedStory story, string text) =>
+        story.IsTemplate && ChildName.TryCreate(SampleName, out var placeholder)
+            ? Personaliser.Personalise(text, placeholder, ChildWording.Neutral)
+            : text;
 
     private async Task<IActionResult> LibraryAsync(
         string? ageGroup, string? tag, string? page, string? query, CancellationToken ct)
@@ -76,9 +120,20 @@ public sealed class StorefrontController : Controller
         if (words.Length > MaxQuery) words = words[..MaxQuery];
 
         // Unapproved drafts are only offered, labelled, on the personalise and product pages.
-        var stories = (await _catalog.ListAsync(age, ct))
+        var listed = (await _catalog.ListAsync(age, ct))
             .Where(s => !s.IsDraft)
             .Where(s => theme is null || (StoryTags.Controlled.Contains(theme) && s.Tags.Contains(theme)));
+
+        // Searched, sorted and shown in the language of the site.
+        var stories = new List<StoryInfo>();
+        var translations = new Dictionary<string, StoryTranslation>(StringComparer.Ordinal);
+        foreach (var story in listed)
+        {
+            var (localised, translation) = await _catalog.LocaliseAsync(story, SiteLanguage, ct);
+            stories.Add(localised);
+            translations[localised.Id] = translation;
+        }
+
         var hits = _search.Search(stories, words, Title, TagLabels());
 
         var model = new StoryLibraryViewModel(age, []) { Tag = theme, Query = words, Total = hits.Count };
@@ -86,16 +141,18 @@ public sealed class StorefrontController : Controller
         var cards = hits
             .Skip((number - 1) * StoryLibraryViewModel.PageSize)
             .Take(StoryLibraryViewModel.PageSize)
-            .Select(s => new StoryCard(s.Id, Title(s), s.AgeGroup))
+            .Select(s => new StoryCard(s.Id, Title(s), s.AgeGroup) { Translation = translations[s.Id] })
             .ToList();
 
         return View("Stories", model with { Stories = cards, Page = number });
     }
 
-    private string Title(StoryInfo story) =>
-        story.IsTemplate
-            ? PersonaliseViewModel.LabelFor(story.Title, _productText["ChildPlaceholder"])
-            : story.Title;
+    private static string SiteLanguage => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+
+    private string Title(StoryInfo story) => Title(story.Title, story.IsTemplate);
+
+    private string Title(string title, bool isTemplate) =>
+        isTemplate ? PersonaliseViewModel.LabelFor(title, _productText["ChildPlaceholder"]) : title;
 
     // A tag is found by its name in every language of the site, whatever the page language is.
     private Func<string, IEnumerable<string>> TagLabels()
@@ -119,28 +176,27 @@ public sealed class StorefrontController : Controller
         return tag => byTag[tag];
     }
 
-    private ProductViewModel? Describe(StoryInfo info, string text)
+    private async Task<ProductViewModel?> DescribeAsync(StoryInfo info, string text, CancellationToken ct)
     {
         try
         {
-            var story = StoryParser.Parse(text);
+            var (story, translation) = await _catalog.LocaliseAsync(info.Id, StoryParser.Parse(text), SiteLanguage, ct);
             var paragraphs = StoryCleaner.Clean(story.Body, story.Title).Paragraphs;
             var pages = PageSplitter.Split(paragraphs, story.AgeGroup);
-            var sample = pages.Count == 0 ? string.Empty : pages[0].Text;
-            if (story.IsTemplate && ChildName.TryCreate(SampleName, out var placeholder))
-            {
-                sample = Personaliser.Personalise(sample, placeholder, ChildWording.Neutral);
-            }
+            var sample = pages.Count == 0 ? string.Empty : WithoutName(story, pages[0].Text);
 
             return new ProductViewModel(
                 info.Id,
-                Title(info),
+                Title(story.Title, story.IsTemplate),
                 story.AgeGroup,
                 info.IsDraft,
                 story.Tags.Where(StoryTags.Controlled.Contains).Distinct().ToList(),
                 BookSizes.WordCount(paragraphs),
                 sample,
-                BookOptions.For(story.AgeGroup, story.IsTemplate, BookSizes.Fitting(paragraphs, story.AgeGroup, LibraryLanguage)));
+                BookOptions.For(story.AgeGroup, story.IsTemplate, BookSizes.Fitting(paragraphs, story.AgeGroup, story.Language)))
+            {
+                Translation = translation
+            };
         }
         catch (StoryFormatException)
         {

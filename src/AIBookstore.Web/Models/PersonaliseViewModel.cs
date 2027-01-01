@@ -6,7 +6,10 @@ namespace AIBookstore.Web.Models;
 public sealed record StoryChoice(string Id, string Label, bool IsDraft);
 
 // Holds personalised text only for the one response; the name itself is never a property.
-public sealed record BookPreview(string Title, bool IsDraft, IReadOnlyList<StoryPage> Pages);
+public sealed record BookPreview(string Title, bool IsDraft, string AgeGroup, IReadOnlyList<StoryPage> Pages)
+{
+    public StoryTranslation Translation { get; init; }
+}
 
 public sealed record PersonaliseViewModel(IReadOnlyList<StoryChoice> Stories)
 {

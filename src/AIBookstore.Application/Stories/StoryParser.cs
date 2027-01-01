@@ -3,12 +3,21 @@ namespace AIBookstore.Application.Stories;
 public sealed record ParsedStory(string Title, IReadOnlyList<string> Tags, string AgeGroup, string Body)
 {
     public bool IsTemplate { get; init; }
+
+    /// <summary>Two-letter language of the text. Files that name none are English.</summary>
+    public string Language { get; init; } = "en";
+
+    /// <summary>A variant a person has approved. Anything else is an unreviewed translation.</summary>
+    public bool IsReviewed { get; init; }
+
+    /// <summary>The hash of the text a variant was translated from, empty if the file names none.</summary>
+    public string SourceHash { get; init; } = string.Empty;
 }
 
 public static class StoryParser
 {
     private static readonly string[] AgeGroups = ["preschool", "class1-4", "age11-14", "age15-18"];
-    private static readonly string[] HeaderKeys = ["TITLE:", "TAGS:", "AGE:", "KIND:"];
+    private static readonly string[] HeaderKeys = ["TITLE:", "TAGS:", "AGE:", "KIND:", "LANGUAGE:", "TRANSLATION:", "SOURCE:"];
 
     public static ParsedStory Parse(string fileText)
     {
@@ -55,9 +64,13 @@ public static class StoryParser
             Personaliser.Validate(body);
         }
 
+        var language = ReadValue(header, "LANGUAGE:");
         return new ParsedStory(title, tags, age, body)
         {
-            IsTemplate = isTemplate
+            IsTemplate = isTemplate,
+            Language = language.Length == 0 ? "en" : language,
+            IsReviewed = ReadValue(header, "TRANSLATION:") == "reviewed",
+            SourceHash = ReadValue(header, "SOURCE:")
         };
     }
 

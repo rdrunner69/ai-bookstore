@@ -1,0 +1,7 @@
+@model StoryText
+<div class="text" style="--story-size:@Model.FontSize" data-testid="@Model.TestId">
+    @foreach (var paragraph in Model.Text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+    {
+        <p>@paragraph</p>
+    }
+</div>
