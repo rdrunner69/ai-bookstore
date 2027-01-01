@@ -244,6 +244,40 @@ public class PictureProcessorTests
     public async Task Corrupt_input_is_refused_with_a_code(byte[] upload) =>
         await Rejected(upload, PictureRejection.Corrupt);
 
+    // Audit L3: a server out of memory is not the customer's picture being broken.
+    [Fact]
+    public async Task Running_out_of_memory_surfaces_instead_of_calling_the_picture_corrupt()
+    {
+        var processor = new SkiaPictureProcessor(_logger, (_, _) => throw new OutOfMemoryException());
+
+        await Assert.ThrowsAsync<OutOfMemoryException>(() =>
+            processor.ProcessAsync(new MemoryStream(SyntheticPictures.Jpeg()), CancellationToken.None));
+
+        Assert.Empty(_logger.Messages);
+    }
+
+    [Fact]
+    public async Task Any_other_decoder_failure_is_still_a_corrupt_picture()
+    {
+        var processor = new SkiaPictureProcessor(_logger, (_, _) => throw new InvalidOperationException("SECRET-CONTENT"));
+
+        var result = await processor.ProcessAsync(new MemoryStream(SyntheticPictures.Jpeg()), CancellationToken.None);
+
+        Assert.Equal(PictureRejection.Corrupt, result.Rejection);
+        Assert.Equal("PictureRejected Corrupt", Assert.Single(_logger.Messages));
+    }
+
+    // Regression: every scan is another pass over the whole picture, so a small file could keep a decoder busy.
+    // The refusal comes from the decoder's own scan limit; this notices if an upgrade drops it.
+    [Fact]
+    public async Task A_jpeg_with_very_many_scans_is_refused()
+    {
+        var few = await Accepted(SyntheticPictures.ProgressiveJpeg(64));
+        Assert.Equal((8, 8), (few.Width, few.Height));
+
+        await Rejected(SyntheticPictures.ProgressiveJpeg(500), PictureRejection.Corrupt);
+    }
+
     [Fact]
     public async Task A_rejection_logs_only_its_code()
     {

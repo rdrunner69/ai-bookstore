@@ -2,6 +2,7 @@ using AIBookstore.Application.Pictures;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace AIBookstore.Infrastructure.Pictures;
 
@@ -25,7 +26,8 @@ public static class PictureSetup
         var root = StorageRoot.Resolve(config["Storage:LocalRoot"], contentRoot, webRoot);
         services.AddSingleton<IStorageService>(new LocalFileStorageService(root));
         services.AddSingleton<IPictureStore>(sp => new EncryptedPictureStore(
-            sp.GetRequiredService<IStorageService>(), sp.GetRequiredService<IDataProtectionProvider>()));
+            sp.GetRequiredService<IStorageService>(), sp.GetRequiredService<IDataProtectionProvider>(),
+            sp.GetRequiredService<ILogger<EncryptedPictureStore>>()));
         return services;
     }
 }

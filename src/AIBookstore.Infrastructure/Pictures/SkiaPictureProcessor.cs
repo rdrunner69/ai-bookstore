@@ -11,7 +11,7 @@ namespace AIBookstore.Infrastructure.Pictures;
 /// Everything happens in memory. It fails closed, and only closed reason codes are logged.
 /// Register as a singleton: the limit of concurrent decodes belongs to the instance.
 /// </summary>
-public sealed class SkiaPictureProcessor(ILogger<SkiaPictureProcessor> logger) : IPictureProcessor
+public sealed class SkiaPictureProcessor : IPictureProcessor
 {
     private const int JpegQuality = 92;
 
@@ -19,6 +19,20 @@ public sealed class SkiaPictureProcessor(ILogger<SkiaPictureProcessor> logger) :
     private static ReadOnlySpan<byte> PngMagic => [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A];
 
     private readonly SemaphoreSlim _decodes = new(PictureLimits.MaxConcurrentDecodes);
+    private readonly ILogger<SkiaPictureProcessor> logger;
+    private readonly Func<byte[], SKEncodedImageFormat, PictureResult> _reencode;
+
+    public SkiaPictureProcessor(ILogger<SkiaPictureProcessor> logger) : this(logger, Reencode)
+    {
+    }
+
+    /// <summary>For tests: failures of the decoder that no upload can bring about on demand.</summary>
+    internal SkiaPictureProcessor(
+        ILogger<SkiaPictureProcessor> logger, Func<byte[], SKEncodedImageFormat, PictureResult> reencode)
+    {
+        this.logger = logger;
+        _reencode = reencode;
+    }
 
     public async Task<PictureResult> ProcessAsync(Stream upload, CancellationToken ct)
     {
@@ -47,12 +61,12 @@ public sealed class SkiaPictureProcessor(ILogger<SkiaPictureProcessor> logger) :
         await _decodes.WaitAsync(ct);
         try
         {
-            return await Task.Run(() => Reencode(bytes, format), ct);
+            return await Task.Run(() => _reencode(bytes, format), ct);
         }
-        catch (Exception e) when (e is not (OperationCanceledException or DllNotFoundException or TypeInitializationException))
+        catch (Exception e) when (e is not (OperationCanceledException or OutOfMemoryException or DllNotFoundException or TypeInitializationException))
         {
             // The decoder's exception is dropped on purpose: its text may describe the content.
-            // A missing native library is a broken installation, not a bad picture, so it surfaces.
+            // A missing native library or exhausted memory is the server's fault, not the picture's, so it surfaces.
             return PictureResult.Rejected(PictureRejection.Corrupt);
         }
         finally

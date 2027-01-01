@@ -14,11 +14,15 @@ public static class StorageRoot
             root = Path.Combine(local, "AIBookstore", "files");
         }
 
+        // Checked first: a network or device spelling of a local folder would slip past the comparisons below.
+        RefuseNetworkOrDevice(root);
+
         // A relative path would depend on the folder the process was started from.
         if (!Path.IsPathFullyQualified(root)) throw new InvalidOperationException("Storage:LocalRoot must be an absolute path.");
         root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
 
         var real = FollowLinks(root);
+        RefuseNetworkOrDevice(real); // a link may point at such a spelling
         foreach (var forbidden in new[] { contentRoot, webRoot, RepositoryOf(contentRoot) })
         {
             if (!string.IsNullOrEmpty(forbidden) && IsWithin(real, FollowLinks(Path.GetFullPath(forbidden))))
@@ -26,6 +30,14 @@ public static class StorageRoot
         }
 
         return root;
+    }
+
+    /// <summary>UNC (<c>\\server\share</c>) and device paths (<c>\\?\</c>, <c>\\.\</c>, <c>\??\</c>).</summary>
+    private static void RefuseNetworkOrDevice(string path)
+    {
+        var slashed = path.Replace('\\', '/');
+        if (slashed.StartsWith("//", StringComparison.Ordinal) || slashed.StartsWith("/??/", StringComparison.Ordinal))
+            throw new InvalidOperationException("Storage:LocalRoot must be a local folder, not a network or device path.");
     }
 
     private static string? RepositoryOf(string contentRoot)

@@ -46,6 +46,35 @@ internal static class SyntheticPictures
         return Encode(bitmap, SKEncodedImageFormat.Png);
     }
 
+    /// <summary>
+    /// A valid 8x8 grey progressive JPEG with the given number of scans, at most 883: one DC scan, then
+    /// each of the 63 AC coefficients by successive approximation. Every scan is a single all-zero code.
+    /// </summary>
+    public static byte[] ProgressiveJpeg(int scans)
+    {
+        const int top = 13;
+        byte[] table = [1, .. new byte[15], 0]; // one code, one bit long, for the symbol 0
+
+        static byte[] Scan(int from, int to, int approximation) =>
+            [.. Segment(0xDA, [1, 1, 0, (byte)from, (byte)to, (byte)approximation]), 0x7F];
+
+        var ac = from low in Enumerable.Range(0, top + 1).Reverse()
+                 from k in Enumerable.Range(1, 63)
+                 select Scan(k, k, ((low == top ? 0 : low + 1) << 4) | low);
+
+        return
+        [
+            0xFF, 0xD8,
+            .. Segment(0xDB, [0, .. Enumerable.Repeat((byte)1, 64)]),
+            .. Segment(0xC2, [8, 0, 8, 0, 8, 1, 1, 0x11, 0]),
+            .. Segment(0xC4, [0x00, .. table]),
+            .. Segment(0xC4, [0x10, .. table]),
+            .. Scan(0, 0, 0),
+            .. ac.Take(scans - 1).SelectMany(s => s),
+            0xFF, 0xD9,
+        ];
+    }
+
     /// <summary>A JPEG segment: marker, length, payload.</summary>
     public static byte[] Segment(byte marker, byte[] payload)
     {

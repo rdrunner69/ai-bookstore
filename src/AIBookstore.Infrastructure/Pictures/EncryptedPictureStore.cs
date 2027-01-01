@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using AIBookstore.Application.Pictures;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Logging;
 
 namespace AIBookstore.Infrastructure.Pictures;
 
@@ -10,7 +11,8 @@ namespace AIBookstore.Infrastructure.Pictures;
 /// The storage key is authenticated data, so a file moved under another name does not open.
 /// File layout: version (1 byte), nonce (12), tag (16), ciphertext.
 /// </summary>
-public sealed class EncryptedPictureStore(IStorageService storage, IDataProtectionProvider protection) : IPictureStore
+public sealed class EncryptedPictureStore(
+    IStorageService storage, IDataProtectionProvider protection, ILogger<EncryptedPictureStore> logger) : IPictureStore
 {
     private const byte Version = 1;
     private const int KeyBytes = 32;
@@ -52,23 +54,32 @@ public sealed class EncryptedPictureStore(IStorageService storage, IDataProtecti
 
     public async Task<PictureReadResult> ReadAsync(string storageKey, byte[] wrappedKey, CancellationToken ct)
     {
+        var stream = await storage.OpenReadAsync(storageKey, ct);
+        if (stream is null) return new PictureReadResult(PictureReadStatus.Missing, null);
+
         byte[] file;
-        await using (var stream = await storage.OpenReadAsync(storageKey, ct))
+        try
         {
-            if (stream is null) return new PictureReadResult(PictureReadStatus.Missing, null);
-            using var copy = new MemoryStream();
-            await stream.CopyToAsync(copy, ct);
-            file = copy.ToArray();
+            await using (stream)
+            {
+                using var copy = new MemoryStream();
+                await stream.CopyToAsync(copy, ct);
+                file = copy.ToArray();
+            }
+        }
+        catch (Exception e) when (e is not (OperationCanceledException or OutOfMemoryException))
+        {
+            // Dropped on purpose: its text may hold the path or the storage key.
+            throw new StorageException("The file could not be read.");
         }
 
-        var unreadable = new PictureReadResult(PictureReadStatus.Unreadable, null);
-        if (file.Length < HeaderBytes || file[0] != Version) return unreadable;
+        if (file.Length < HeaderBytes || file[0] != Version) return Unreadable(UnreadableReason.Format);
 
         byte[]? dataKey = null;
         try
         {
             dataKey = _wrapper.Unprotect(wrappedKey);
-            if (dataKey.Length != KeyBytes) return unreadable;
+            if (dataKey.Length != KeyBytes) return Unreadable(UnreadableReason.WrappedKey);
             var picture = new byte[file.Length - HeaderBytes];
             using var aes = new AesGcm(dataKey, TagBytes);
             aes.Decrypt(file.AsSpan(1, NonceBytes), file.AsSpan(HeaderBytes), file.AsSpan(1 + NonceBytes, TagBytes), picture,
@@ -77,12 +88,27 @@ public sealed class EncryptedPictureStore(IStorageService storage, IDataProtecti
         }
         catch (CryptographicException)
         {
-            return unreadable;
+            // No data key yet means the unwrapping failed; otherwise the file did not authenticate.
+            return Unreadable(dataKey is null ? UnreadableReason.WrappedKey : UnreadableReason.Content);
         }
         finally
         {
             if (dataKey is not null) CryptographicOperations.ZeroMemory(dataKey);
         }
+    }
+
+    /// <summary>Closed reason codes: the only thing logged about an unreadable picture.</summary>
+    private enum UnreadableReason
+    {
+        Format,
+        WrappedKey,
+        Content,
+    }
+
+    private PictureReadResult Unreadable(UnreadableReason reason)
+    {
+        logger.LogWarning("PictureUnreadable {Reason}", reason);
+        return new PictureReadResult(PictureReadStatus.Unreadable, null);
     }
 
     public Task DeleteAsync(string storageKey, CancellationToken ct) => storage.DeleteAsync(storageKey, ct);
