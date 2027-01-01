@@ -158,9 +158,10 @@ public sealed class StoryTranslator
     {
         var data = JsonSerializer.Serialize(new { paragraphs = chunk });
         var answer = await _ai.CompleteJsonAsync(instruction, data, Schema, ct);
-        var result = Read(answer, chunk.Count);
+        var result = Read(answer, chunk.Count).ToList();
         for (var i = 0; i < result.Count; i++)
         {
+            result[i] = Tidy(result[i]);
             if (Check(chunk[i], result[i], language, hasTitle && i == 0) is { } failure)
             {
                 throw new StoryTranslationException(failure);
@@ -168,6 +169,15 @@ public sealed class StoryTranslator
         }
 
         return result;
+    }
+
+    // Verses come back with line breaks, which are joined unless a line would mark structure.
+    // Some models also write the name as if it were a wording token.
+    private static string Tidy(string answer)
+    {
+        var text = answer.Replace("{name|name|name}", "{name}", StringComparison.Ordinal);
+        var lines = text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return lines.Any(l => IsMarker(l) || l == "---") ? text : string.Join(' ', lines);
     }
 
     private static IReadOnlyList<string> Read(string answer, int count)
@@ -222,6 +232,12 @@ public sealed class StoryTranslator
             return result.Length > source.Length * 3 + 30 ? TranslationFailure.BadAnswer : null;
         }
 
+        // A wording token copied as it was would put words of the old language into the text.
+        if (WordingTokens(source).Intersect(WordingTokens(result), StringComparer.OrdinalIgnoreCase).Any())
+        {
+            return TranslationFailure.Untranslated;
+        }
+
         var words = Words(source);
         if (words.Count < JudgedWords)
         {
@@ -239,12 +255,18 @@ public sealed class StoryTranslator
         }
 
         var (wanted, other) = language == "de" ? (GermanWords, EnglishWords) : (EnglishWords, GermanWords);
-        var answered = Words(result);
+        var answered = Words(WithoutTokens(result));
         return string.Equals(source, result, StringComparison.OrdinalIgnoreCase)
             || (answered.Count(other.Contains) is var foreign and > 1 && foreign > answered.Count(wanted.Contains))
                 ? TranslationFailure.Untranslated
                 : null;
     }
+
+    private static IEnumerable<string> WordingTokens(string text) =>
+        Regex.Matches(text, @"\{[^{}|]*\|[^{}|]*\|[^{}|]*\}").Select(m => m.Value);
+
+    // Tokens are not running text and say nothing about its language.
+    private static string WithoutTokens(string text) => Regex.Replace(text, @"\{[^{}]*\}", " ");
 
     private static List<string> Words(string text) =>
         Regex.Matches(text, @"\p{L}+").Select(m => m.Value).ToList();
@@ -328,8 +350,12 @@ public sealed class StoryTranslator
 
         if (isTemplate)
         {
-            text.Append(" Copy {name} exactly as it is. A token such as {he|she|they} has three forms for a boy, a girl ")
-                .Append($"and a neutral child: keep the braces and both bars and write the three matching {to} forms. ")
+            var (example, translation) = language == "de"
+                ? ("{His|Her|Their}", "{Seine|Ihre|Seine}")
+                : ("{Seine|Ihre|Seine}", "{His|Her|Their}");
+            text.Append(" Copy {name} exactly as it is, never with bars. A token with two bars holds the forms for a boy, ")
+                .Append($"a girl and a neutral child. Keep its braces and bars and translate the three forms into {to}: ")
+                .Append($"{example} becomes {translation}. Never leave {from} words inside a token. ")
                 .Append("Keep the same number of tokens in every string.");
         }
 

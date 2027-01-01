@@ -27,7 +27,8 @@ public class StoryTranslatorTests
     // Keeps length and tokens, and reads as German to the stop word check.
     private static string German(string text) =>
         "Und die " + text.Replace("The ", "Der ").Replace("the ", "der ").Replace("and ", "und ")
-            .Replace("was ", "war ").Replace("he ", "er ").Replace("with ", "mit ").Replace("her ", "ihren ");
+            .Replace("was ", "war ").Replace("he ", "er ").Replace("with ", "mit ").Replace("her ", "ihren ")
+            .Replace("{he|she|they}", "{er|sie|es}");
 
     private const string Sentence = "The fox was in the wood and he was looking for the hen with her chicks.";
 
@@ -86,7 +87,50 @@ public class StoryTranslatorTests
 
         Assert.True(variant.IsTemplate);
         Assert.Contains("{name}", variant.Body);
-        Assert.Contains("{he|she|they}", variant.Body);
+        Assert.Contains("{er|sie|es}", variant.Body);
+    }
+
+    // Verses come back with their line breaks; a paragraph is one line in the variant.
+    [Fact]
+    public async Task LineBreaksInAnAnswer_AreJoined()
+    {
+        var ai = new FakeAi { Answer = p => p.Select(x => German(x).Replace(" wood ", " wood\n")).ToArray() };
+
+        var variant = await Translate(ai, Story(Sentence));
+
+        Assert.Equal(German(Sentence), variant.Body.Trim());
+    }
+
+    [Fact]
+    public async Task WordingTokens_AreNotCountedAsEnglishText()
+    {
+        var source = "\"Hello,\" {he|she|they} said. \"We have room on our blanket for you.\"";
+        var answer = "\u201EHallo\u201C, sagte {er|sie|es}. \u201EWir haben Platz auf unserer Decke.\u201C";
+        var ai = new FakeAi { Answer = p => p.Select(x => x == source ? answer : German(x)).ToArray() };
+
+        var variant = await Translate(ai, Story(source, "template"));
+
+        Assert.Contains(answer, variant.Body);
+    }
+
+    [Fact]
+    public async Task WordingTokenLeftInTheOldLanguage_IsRefused()
+    {
+        var ai = new FakeAi { Answer = p => p.Select(German).Select(x => x.Replace("{er|sie|es}", "{he|she|they}")).ToArray() };
+
+        var reason = await Refused(ai, Story("{name} sat down and {he|she|they} was happy.", "template"));
+
+        Assert.Equal(TranslationFailure.Untranslated, reason);
+    }
+
+    [Fact]
+    public async Task NameWrittenAsAWordingToken_IsPutRight()
+    {
+        var ai = new FakeAi { Answer = p => p.Select(x => German(x).Replace("{name}", "{name|name|name}")).ToArray() };
+
+        var variant = await Translate(ai, Story("{name} walked over anyway.", "template"));
+
+        Assert.Contains("{name} walked", variant.Body);
     }
 
     [Theory]
@@ -95,7 +139,7 @@ public class StoryTranslatorTests
     [InlineData("{he|she|they}", "{er|sie}")]
     public async Task LostOrBrokenToken_IsRefused(string token, string replacement)
     {
-        var ai = new FakeAi { Answer = p => p.Select(x => German(x).Replace(token, replacement)).ToArray() };
+        var ai = new FakeAi { Answer = p => p.Select(x => German(x.Replace(token, replacement))).ToArray() };
 
         var reason = await Refused(ai, Story("{name} sat down and {he|she|they} was happy with the day.", "template"));
 
