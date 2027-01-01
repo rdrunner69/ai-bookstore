@@ -36,14 +36,19 @@ public static class StoryToolApp
                                              Print the story page by page, as split for the age
                                              group of the story, or for --age.
           list [--age group]                 List stories with page counts and languages
-                                             (* = machine translated, not yet reviewed).
+                                             (* = machine translated, not yet reviewed;
+                                             ~n = n parts still in English).
                                              --age lists the stories of that age group only.
-          translate (--key storyKey | --all) [--lang de|en] [--limit n]
+          translate (--key storyKey | --all) [--lang de|en] [--limit n] [--allow-partial]
                                              Translate stories with Ollama, shortest first,
                                              into the folder beside the library. Finished
                                              variants are skipped, so a run can be repeated.
                                              --lang is de unless given; --limit counts the
                                              stories translated in this run.
+                                             --allow-partial keeps a paragraph in English when
+                                             its translation is refused. A run without it
+                                             translates such stories again; with it, only when
+                                             --key names them.
           translate --revalidate [--lang de|en] [--key storyKey]
                                              Check the machine translations already there against
                                              their stories, without asking the model. Deletes those
@@ -158,7 +163,7 @@ public static class StoryToolApp
         return (page, age);
     }
 
-    private sealed record TranslateOptions(string Language, string? Key, int? Limit, bool Revalidate);
+    private sealed record TranslateOptions(string Language, string? Key, int? Limit, bool Revalidate, bool AllowPartial);
 
     // Exactly one of --key and --all, which --revalidate may leave out and which takes no --limit;
     // each option at most once; null if anything else is there.
@@ -169,12 +174,19 @@ public static class StoryToolApp
         int? limit = null;
         var all = false;
         var revalidate = false;
+        var allowPartial = false;
         for (var i = 0; i < args.Length; i++)
         {
             var value = i + 1 < args.Length ? args[i + 1] : null;
             if (args[i] == "--revalidate" && !revalidate)
             {
                 revalidate = true;
+                continue;
+            }
+
+            if (args[i] == "--allow-partial" && !allowPartial)
+            {
+                allowPartial = true;
                 continue;
             }
 
@@ -206,8 +218,8 @@ public static class StoryToolApp
             i++;
         }
 
-        var valid = revalidate ? limit is null && !(all && key is not null) : all == (key is null);
-        return valid ? new TranslateOptions(language ?? "de", key, limit, revalidate) : null;
+        var valid = revalidate ? limit is null && !allowPartial && !(all && key is not null) : all == (key is null);
+        return valid ? new TranslateOptions(language ?? "de", key, limit, revalidate, allowPartial) : null;
     }
 
     private static async Task<int> TranslateAsync(
@@ -235,7 +247,7 @@ public static class StoryToolApp
         foreach (var (info, words) in stories)
         {
             if (await catalog.ReadAsync(info.Id) is { } text
-                && !await IsFinishedAsync(catalog, setup.Writer, info.Id, text, options.Language))
+                && !await IsFinishedAsync(catalog, setup.Writer, info.Id, text, options))
             {
                 open.Add((info, words, text));
             }
@@ -256,8 +268,18 @@ public static class StoryToolApp
             left -= words;
             try
             {
-                var variant = await translator.TranslateAsync(text, options.Language);
+                var variant = await translator.TranslateAsync(text, options.Language, options.AllowPartial);
                 unreachable = 0;
+                var english = StoryParser.Parse(variant).Untranslated;
+
+                // A new attempt never replaces a partial translation with a worse one.
+                if (english.Count > 0 && await setup.Writer.ReadAsync(info.Id, options.Language) is { } before
+                    && IsUsable(text, before, options.Language) is { Count: > 0 } kept && english.Count > kept.Count)
+                {
+                    output.WriteLine($"{info.Id}: the new translation leaves more in English, the old one is kept.");
+                    continue;
+                }
+
                 if (!await setup.Writer.WriteAsync(info.Id, options.Language, variant))
                 {
                     output.WriteLine($"{info.Id}: reviewed in the meantime, left as it is.");
@@ -270,6 +292,10 @@ public static class StoryToolApp
                 output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                     $"[{done + failed}/{batch.Count}] {info.Id}: {words} words in {timer.Elapsed.TotalSeconds:0} s, "
                     + $"{rate:0.0} words/s, about {left / Math.Max(rate, 0.001) / 3600:0.0} h left"));
+                if (english.Count > 0)
+                {
+                    output.WriteLine($"{info.Id}: {english.Count} paragraph(s) left in the original: {string.Join(',', english)}");
+                }
             }
             catch (Exception ex) when (ex is StoryTranslationException or StoryFormatException
                 or HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
@@ -392,15 +418,32 @@ public static class StoryToolApp
             : StoryTranslator.Validate(source, variant, language)?.ToString();
     }
 
-    // Done, or approved by a person and therefore not ours to replace.
-    private static async Task<bool> IsFinishedAsync(
-        IStoryCatalog catalog, StoryVariantWriter writer, string id, string text, string language)
+    // The parts a stored variant leaves in the original, or null if the shop would not show it.
+    private static IReadOnlyList<int>? IsUsable(string text, string file, string language)
     {
         try
         {
+            var picked = StoryVariants.Pick(StoryParser.Parse(text), StoryParser.Parse(file), language);
+            return picked.Translation == StoryTranslation.Fallback ? null : picked.Story.Untranslated;
+        }
+        catch (StoryFormatException)
+        {
+            return null;
+        }
+    }
+
+    // Done, or approved by a person and therefore not ours to replace. A partial machine
+    // translation is tried again by a strict run, or when its key is named.
+    private static async Task<bool> IsFinishedAsync(
+        IStoryCatalog catalog, StoryVariantWriter writer, string id, string text, TranslateOptions options)
+    {
+        var language = options.Language;
+        try
+        {
             var variant = await catalog.ReadVariantAsync(id, language);
-            return StoryVariants.Pick(StoryParser.Parse(text), variant, language).Translation != StoryTranslation.Fallback
-                || writer.IsReviewed(id, language);
+            var picked = StoryVariants.Pick(StoryParser.Parse(text), variant, language);
+            var retry = picked.Story.Untranslated.Count > 0 && (!options.AllowPartial || options.Key is not null);
+            return (picked.Translation != StoryTranslation.Fallback && !retry) || writer.IsReviewed(id, language);
         }
         catch (StoryFormatException)
         {
@@ -418,10 +461,12 @@ public static class StoryToolApp
             foreach (var language in StoryVariants.Languages.Where(l => l != story.Language))
             {
                 var variant = await catalog.ReadVariantAsync(story.Id, language);
-                var translation = StoryVariants.Pick(original, variant, language).Translation;
+                var (shown, translation) = StoryVariants.Pick(original, variant, language);
                 if (translation != StoryTranslation.Fallback)
                 {
-                    languages.Add(language + (translation == StoryTranslation.Machine ? "*" : string.Empty));
+                    var left = shown.Untranslated.Count;
+                    languages.Add(language + (translation == StoryTranslation.Machine ? "*" : string.Empty)
+                        + (left > 0 ? $"~{left}" : string.Empty));
                 }
             }
         }

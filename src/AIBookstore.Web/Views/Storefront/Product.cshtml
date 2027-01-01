@@ -16,12 +16,13 @@
         @await Html.PartialAsync("_Cover", CoverArt.For(Model.Id))
     </div>
     <div>
-        <h1 data-testid="product-title">@Model.Title</h1>
+        <h1 lang="@(Model.Untranslated.Contains(0) ? "en" : null)" data-testid="product-title">@Model.Title</h1>
         @if (Model.IsDraft)
         {
             <p><span class="tag" data-testid="product-draft">@T["DraftMark"]</span></p>
         }
         @await Html.PartialAsync("_TranslationNotice", Model.Translation)
+        @await Html.PartialAsync("_PartialNotice", Model.Untranslated)
         <p class="facts">
             <span class="tag" data-testid="product-age">@C["Age_" + Model.AgeGroup]</span>
             <span data-testid="product-word-count">@T["WordCount", Model.WordCount]</span>
@@ -55,7 +56,7 @@
 <section class="sample">
     <h2>@T["SampleTitle"]</h2>
     <div class="page">
-        @await Html.PartialAsync("_StoryText", new StoryText(Model.Sample, Model.AgeGroup, "product-sample"))
+        @await Html.PartialAsync("_StoryText", new StoryText(Model.Sample, Model.AgeGroup, "product-sample") { Original = Model.SampleOriginal })
     </div>
     @if (Model.Sample.Length > 0)
     {

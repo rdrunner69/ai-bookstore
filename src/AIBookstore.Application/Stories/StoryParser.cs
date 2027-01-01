@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace AIBookstore.Application.Stories;
 
 public sealed record ParsedStory(string Title, IReadOnlyList<string> Tags, string AgeGroup, string Body)
@@ -12,12 +14,17 @@ public sealed record ParsedStory(string Title, IReadOnlyList<string> Tags, strin
 
     /// <summary>The hash of the text a variant was translated from, empty if the file names none.</summary>
     public string SourceHash { get; init; } = string.Empty;
+
+    /// <summary>
+    /// What a variant leaves in the original language: paragraph numbers from 1, and 0 for the title.
+    /// </summary>
+    public IReadOnlyList<int> Untranslated { get; init; } = [];
 }
 
 public static class StoryParser
 {
     private static readonly string[] AgeGroups = ["preschool", "class1-4", "age11-14", "age15-18"];
-    private static readonly string[] HeaderKeys = ["TITLE:", "TAGS:", "AGE:", "KIND:", "LANGUAGE:", "TRANSLATION:", "SOURCE:"];
+    private static readonly string[] HeaderKeys = ["TITLE:", "TAGS:", "AGE:", "KIND:", "LANGUAGE:", "TRANSLATION:", "SOURCE:", "PARTIAL:"];
 
     public static ParsedStory Parse(string fileText)
     {
@@ -70,9 +77,17 @@ public static class StoryParser
             IsTemplate = isTemplate,
             Language = language.Length == 0 ? "en" : language,
             IsReviewed = ReadValue(header, "TRANSLATION:") == "reviewed",
-            SourceHash = ReadValue(header, "SOURCE:")
+            SourceHash = ReadValue(header, "SOURCE:"),
+            Untranslated = ReadNumbers(header, "PARTIAL:")
         };
     }
+
+    // Anything that is not a number becomes -1, which no story has: the variant then fails validation.
+    private static IReadOnlyList<int> ReadNumbers(string[] header, string key) =>
+        ReadValue(header, key)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(n => int.TryParse(n, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : -1)
+            .ToArray();
 
     private static string ReadValue(string[] header, string key)
     {

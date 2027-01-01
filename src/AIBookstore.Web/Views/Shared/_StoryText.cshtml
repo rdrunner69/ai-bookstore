@@ -1,7 +1,16 @@
 @model StoryText
+@inject IStringLocalizer<Product> T
+@{
+    var paragraphs = Model.Text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries)
+        .Select((text, index) => (Text: text, IsEnglish: Model.Original.Contains(index)));
+    var mark = T["EnglishMark"].Value;
+}
 <div class="text" style="--story-size:@Model.FontSize" data-testid="@Model.TestId">
-    @foreach (var paragraph in Model.Text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
+    @* A paragraph left in English is marked by the style sheet, so the mark never becomes part of the story text. *@
+    @foreach (var paragraph in paragraphs)
     {
-        <p>@paragraph</p>
+        <p lang="@(paragraph.IsEnglish ? "en" : null)" class="@(paragraph.IsEnglish ? "original" : null)"
+           data-mark="@(paragraph.IsEnglish ? mark : null)"
+           data-testid="@(paragraph.IsEnglish ? "original-paragraph" : null)">@paragraph.Text</p>
     }
 </div>

@@ -15,7 +15,11 @@ public sealed record StoryInfo(string Id, string Title, string AgeGroup, bool Is
     public string Language { get; init; } = "en";
 }
 
-public sealed record StoryPage(int Number, string Text, string ArtNote);
+public sealed record StoryPage(int Number, string Text, string ArtNote)
+{
+    /// <summary>The text blocks of this page (from 0) that are still in the original language.</summary>
+    public IReadOnlyList<int> OriginalBlocks { get; init; } = [];
+}
 
 public interface IStoryCatalog
 {

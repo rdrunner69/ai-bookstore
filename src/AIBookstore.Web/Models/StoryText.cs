@@ -5,6 +5,9 @@ namespace AIBookstore.Web.Models;
 /// <summary>Story text as a reader sees it; drawn by the _StoryText partial only.</summary>
 public sealed record StoryText(string Text, string AgeGroup, string TestId)
 {
+    /// <summary>The paragraphs (from 0) shown in English within a translated story.</summary>
+    public IReadOnlyList<int> Original { get; init; } = [];
+
     /// <summary>The one mapping from age group to story font size: younger readers, bigger letters.</summary>
     public string FontSize => string.Create(CultureInfo.InvariantCulture, $"{Rem(AgeGroup)}rem");
 

@@ -9,6 +9,9 @@ public sealed record StoryChoice(string Id, string Label, bool IsDraft);
 public sealed record BookPreview(string Title, bool IsDraft, string AgeGroup, IReadOnlyList<StoryPage> Pages)
 {
     public StoryTranslation Translation { get; init; }
+
+    /// <summary>What of the shown translation is still in English; 0 is the title.</summary>
+    public IReadOnlyList<int> Untranslated { get; init; } = [];
 }
 
 public sealed record PersonaliseViewModel(IReadOnlyList<StoryChoice> Stories)

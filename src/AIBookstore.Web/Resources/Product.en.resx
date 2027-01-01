@@ -52,4 +52,6 @@
   <data name="ReadStory" xml:space="preserve"><value>Read page by page</value></data>
   <data name="TranslationFallback" xml:space="preserve"><value>This story has not been translated yet. You are reading the original.</value></data>
   <data name="TranslationMachine" xml:space="preserve"><value>Machine translated, not yet reviewed.</value></data>
+  <data name="TranslationPartial" xml:space="preserve"><value>Parts of this story are still in English. Those parts are marked.</value></data>
+  <data name="EnglishMark" xml:space="preserve"><value>English</value></data>
 </root>
