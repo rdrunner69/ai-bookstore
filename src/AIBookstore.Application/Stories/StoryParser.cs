@@ -51,6 +51,12 @@ public static class StoryParser
         var tags = ReadValue(header, "TAGS:")
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
+        var language = ReadValue(header, "LANGUAGE:");
+        if (language.Length == 0)
+        {
+            language = "en";
+        }
+
         var isTemplate = ReadValue(header, "KIND:") == "template";
         if (isTemplate)
         {
@@ -60,15 +66,14 @@ public static class StoryParser
                 throw new StoryFormatException(StoryFormatReason.BraceInArtNote);
             }
 
-            Personaliser.Validate(title);
-            Personaliser.Validate(body);
+            Personaliser.Validate(title, language);
+            Personaliser.Validate(body, language);
         }
 
-        var language = ReadValue(header, "LANGUAGE:");
         return new ParsedStory(title, tags, age, body)
         {
             IsTemplate = isTemplate,
-            Language = language.Length == 0 ? "en" : language,
+            Language = language,
             IsReviewed = ReadValue(header, "TRANSLATION:") == "reviewed",
             SourceHash = ReadValue(header, "SOURCE:")
         };

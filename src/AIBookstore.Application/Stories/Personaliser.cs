@@ -13,9 +13,28 @@ public static class Personaliser
 
     private static readonly Regex BlankLine = new(@"\n\s*\n", RegexOptions.Compiled);
 
-    // Throws if a brace is used for anything but a valid token.
-    public static void Validate(string body)
+    // The name is exchanged by plain replacement, so nothing may be glued to it ("{name}s").
+    private static readonly Regex GluedToName = new(
+        @"[\p{L}\p{M}\p{Nd}]\{name\}|\{name\}[\p{L}\p{M}\p{Nd}]", RegexOptions.Compiled);
+
+    private static readonly Regex ApostropheAfterName = new(@"\{name\}['\u2019]", RegexOptions.Compiled);
+
+    /// <summary>
+    /// True if the name token is used in a way plain replacement gets wrong in the language.
+    /// Only English has an apostrophe genitive ("{name}'s").
+    /// </summary>
+    internal static bool IsNameMisused(string text, string language) =>
+        GluedToName.IsMatch(text) || (language != "en" && ApostropheAfterName.IsMatch(text));
+
+    // Throws if a brace is used for anything but a valid token, or the name token is misused.
+    // A caller that names no language gets the stricter German rule.
+    public static void Validate(string body, string language = "de")
     {
+        if (IsNameMisused(body, language))
+        {
+            throw new StoryFormatException(StoryFormatReason.BadTemplateToken);
+        }
+
         foreach (Match match in Token.Matches(body))
         {
             if (match.Value != NameToken && !IsWordingToken(match))
@@ -28,7 +47,8 @@ public static class Personaliser
     // Replaces the tokens in one piece of text, in a single pass.
     public static string Personalise(string text, ChildName name, ChildWording wording)
     {
-        Validate(text);
+        // The language rules were applied when the story was loaded.
+        Validate(text, "en");
         return Replace(text, name.Reveal(), wording);
     }
 

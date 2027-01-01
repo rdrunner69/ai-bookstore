@@ -15,7 +15,11 @@ public sealed record StoryInfo(string Id, string Title, string AgeGroup, bool Is
     public string Language { get; init; } = "en";
 }
 
-public sealed record StoryPage(int Number, string Text, string ArtNote);
+public sealed record StoryPage(int Number, string Text, string ArtNote)
+{
+    /// <summary>The page follows a page break or holds a chapter heading.</summary>
+    public bool StartsScene { get; init; }
+}
 
 public interface IStoryCatalog
 {

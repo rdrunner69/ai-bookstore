@@ -15,6 +15,8 @@ public static class PageSplitter
         var art = new List<string>();
         var pendingArt = new List<string>();
         var words = 0;
+        var pendingScene = false;
+        var startsScene = false;
 
         void ClosePage()
         {
@@ -24,10 +26,11 @@ public static class PageSplitter
             }
 
             var result = ArtNote.Extract(string.Join('\n', art.Append(text.ToString())));
-            pages.Add(new StoryPage(pages.Count + 1, result.Text, result.ArtNote));
+            pages.Add(new StoryPage(pages.Count + 1, result.Text, result.ArtNote) { StartsScene = startsScene });
             text.Clear();
             art.Clear();
             words = 0;
+            startsScene = false;
         }
 
         void Add(string unit, int count, string joiner)
@@ -44,6 +47,8 @@ public static class PageSplitter
 
             text.Append(unit);
             words += count;
+            startsScene |= pendingScene;
+            pendingScene = false;
             art.AddRange(pendingArt);
             pendingArt.Clear();
         }
@@ -64,9 +69,11 @@ public static class PageSplitter
                 }
 
                 ClosePage();
+                pendingScene = true;
             }
             else if (CountWords(paragraph) <= limit)
             {
+                pendingScene |= StoryMarkers.IsChapterHeading(paragraph);
                 Add(paragraph, CountWords(paragraph), "\n\n");
             }
             else

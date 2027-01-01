@@ -13,6 +13,11 @@ internal static class StoryMarkers
     private static readonly Regex NumberHeading = new(
         @"^(\d+[.)]?|\d+[.)]\s+[^.!?]*|(?i:chapter)\s+(\d+|[IVXLCDM]+)\b.*)$", RegexOptions.Compiled);
 
+    private static readonly Regex ChapterHeading = new(
+        @"^(chapter|kapitel)\s+(\d+|[IVXLCDM]+)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    public static bool IsChapterHeading(string line) => ChapterHeading.IsMatch(line.Trim());
+
     public static bool IsNumberHeading(string line) => NumberHeading.IsMatch(line.Trim());
 
     public static bool IsArtLine(string line) =>
