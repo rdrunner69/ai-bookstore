@@ -221,6 +221,84 @@ public class StoryWriterOutlineTests
         Assert.DoesNotContain("Secret-model-output", error.ToString());
     }
 
+    // 3c: beat 2 repeats the ids of beat 1; code gives new ones and the references follow.
+    [Fact]
+    public async Task CreateOutlineAsync_RepeatedEventAndFactIds_GetNewIds()
+    {
+        var repeated = Beat(
+            [new Fact("f1", "The key is bent.", true, false)],
+            Event("e1", "b2", 75) with { Learns = [new("friend", "f1")], Shows = ["f1"] },
+            Event("e2", "b2", 75) with { Uses = [new("friend", "f1")], Closes = ["t1"] });
+        var ai = Ai(Skeleton(), First(), repeated);
+
+        var outline = await Create(ai, Request(), TwoBeats);
+
+        Assert.Equal(3, ai.Calls.Count);
+        Assert.Equal(["e1", "e2", "e3", "e4"], outline.Events.Select(e => e.Id));
+        Assert.Equal(["f1", "f2"], outline.Facts.Select(f => f.Id));
+        Assert.Equal("The key is bent.", outline.Facts[1].Text);
+        Assert.Equal("f1", Assert.Single(outline.Events[0].Learns).FactId);
+        Assert.Equal("f2", Assert.Single(outline.Events[2].Learns).FactId);
+        Assert.Equal(["f2"], outline.Events[2].Shows);
+        Assert.Equal("f2", Assert.Single(outline.Events[3].Uses).FactId);
+    }
+
+    // Removes a field, or sets it to null, in the object at the path.
+    private static string Damage(string reply, string path, string field, bool asNull)
+    {
+        var root = System.Text.Json.Nodes.JsonNode.Parse(reply)!;
+        var target = root;
+        foreach (var step in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            target = int.TryParse(step, out var index) ? target[index]! : target[step]!;
+        }
+
+        var fields = target.AsObject();
+        Assert.True(fields.Remove(field), $"No field {field} to damage");
+        if (asNull) fields[field] = null;
+        return root.ToJsonString();
+    }
+
+    // 3c: a null or missing field makes the skeleton unreadable.
+    [Theory]
+    [InlineData("", "title", true)]
+    [InlineData("", "title", false)]
+    [InlineData("", "threads", false)]
+    [InlineData("characters/1", "want", true)]
+    [InlineData("characters/1", "fixedTraits", false)]
+    [InlineData("threads/0", "mayStayOpen", false)]
+    public async Task CreateOutlineAsync_SkeletonWithNullOrMissingField_IsRejected(
+        string path, string field, bool asNull)
+    {
+        var ai = Ai(Damage(Skeleton(), path, field, asNull), Skeleton(), First(), Last());
+
+        var outline = await Create(ai, Request(), TwoBeats);
+
+        Assert.Equal(4, ai.Calls.Count);
+        Assert.Contains("unreadable_reply", ai.Calls[1].Instruction);
+        Assert.Equal("The Lantern", outline.Title);
+    }
+
+    // 3c: the same for a beat.
+    [Theory]
+    [InlineData("", "facts", false)]
+    [InlineData("events/0", "summary", true)]
+    [InlineData("events/0", "words", false)]
+    [InlineData("events/1", "closes", false)]
+    [InlineData("events/0/learns/0", "factId", true)]
+    [InlineData("facts/0", "isClue", false)]
+    public async Task CreateOutlineAsync_BeatWithNullOrMissingField_IsRejected(
+        string path, string field, bool asNull)
+    {
+        var ai = Ai(Skeleton(), Damage(First(), path, field, asNull), First(), Last());
+
+        var outline = await Create(ai, Request(), TwoBeats);
+
+        Assert.Equal(4, ai.Calls.Count);
+        Assert.Contains("unreadable_reply", ai.Calls[2].Instruction);
+        Assert.Equal(["e1", "e2", "e3", "e4"], outline.Events.Select(e => e.Id));
+    }
+
     // T28
     [Fact]
     public async Task CreateOutlineAsync_Calls_UseCreativeTemperature()

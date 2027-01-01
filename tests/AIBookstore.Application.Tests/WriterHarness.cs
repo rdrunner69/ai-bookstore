@@ -91,6 +91,10 @@ internal static class Writer
     public static Task<object> Outline(object writer, StoryRequest request, CancellationToken ct = default)
         => Call(writer, "CreateOutlineAsync", request, ct);
 
+    // Slice 3d: not there yet, so it is reached by name too.
+    public static async Task<StoryDraft> WriteNext(object writer, StoryDraft draft, CancellationToken ct = default)
+        => (StoryDraft)await Call(writer, "WriteNextParagraphAsync", draft, ct);
+
     private static async Task<object> Call(object writer, string name, object argument, CancellationToken ct)
     {
         var method = writer.GetType().GetMethod(name, [argument.GetType(), typeof(CancellationToken)]);
