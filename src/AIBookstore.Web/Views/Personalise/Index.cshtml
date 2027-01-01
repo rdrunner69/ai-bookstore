@@ -75,12 +75,7 @@
             {
                 <li class="page">
                     @await Html.PartialAsync("_Cover", art.ForPage(sheet.Number))
-                    <div class="text" data-testid="preview-page">
-                        @foreach (var paragraph in sheet.Text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
-                        {
-                            <p>@paragraph</p>
-                        }
-                    </div>
+                    @await Html.PartialAsync("_StoryText", new StoryText(sheet.Text, preview.AgeGroup, "preview-page"))
                     <small>@T["PageNumber", sheet.Number]</small>
                 </li>
             }

@@ -62,6 +62,7 @@ public sealed class PersonaliseController : Controller
         var preview = new BookPreview(
             Personaliser.Personalise(story.Title, name, wording),
             choice.IsDraft,
+            story.AgeGroup,
             Personaliser.Personalise(story, pages, name, wording));
 
         return View("Index", model with { Preview = preview });

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using AIBookstore.Application.Stories;
 using AIBookstore.Web.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +10,8 @@ namespace AIBookstore.Web.Controllers;
 public sealed class StorefrontController : Controller
 {
     private const int MaxQuery = 100;
+
+    private static readonly Regex PagePath = new("^(?<id>.+)/pages/(?<n>[^/]+)$", RegexOptions.Compiled);
 
     // Stands in for the child in sample pages: reads well in a story of any language.
     private const string SampleName = "Kim";
@@ -52,20 +55,61 @@ public sealed class StorefrontController : Controller
     }
 
     // The id is the catalog id, which contains a slash. Only a listed id is ever read.
+    // A catch-all must end its route, so /stories/{id}/pages/{n} is told apart here.
     [HttpGet("/stories/{**id}")]
     public async Task<IActionResult> Product(string id, CancellationToken ct)
     {
-        var info = (await _catalog.ListAsync(null, ct)).FirstOrDefault(s => s.Id == id);
-        var text = info is null ? null : await _catalog.ReadAsync(info.Id, ct);
-        var model = info is null || text is null ? null : Describe(info, text);
-        if (model is null)
+        var listed = await _catalog.ListAsync(null, ct);
+        var info = listed.FirstOrDefault(s => s.Id == id);
+        if (info is null && PagePath.Match(id) is { Success: true } path)
         {
-            Response.StatusCode = StatusCodes.Status404NotFound;
-            return View("ProductNotFound");
+            return await ReadPageAsync(
+                listed.FirstOrDefault(s => s.Id == path.Groups["id"].Value), path.Groups["n"].Value, ct);
         }
 
-        return View("Product", model);
+        var text = info is null ? null : await _catalog.ReadAsync(info.Id, ct);
+        var model = info is null || text is null ? null : Describe(info, text);
+        return model is null ? StoryNotFound() : View("Product", model);
     }
+
+    private async Task<IActionResult> ReadPageAsync(StoryInfo? info, string number, CancellationToken ct)
+    {
+        var text = info is null ? null : await _catalog.ReadAsync(info.Id, ct);
+        if (info is null || text is null || !int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var n))
+        {
+            return StoryNotFound();
+        }
+
+        try
+        {
+            var story = StoryParser.Parse(text);
+            var pages = PageSplitter.Split(StoryCleaner.Clean(story.Body, story.Title).Paragraphs, story.AgeGroup);
+            if (n < 1 || n > pages.Count)
+            {
+                return StoryNotFound();
+            }
+
+            var page = pages[n - 1] with { Text = WithoutName(story, pages[n - 1].Text) };
+            return View("Read", new ReadPageViewModel(
+                info.Id, Title(info), story.AgeGroup, info.IsDraft, page, pages.Count));
+        }
+        catch (StoryFormatException)
+        {
+            return StoryNotFound();
+        }
+    }
+
+    private ViewResult StoryNotFound()
+    {
+        Response.StatusCode = StatusCodes.Status404NotFound;
+        return View("ProductNotFound");
+    }
+
+    // Template tokens are never shown raw: a sample name stands in for the child.
+    private static string WithoutName(ParsedStory story, string text) =>
+        story.IsTemplate && ChildName.TryCreate(SampleName, out var placeholder)
+            ? Personaliser.Personalise(text, placeholder, ChildWording.Neutral)
+            : text;
 
     private async Task<IActionResult> LibraryAsync(
         string? ageGroup, string? tag, string? page, string? query, CancellationToken ct)
@@ -126,11 +170,7 @@ public sealed class StorefrontController : Controller
             var story = StoryParser.Parse(text);
             var paragraphs = StoryCleaner.Clean(story.Body, story.Title).Paragraphs;
             var pages = PageSplitter.Split(paragraphs, story.AgeGroup);
-            var sample = pages.Count == 0 ? string.Empty : pages[0].Text;
-            if (story.IsTemplate && ChildName.TryCreate(SampleName, out var placeholder))
-            {
-                sample = Personaliser.Personalise(sample, placeholder, ChildWording.Neutral);
-            }
+            var sample = pages.Count == 0 ? string.Empty : WithoutName(story, pages[0].Text);
 
             return new ProductViewModel(
                 info.Id,

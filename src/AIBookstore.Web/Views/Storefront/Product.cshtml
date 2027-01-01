@@ -54,13 +54,12 @@
 <section class="sample">
     <h2>@T["SampleTitle"]</h2>
     <div class="page">
-        <div class="text">
-            @foreach (var paragraph in Model.Sample.Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
-            {
-                <p>@paragraph</p>
-            }
-        </div>
+        @await Html.PartialAsync("_StoryText", new StoryText(Model.Sample, Model.AgeGroup, "product-sample"))
     </div>
+    @if (Model.Sample.Length > 0)
+    {
+        <p><a class="btn" href="@(StoryLibraryViewModel.ProductUrl(Model.Id) + "/pages/1")" data-testid="product-read-link">@T["ReadStory"]</a></p>
+    }
 </section>
 
 <section class="card options" data-testid="product-options">
