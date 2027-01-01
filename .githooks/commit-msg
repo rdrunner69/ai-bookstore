@@ -1,0 +1,5 @@
+#!/bin/sh
+if ! grep -qE '#[0-9]+' "$1"; then
+  echo 'Commit message must reference its issue, for example (#10)' >&2
+  exit 1
+fi

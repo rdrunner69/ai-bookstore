@@ -1,0 +1,226 @@
+using System.Runtime.InteropServices;
+using AIBookstore.Application.Logging;
+using AIBookstore.Application.Stories;
+
+namespace AIBookstore.Infrastructure.Stories;
+
+public sealed class FileStoryCatalog : IStoryCatalog
+{
+    private const string Extension = ".txt";
+    private const int MaxLinks = 40;
+    private const string DraftFolder = "templates-draft";
+
+    private static readonly StringComparison PathComparison =
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+    private readonly string _libraryPath;
+    private readonly ILogService<FileStoryCatalog> _log;
+
+    private readonly bool _allowDrafts;
+
+    /// <param name="allowDrafts">
+    /// Serve stories in or under a folder named templates-draft. Only for Development.
+    /// </param>
+    public FileStoryCatalog(string libraryPath, ILogService<FileStoryCatalog> log, bool allowDrafts = false)
+    {
+        _libraryPath = libraryPath;
+        _log = log;
+        _allowDrafts = allowDrafts;
+    }
+
+    public async Task<IReadOnlyList<StoryInfo>> ListAsync(string? ageGroup, CancellationToken ct = default)
+    {
+        var stories = new List<StoryInfo>();
+        var root = Resolve(Path.GetFullPath(_libraryPath), out var draftRoot);
+        if (root is null || !Directory.Exists(root))
+        {
+            return stories;
+        }
+
+        var pending = new Stack<string>();
+        pending.Push(string.Empty);
+        var visited = new HashSet<string>(StringComparer.FromComparison(PathComparison));
+
+        while (pending.TryPop(out var relative))
+        {
+            ct.ThrowIfCancellationRequested();
+            var directory = ResolveInside(root, relative, out _);
+            if (directory is null || !visited.Add(directory))
+            {
+                continue;
+            }
+
+            foreach (var child in Directory.EnumerateDirectories(directory))
+            {
+                pending.Push(Combine(relative, Path.GetFileName(child)));
+            }
+
+            foreach (var file in Directory.EnumerateFiles(directory))
+            {
+                var name = Path.GetFileName(file);
+                if (!name.EndsWith(Extension, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var id = Combine(relative, name[..^Extension.Length]);
+                var info = await LoadAsync(root, draftRoot, Combine(relative, name), id, ct);
+                if (info is not null && (ageGroup is null || info.AgeGroup == ageGroup))
+                {
+                    stories.Add(info);
+                }
+            }
+        }
+
+        return stories.OrderBy(s => s.Id, StringComparer.Ordinal).ToList();
+    }
+
+    public async Task<string?> ReadAsync(string storyId, CancellationToken ct = default)
+    {
+        var root = Resolve(Path.GetFullPath(_libraryPath), out var draftRoot);
+        if (root is null || !IsSafeId(storyId))
+        {
+            return null;
+        }
+
+        var path = ResolveInside(root, storyId + Extension, out var draft);
+        if (path is null || ((draftRoot || draft) && !_allowDrafts))
+        {
+            return null;
+        }
+
+        return File.Exists(path) ? await File.ReadAllTextAsync(path, ct) : null;
+    }
+
+    private async Task<StoryInfo?> LoadAsync(
+        string root, bool draftRoot, string relative, string id, CancellationToken ct)
+    {
+        try
+        {
+            var path = ResolveInside(root, relative, out var draft);
+            if (path is null)
+            {
+                _log.Warning("Story {StoryId} skipped: {Reason}", id, "OutsideLibrary");
+                return null;
+            }
+
+            draft |= draftRoot;
+            if (draft && !_allowDrafts)
+            {
+                _log.Debug("Story {StoryId} skipped: {Reason}", id, "Draft");
+                return null;
+            }
+
+            var story = StoryParser.Parse(await File.ReadAllTextAsync(path, ct));
+            return new StoryInfo(id, story.Title, story.AgeGroup, story.IsTemplate) { IsDraft = draft };
+        }
+        catch (StoryFormatException ex)
+        {
+            _log.Warning("Story {StoryId} skipped: {Reason}", id, ex.Reason);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log.Warning("Story {StoryId} skipped: {Reason}", id, ex.GetType().Name);
+        }
+
+        return null;
+    }
+
+    // Ids are relative, '/'-separated names: no traversal, drive, stream or rooted forms.
+    private static bool IsSafeId(string storyId) =>
+        !string.IsNullOrWhiteSpace(storyId)
+        && storyId.IndexOfAny(['\\', ':', '\0']) < 0
+        && storyId.Split('/').All(part => part.Length > 0 && !part.EndsWith('.') && !part.EndsWith(' '));
+
+    private static string Combine(string relative, string name) =>
+        relative.Length == 0 ? name : relative + "/" + name;
+
+    // The real location of a path below the root, or null if links take it outside.
+    private static string? ResolveInside(string root, string relative, out bool draft)
+    {
+        var resolved = Resolve(Path.Combine(root, relative), out draft);
+        if (resolved is null)
+        {
+            return null;
+        }
+
+        var prefix = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
+        return resolved.Equals(root, PathComparison) || resolved.StartsWith(prefix, PathComparison)
+            ? resolved
+            : null;
+    }
+
+    // Follows every link in every segment; ResolveLinkTarget alone ignores linked parents.
+    // draft is set if any folder or link passed on the way is named templates-draft.
+    private static string? Resolve(string fullPath, out bool draft)
+    {
+        draft = false;
+        char[] separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
+        var current = Path.GetPathRoot(fullPath)!;
+        var parts = new LinkedList<string>(
+            fullPath[current.Length..].Split(separators, StringSplitOptions.RemoveEmptyEntries));
+        var links = 0;
+
+        while (parts.First is { } first)
+        {
+            parts.RemoveFirst();
+            if (first.Value == ".")
+            {
+                continue;
+            }
+
+            if (first.Value == "..")
+            {
+                current = Path.GetDirectoryName(current) ?? current;
+                continue;
+            }
+
+            var next = Path.Combine(current, first.Value);
+            draft |= IsDraftFolder(next);
+            var target = new FileInfo(next).LinkTarget;
+            if (target is null)
+            {
+                current = next;
+                continue;
+            }
+
+            if (++links > MaxLinks)
+            {
+                return null;
+            }
+
+            if (Path.IsPathRooted(target))
+            {
+                var absolute = Path.GetFullPath(target, current);
+                current = Path.GetPathRoot(absolute)!;
+                target = absolute[current.Length..];
+            }
+
+            foreach (var part in target.Split(separators, StringSplitOptions.RemoveEmptyEntries).Reverse())
+            {
+                parts.AddFirst(part);
+            }
+        }
+
+        return current;
+    }
+
+    private static bool IsDraftFolder(string path)
+    {
+        // A Windows short name (TEMPLA~1) must not hide the real one.
+        if (OperatingSystem.IsWindows() && Path.GetFileName(path).Contains('~'))
+        {
+            var buffer = new char[short.MaxValue];
+            var length = GetLongPathName(path, buffer, buffer.Length);
+            if (length > 0 && length < buffer.Length)
+            {
+                path = new string(buffer, 0, length);
+            }
+        }
+
+        return Path.GetFileName(path).Equals(DraftFolder, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "GetLongPathNameW", CharSet = CharSet.Unicode)]
+    private static extern int GetLongPathName(string shortPath, [Out] char[] longPath, int size);
+}

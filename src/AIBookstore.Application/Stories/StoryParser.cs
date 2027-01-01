@@ -1,0 +1,91 @@
+namespace AIBookstore.Application.Stories;
+
+public sealed record ParsedStory(string Title, IReadOnlyList<string> Tags, string AgeGroup, string Body)
+{
+    public bool IsTemplate { get; init; }
+}
+
+public static class StoryParser
+{
+    private static readonly string[] AgeGroups = ["preschool", "class1-4", "age11-14", "age15-18"];
+    private static readonly string[] HeaderKeys = ["TITLE:", "TAGS:", "AGE:", "KIND:"];
+
+    public static ParsedStory Parse(string fileText)
+    {
+        var lines = fileText.TrimStart('\uFEFF').ReplaceLineEndings("\n").Split('\n');
+        var separator = Array.FindIndex(lines, line => line.Trim() == "---");
+        if (separator < 0)
+        {
+            throw new StoryFormatException(StoryFormatReason.MissingSeparator);
+        }
+
+        var header = lines[..separator];
+
+        var title = ReadTitle(header);
+        if (title.Length == 0)
+        {
+            throw new StoryFormatException(StoryFormatReason.MissingTitle);
+        }
+
+        var age = ReadValue(header, "AGE:");
+        if (!AgeGroups.Contains(age))
+        {
+            throw new StoryFormatException(StoryFormatReason.MissingAge);
+        }
+
+        var body = string.Join('\n', lines[(separator + 1)..]);
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            throw new StoryFormatException(StoryFormatReason.EmptyBody);
+        }
+
+        var tags = ReadValue(header, "TAGS:")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        var isTemplate = ReadValue(header, "KIND:") == "template";
+        if (isTemplate)
+        {
+            // Art notes are never personalised, so a token there is an authoring error.
+            if (body.Split('\n').Any(line => StoryMarkers.IsArtLine(line) && line.AsSpan().IndexOfAny('{', '}') >= 0))
+            {
+                throw new StoryFormatException(StoryFormatReason.BraceInArtNote);
+            }
+
+            Personaliser.Validate(title);
+            Personaliser.Validate(body);
+        }
+
+        return new ParsedStory(title, tags, age, body)
+        {
+            IsTemplate = isTemplate
+        };
+    }
+
+    private static string ReadValue(string[] header, string key)
+    {
+        var line = Array.Find(header, l => l.StartsWith(key, StringComparison.Ordinal));
+        return line is null ? string.Empty : line[key.Length..].Trim();
+    }
+
+    // Some titles run over several lines: the first non-empty one counts.
+    private static string ReadTitle(string[] header)
+    {
+        var start = Array.FindIndex(header, l => l.StartsWith("TITLE:", StringComparison.Ordinal));
+        if (start < 0)
+        {
+            return string.Empty;
+        }
+
+        var first = header[start]["TITLE:".Length..].Trim();
+        if (first.Length > 0)
+        {
+            return first;
+        }
+
+        return header
+            .Skip(start + 1)
+            .TakeWhile(l => !HeaderKeys.Any(key => l.StartsWith(key, StringComparison.Ordinal)))
+            .Select(l => l.Trim())
+            .FirstOrDefault(l => l.Length > 0) ?? string.Empty;
+    }
+}

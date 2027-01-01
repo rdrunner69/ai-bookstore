@@ -1,0 +1,50 @@
+TITLE: Room on the Blanket
+TAGS: kind, friendship, park
+AGE: preschool
+KIND: template
+---
+[art: a sunny park, a child spreading a blue checked blanket under a big tree]
+It was picnic day. {name} spread out the big blue blanket and set down a box of strawberries.
+
+[page]
+
+[art: a small child with a red backpack standing alone by a park bench, holding a kite with a torn tail]
+By the bench stood someone new. Miko held a kite with a torn tail and looked down at the ground.
+
+[page]
+
+[art: a child on a blue checked blanket looking thoughtfully towards a child by a bench]
+{name} remembered how it felt to be new. {His|Her|Their} cheeks went warm. What if Miko said no?
+
+[page]
+
+[art: two children meeting beside a park bench, one holding out a strawberry]
+{name} walked over anyway.
+
+"Hello," {he|she|they} said. "We have room on our blanket. Would you like a strawberry?"
+
+[page]
+
+[art: two children sitting quietly on a blue checked blanket, a kite beside them]
+Miko sat down but did not say a word. That was all right. {name} did not say much either. They ate strawberries and watched the clouds.
+
+[page]
+
+[art: two children tying a yellow ribbon onto a kite on a picnic blanket]
+"Your kite needs a tail," said {name}. {He|She|They} untied the yellow ribbon from the picnic basket. Miko held. {name} tied.
+
+[page]
+
+[art: two children running across a grassy hill, a kite with a yellow tail flying high]
+Up went the kite! It dipped, it swooped, it soared.
+
+"Look!" shouted Miko. It was the first word, and it was a very big one.
+
+[page]
+
+[art: two children folding a blue checked blanket together in evening light]
+When the sun sank low, they folded the blanket together.
+
+"Picnic tomorrow?" asked Miko.
+
+{name} smiled. "I'll bring the strawberries," {he|she|they} said.

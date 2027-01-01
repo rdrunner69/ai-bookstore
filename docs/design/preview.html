@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design preview: personalised children's books (sample)</title>
+<style>
+:root{--cream:#FFFAF2;--ink:#1F2440;--teal:#0B5D63;--gold:#F2B441;--line:#7A7F99;--card:#fff;
+--serif:Georgia,"Times New Roman",serif;--t1:#14532D;--t2:#BBE3C3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:var(--serif);line-height:1.2;margin:0 0 .5em}
+h1{font-size:clamp(1.8rem,5vw,3rem)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.banner{background:var(--ink);color:#fff;text-align:center;padding:6px 16px;font-size:.9rem}
+header{border-bottom:3px solid var(--gold);background:var(--card)}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding-top:10px;padding-bottom:10px}
+.brand{font:700 1.3rem var(--serif)}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+button,input,select,.btn{font:inherit;min-height:44px;border-radius:10px}
+button{cursor:pointer;border:2px solid var(--teal);background:var(--card);color:var(--teal);padding:6px 14px;font-weight:600}
+button.primary,nav button[aria-current="page"],.chips button[aria-pressed="true"]{background:var(--teal);color:#fff}
+:focus-visible{outline:3px solid #8A3B00;outline-offset:2px}
+main{padding:28px 0 48px}
+.view[hidden]{display:none}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.two{display:grid;gap:24px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.tag{display:inline-block;background:#FCEBC4;border-radius:99px;padding:2px 10px;font-size:.85rem;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+label,legend{font-weight:600;display:block;margin-bottom:4px}
+input[type=text],select{width:100%;border:2px solid var(--line);padding:8px 10px;background:#fff;color:var(--ink)}
+fieldset{border:0;padding:0;margin:0 0 14px}
+.field{margin-bottom:14px}
+.radios label{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-right:16px;font-weight:400}
+.hint{font-size:.9rem;margin:4px 0 0}
+.page{aspect-ratio:3/4;width:100%;max-width:340px;margin:0 auto;border:1px solid var(--line);border-radius:6px 14px 14px 6px;box-shadow:0 8px 24px rgba(31,36,64,.18);overflow:hidden;display:flex;flex-direction:column;background:#fff;overflow-wrap:anywhere}
+.cover{background:var(--t1);color:#fff;text-align:center;padding:18px 16px}
+.cover h3{font-size:1.5rem}
+.art{width:100%;flex:1;min-height:0}
+.dedication{justify-content:center;text-align:center;padding:32px;font:italic 1.1rem/1.8 var(--serif)}
+.story .art{flex:0 0 52%;background:var(--t2)}
+.story p{font:1.05rem/1.7 var(--serif);margin:14px 18px}
+.num{margin-top:auto;text-align:center;font-size:.85rem;padding:6px}
+figure{margin:0}
+figcaption{text-align:center;margin-top:8px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="banner">Design mock-up. All content is sample content. Nothing can be bought and nothing you type is stored or sent.</div>
+<header>
+  <div class="wrap">
+    <span class="brand">AI Bookstore <small>(working name)</small></span>
+    <nav aria-label="Views">
+      <button data-go="landing">Home</button>
+      <button data-go="library">Story library</button>
+      <button data-go="personalise">Personalise</button>
+      <button data-go="layouts">Book pages</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+<section class="view" id="landing" aria-labelledby="h-landing">
+  <div class="two">
+    <div>
+      <h1 id="h-landing" tabindex="-1">A story with your child as the hero</h1>
+      <p>Choose a story that suits their age, add their first name, and see the pages before you decide.</p>
+      <p><button class="primary" data-go="library">Browse stories</button> <button data-go="personalise">Try a name</button></p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 320 220" width="100%" role="img" aria-label="Illustration of an open book under a sun and hills">
+        <rect width="320" height="220" rx="16" fill="#DCEFF1"/><circle cx="255" cy="52" r="28" fill="#F2B441"/>
+        <path d="M0 160Q80 95 170 150T320 135V220H0Z" fill="#7FB58A"/>
+        <path d="M60 120Q110 100 160 125V195Q110 172 60 188ZM160 125Q210 100 260 120V188Q210 172 160 195Z" fill="#fff" stroke="#1F2440" stroke-width="3"/>
+      </svg>
+      <figcaption>Sample artwork</figcaption>
+    </figure>
+  </div>
+  <h2>How it works</h2>
+  <div class="grid">
+    <div class="card"><h3>1. Pick a story</h3><p>Filter by age group and see how long each story is.</p></div>
+    <div class="card"><h3>2. Make it theirs</h3><p>First name, wording and any theme you like.</p></div>
+    <div class="card"><h3>3. Look inside</h3><p>See cover, dedication and story page before paying.</p></div>
+  </div>
+  <h2 style="margin-top:28px">For parents</h2>
+  <p class="hint">These describe the intended service. They are not yet built or verified.</p>
+  <div class="grid">
+    <div class="card"><h3>Age suitability</h3><p>Every story shows an age group. Read it through before you choose.</p></div>
+    <div class="card"><h3>Preview first</h3><p>No payment is needed to see your child's name in the book.</p></div>
+    <div class="card"><h3>Your child's name</h3><p>A first name or nickname is enough. No surname, birthday or photo.</p></div>
+    <div class="card"><h3>Clear price</h3><p>One total including delivery and tax, before checkout. <strong>Prices are not set yet.</strong></p></div>
+  </div>
+</section>
+
+<section class="view" id="library" aria-labelledby="h-library" hidden>
+  <h1 id="h-library" tabindex="-1">Story library</h1>
+  <p>Sample selection from the story library. Age groups are not yet checked by a person.</p>
+  <div class="chips" role="group" aria-label="Filter by age group" id="filters"></div>
+  <p id="count" role="status"></p>
+  <div class="grid" id="stories"></div>
+</section>
+
+<section class="view" id="personalise" aria-labelledby="h-personalise" hidden>
+  <h1 id="h-personalise" tabindex="-1">Make it theirs</h1>
+  <div class="two">
+    <form id="form" class="card" autocomplete="off">
+      <div class="field">
+        <label for="name">Child's first name or nickname</label>
+        <input type="text" id="name" maxlength="20" aria-describedby="privacy">
+        <p class="hint" id="privacy">Used only to print the book. In this mock-up it stays on this page.</p>
+      </div>
+      <fieldset class="radios">
+        <legend>Wording</legend>
+        <label><input type="radio" name="child" value="boy"> Boy</label>
+        <label><input type="radio" name="child" value="girl"> Girl</label>
+        <label><input type="radio" name="child" value="none" checked> No preference</label>
+        <p class="hint">Changes the words only. Every story and theme is open to every child.</p>
+      </fieldset>
+      <div class="field"><label for="age">Age group</label><select id="age"></select></div>
+      <div class="field"><label for="story">Story</label><select id="story"></select></div>
+      <div class="field"><label for="theme">Theme</label><select id="theme"></select></div>
+      <button type="button" class="primary" data-go="layouts">See the book pages</button>
+      <p class="hint"><strong>Price: not set yet.</strong> Ordering is not part of this mock-up.</p>
+    </form>
+    <div aria-live="polite">
+      <h2>Live preview (sample)</h2>
+      <div data-slot="cover"></div>
+      <p class="card" data-slot="line" style="margin-top:16px;font-family:var(--serif)"></p>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="layouts" aria-labelledby="h-layouts" hidden>
+  <h1 id="h-layouts" tabindex="-1">Book page layouts</h1>
+  <p>Sample text written for this mock-up, not taken from the chosen story.</p>
+  <div class="grid">
+    <figure><div data-slot="cover"></div><figcaption>Cover</figcaption></figure>
+    <figure><div class="page dedication" data-slot="dedication"></div><figcaption>Dedication</figcaption></figure>
+    <figure><div class="page story" data-slot="storypage"></div><figcaption>Story page with picture area</figcaption></figure>
+  </div>
+  <p><button data-go="personalise">Change name or theme</button></p>
+</section>
+</main>
+
+<script>
+(function(){
+var ages={preschool:"Preschool",class14:"Class 1-4",age1114:"Age 11-14",age1518:"Age 15-18"};
+// Titles and word counts come from story-library/metadata.json
+var stories=[
+ ["The Nightingale","preschool",3495],["The Snow Man","preschool",9761],
+ ["Sweet Porridge","class14",248],["The Willow-Wren and the Bear","class14",919],["Bearskin","class14",1982],
+ ["The Lion and the Mouse","age1114",180],
+ ["The Caravan Comes Home","age1518",2009],["Kenneth and the Carp","age1518",7905]];
+// name, dark background, light background, art
+var themes={
+ forest:["Forest","#14532D","#D5EFD9",'<path d="M30 130L65 50L100 130ZM85 130L130 30L175 130ZM160 130L195 60L230 130Z" fill="#2F7D4A"/>'],
+ space:["Space","#1E1B4B","#DDDBF7",'<circle cx="120" cy="80" r="36" fill="#6D5BD0"/><ellipse cx="120" cy="80" rx="62" ry="13" fill="none" stroke="#B45309" stroke-width="5"/><g fill="#B45309"><circle cx="40" cy="35" r="5"/><circle cx="205" cy="45" r="4"/><circle cx="195" cy="120" r="6"/></g>'],
+ ocean:["Ocean","#0C4A6E","#D3EDF8",'<path d="M80 75Q120 40 165 75Q120 110 80 75L55 55V95Z" fill="#C2410C"/><circle cx="145" cy="68" r="5" fill="#fff"/><path d="M0 125Q30 105 60 125T120 125T180 125T240 125V150H0Z" fill="#0E7490"/>'],
+ castle:["Castle","#5B2333","#F8DEE4",'<path d="M55 135V55H70V68H85V55H100V85H140V55H155V68H170V55H185V135Z" fill="#8C4A5C"/><path d="M107 135V110Q120 90 133 110V135Z" fill="#3B1520"/>'],
+ meadow:["Meadow","#6B3A05","#FCEBC4",'<path d="M0 115Q80 70 150 110T240 100V150H0Z" fill="#5E8C31"/><g fill="#B83280"><circle cx="55" cy="115" r="11"/><circle cx="175" cy="125" r="13"/></g><circle cx="190" cy="40" r="22" fill="#D97706"/>']};
+var $=function(id){return document.getElementById(id)};
+var filter="all";
+
+function el(tag,text,cls){var e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+function option(sel,value,text){var o=el("option",text);o.value=value;sel.appendChild(o)}
+
+Object.keys(ages).forEach(function(k){option($("age"),k,ages[k])});
+Object.keys(themes).forEach(function(k){option($("theme"),k,themes[k][0])});
+$("age").value="class14";
+
+function fillStories(){
+ $("story").textContent="";
+ stories.forEach(function(s){if(s[1]===$("age").value)option($("story"),s[0],s[0])});
+}
+function library(){
+ var f=$("filters"),g=$("stories");f.textContent="";g.textContent="";
+ [["all","All ages"]].concat(Object.keys(ages).map(function(k){return[k,ages[k]]})).forEach(function(a){
+  var b=el("button",a[1]);b.type="button";b.setAttribute("aria-pressed",String(filter===a[0]));
+  b.onclick=function(){filter=a[0];library();f.querySelector('[aria-pressed="true"]').focus()};f.appendChild(b)});
+ var list=stories.filter(function(s){return filter==="all"||s[1]===filter});
+ $("count").textContent=list.length+(list.length===1?" sample story shown":" sample stories shown");
+ list.forEach(function(s){
+  var c=el("article",undefined,"card");
+  c.appendChild(el("span",ages[s[1]],"tag"));
+  c.appendChild(el("h3",s[0]));
+  c.appendChild(el("p",s[2].toLocaleString("en")+" words. Sample listing."));
+  var b=el("button","Choose this story");b.type="button";b.setAttribute("aria-label","Choose "+s[0]);
+  b.onclick=function(){$("age").value=s[1];fillStories();$("story").value=s[0];render();show("personalise")};
+  c.appendChild(b);g.appendChild(c)});
+}
+function art(key){
+ var t=themes[key],box=el("div");
+ box.innerHTML='<svg class="art" viewBox="0 0 240 150" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+t[0]+' picture placeholder" style="background:'+t[2]+';display:block;height:100%">'+t[3]+'</svg>';
+ return box.firstChild;
+}
+function words(){
+ var name=$("name").value.trim()||"Alex";
+ var kind=document.querySelector('input[name=child]:checked').value;
+ var w={boy:["he","his"],girl:["she","her"],none:[name,name+(/s$/i.test(name)?"'":"'s")]}[kind];
+ return{name:name,they:w[0],their:w[1],noun:kind==="none"?"child":kind};
+}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+function render(){
+ var w=words(),key=$("theme").value,t=themes[key],title=$("story").value;
+ document.documentElement.style.setProperty("--t2",t[2]);
+ var line="One morning "+w.name+" found a small door. "+cap(w.they)+" took a deep breath, tied "+w.their+" shoes and stepped through.";
+ document.querySelectorAll('[data-slot=cover]').forEach(function(slot){
+  var p=el("div",undefined,"page cover");p.style.background=t[1];
+  p.appendChild(el("h3",w.name+" and "+title));
+  p.appendChild(art(key));
+  p.appendChild(el("p","A story starring "+w.name+" (sample cover)"));
+  slot.textContent="";slot.appendChild(p)});
+ document.querySelector('[data-slot=line]').textContent=line;
+ var d=document.querySelector('[data-slot=dedication]');d.textContent="";
+ d.appendChild(el("p","For "+w.name+","));
+ d.appendChild(el("p","a brave and curious "+w.noun+". May every page remind you how much you are loved."));
+ d.appendChild(el("p","(Sample dedication)"));
+ var s=document.querySelector('[data-slot=storypage]');s.textContent="";
+ s.appendChild(art(key));s.appendChild(el("p",line));s.appendChild(el("span","Page 1 (sample)","num"));
+}
+function show(id){
+ document.querySelectorAll(".view").forEach(function(v){v.hidden=v.id!==id});
+ document.querySelectorAll("nav button").forEach(function(b){
+  if(b.dataset.go===id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+ window.scrollTo(0,0);$("h-"+id).focus({preventScroll:true});
+}
+document.querySelectorAll("[data-go]").forEach(function(b){b.type="button";b.onclick=function(){show(b.dataset.go)}});
+$("form").addEventListener("submit",function(e){e.preventDefault()});
+$("form").addEventListener("input",function(e){if(e.target.id==="age")fillStories();render()});
+$("form").addEventListener("change",function(e){if(e.target.id==="age")fillStories();render()});
+fillStories();library();render();show("landing");
+})();
+</script>
+</body>
+</html>
