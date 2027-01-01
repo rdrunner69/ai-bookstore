@@ -13,6 +13,9 @@ public sealed class StorefrontController : Controller
     // Stands in for the child in sample pages: reads well in a story of any language.
     private const string SampleName = "Kim";
 
+    // Story files name no language yet and all of them are English.
+    private const string LibraryLanguage = "en";
+
     private readonly IStoryCatalog _catalog;
     private readonly IStorySearch _search;
     private readonly IStringLocalizer<Catalog> _catalogText;
@@ -137,7 +140,7 @@ public sealed class StorefrontController : Controller
                 story.Tags.Where(StoryTags.Controlled.Contains).Distinct().ToList(),
                 BookSizes.WordCount(paragraphs),
                 sample,
-                BookOptions.For(story.AgeGroup, story.IsTemplate, BookSizes.Fitting(pages.Count, story.AgeGroup)));
+                BookOptions.For(story.AgeGroup, story.IsTemplate, BookSizes.Fitting(paragraphs, story.AgeGroup, LibraryLanguage)));
         }
         catch (StoryFormatException)
         {

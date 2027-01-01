@@ -1,0 +1,23 @@
+namespace AIBookstore.Application.Books;
+
+public enum BookPageKind
+{
+    Title,
+    Dedication,
+    Text,
+    Picture,
+    End
+}
+
+/// <summary>Why a story cannot be made into a book of the asked size.</summary>
+public enum BookRejection
+{
+    TooLong,
+    TooShort
+}
+
+/// <param name="Text">Empty on picture, title, dedication and end pages; the renderer fills the last three.</param>
+public sealed record BookPage(BookPageKind Kind, string Text, string ArtNote);
+
+/// <summary>Either all interior pages of a book, or no page and the reason.</summary>
+public sealed record BookPlan(IReadOnlyList<BookPage> Pages, BookRejection? Rejection);
