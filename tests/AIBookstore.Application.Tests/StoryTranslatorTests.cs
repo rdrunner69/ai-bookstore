@@ -26,7 +26,8 @@ public class StoryTranslatorTests
 
     // Keeps length and tokens, and reads as German to the stop word check.
     private static string German(string text) =>
-        "Und die " + text.Replace("the ", "der ").Replace("and ", "und ").Replace("was ", "war ");
+        "Und die " + text.Replace("The ", "Der ").Replace("the ", "der ").Replace("and ", "und ")
+            .Replace("was ", "war ").Replace("he ", "er ").Replace("with ", "mit ").Replace("her ", "ihren ");
 
     private const string Sentence = "The fox was in the wood and he was looking for the hen with her chicks.";
 
@@ -44,7 +45,7 @@ public class StoryTranslatorTests
     {
         var variant = await Translate(new FakeAi(), Story(Sentence));
 
-        Assert.Equal("Und die The Fox", variant.Title);
+        Assert.Equal("Und die Der Fox", variant.Title);
         Assert.Equal(["a", "b"], variant.Tags);
         Assert.Equal("preschool", variant.AgeGroup);
         Assert.Equal("de", variant.Language);
@@ -113,6 +114,19 @@ public class StoryTranslatorTests
         var ai = new FakeAi { Answer = p => p.Select(x => x == Sentence ? answer : German(x)).ToArray() };
 
         Assert.Equal(expected, await Refused(ai, Story(Sentence)));
+    }
+
+    // "Was", "die" and "war" are words of both languages and say nothing about either.
+    [Theory]
+    [InlineData("\"What do you mean by that?\" said Dorothy, sharply.", "\u201EWas meinst du damit?\u201C, fragte Dorothy scharf.")]
+    [InlineData("Then what became of all of them after that long night?", "Was wurde nach jener langen Nacht aus ihnen allen?")]
+    public async Task GermanThatSharesWordsWithEnglish_IsAccepted(string source, string answer)
+    {
+        var ai = new FakeAi { Answer = p => p.Select(x => x == source ? answer : German(x)).ToArray() };
+
+        var variant = await Translate(ai, Story(source));
+
+        Assert.Contains(answer, variant.Body);
     }
 
     [Theory]

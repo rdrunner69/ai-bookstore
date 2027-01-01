@@ -38,14 +38,15 @@ public sealed class StoryTranslator
         {"type":"object","properties":{"translations":{"type":"array","items":{"type":"string"}}},"required":["translations"]}
         """;
 
+    // Only words that the other language does not have: "was", "die" and "war" are in both.
     private static readonly HashSet<string> EnglishWords = new(StringComparer.OrdinalIgnoreCase)
     {
-        "the", "and", "of", "was", "he", "she", "they", "that", "with", "his", "her", "you", "had", "it", "for", "not"
+        "the", "and", "of", "he", "she", "they", "that", "with", "his", "her", "you", "had", "it", "for", "not"
     };
 
     private static readonly HashSet<string> GermanWords = new(StringComparer.OrdinalIgnoreCase)
     {
-        "der", "die", "das", "und", "ist", "nicht", "ein", "eine", "er", "sie", "zu", "mit", "den", "es", "ich", "war"
+        "der", "das", "und", "ist", "nicht", "ein", "eine", "er", "sie", "zu", "mit", "den", "es", "ich"
     };
 
     private readonly IAiClient _ai;
@@ -211,7 +212,7 @@ public sealed class StoryTranslator
         var (wanted, other) = language == "de" ? (GermanWords, EnglishWords) : (EnglishWords, GermanWords);
         var answered = Words(result);
         return string.Equals(source, result, StringComparison.OrdinalIgnoreCase)
-            || answered.Count(other.Contains) > answered.Count(wanted.Contains)
+            || (answered.Count(other.Contains) is var foreign and > 1 && foreign > answered.Count(wanted.Contains))
                 ? TranslationFailure.Untranslated
                 : null;
     }

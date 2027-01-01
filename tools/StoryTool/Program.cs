@@ -59,7 +59,12 @@ TranslationSetup? Translation()
 
     // A story is translated in small pieces, so a small context keeps the model on the GPU.
     var settings = new ConfigurationBuilder()
-        .AddInMemoryCollection(new Dictionary<string, string?> { ["Ollama:ContextSize"] = "8192" })
+        .AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Ollama:ContextSize"] = "8192",
+            // Thousands of requests: only problems are logged, progress comes from the command.
+            ["Logging:Mode"] = "Low"
+        })
         .AddEnvironmentVariables()
         .Build();
     var services = new ServiceCollection().AddAppLogging(settings);
