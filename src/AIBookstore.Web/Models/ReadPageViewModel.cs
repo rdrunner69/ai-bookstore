@@ -11,5 +11,7 @@ public sealed record ReadPageViewModel(
     StoryPage Page,
     int PageCount)
 {
+    public StoryTranslation Translation { get; init; }
+
     public string PageUrl(int number) => $"{StoryLibraryViewModel.ProductUrl(Id)}/pages/{number}";
 }

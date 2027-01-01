@@ -10,10 +10,13 @@ public sealed class OllamaAiClient : IAiClient
     private readonly HttpClient _http;
     private readonly string _model;
 
-    public OllamaAiClient(HttpClient http, string model)
+    private readonly int _contextSize;
+
+    public OllamaAiClient(HttpClient http, string model, int contextSize = 16384)
     {
         _http = http;
         _model = model;
+        _contextSize = contextSize;
     }
 
     public async Task<string> CompleteJsonAsync(
@@ -32,7 +35,7 @@ public sealed class OllamaAiClient : IAiClient
             stream = false,
             think = false,
             // A looping answer ends here and is refused, instead of running into the timeout.
-            options = new { temperature = 0, num_ctx = 16384, num_predict = 8192 }
+            options = new { temperature = 0, num_ctx = _contextSize, num_predict = _contextSize / 2 }
         };
 
         using var response = await _http.PostAsJsonAsync("api/chat", request, ct);

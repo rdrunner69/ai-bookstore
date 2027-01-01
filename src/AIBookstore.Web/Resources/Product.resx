@@ -50,4 +50,6 @@
   <data name="PreviousPage" xml:space="preserve"><value>Vorherige Seite</value></data>
   <data name="NextPage" xml:space="preserve"><value>Nächste Seite</value></data>
   <data name="ReadStory" xml:space="preserve"><value>Seite für Seite lesen</value></data>
+  <data name="TranslationFallback" xml:space="preserve"><value>Diese Geschichte ist noch nicht übersetzt. Sie sehen das Original.</value></data>
+  <data name="TranslationMachine" xml:space="preserve"><value>Maschinell übersetzt, noch nicht geprüft.</value></data>
 </root>

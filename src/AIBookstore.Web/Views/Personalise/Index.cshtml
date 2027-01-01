@@ -70,6 +70,7 @@
             @await Html.PartialAsync("_Cover", art)
             <h2 data-testid="preview-title">@preview.Title</h2>
         </div>
+        @await Html.PartialAsync("_TranslationNotice", preview.Translation)
         <ol class="pages">
             @foreach (var sheet in preview.Pages)
             {

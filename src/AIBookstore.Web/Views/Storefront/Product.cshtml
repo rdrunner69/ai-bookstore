@@ -21,6 +21,7 @@
         {
             <p><span class="tag" data-testid="product-draft">@T["DraftMark"]</span></p>
         }
+        @await Html.PartialAsync("_TranslationNotice", Model.Translation)
         <p class="facts">
             <span class="tag" data-testid="product-age">@C["Age_" + Model.AgeGroup]</span>
             <span data-testid="product-word-count">@T["WordCount", Model.WordCount]</span>

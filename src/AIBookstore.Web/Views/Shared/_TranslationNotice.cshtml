@@ -1,0 +1,11 @@
+@using AIBookstore.Application.Stories
+@model StoryTranslation
+@inject IStringLocalizer<Product> T
+@if (Model == StoryTranslation.Fallback)
+{
+    <p class="card alert" data-testid="translation-fallback">@T["TranslationFallback"]</p>
+}
+else if (Model == StoryTranslation.Machine)
+{
+    <p class="card alert" data-testid="translation-machine">@T["TranslationMachine"]</p>
+}

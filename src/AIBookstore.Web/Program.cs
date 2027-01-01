@@ -27,7 +27,11 @@ templatePath = string.IsNullOrWhiteSpace(templatePath)
 
 var development = builder.Environment.IsDevelopment();
 builder.Services.AddStoryCatalog(
-    Path.GetFullPath(libraryPath, builder.Environment.ContentRootPath), templatePath, allowDrafts: development);
+    Path.GetFullPath(libraryPath, builder.Environment.ContentRootPath), templatePath, allowDrafts: development,
+    // Translations; by default the folder beside the library (StoryTool translate writes there).
+    variantPath: builder.Configuration["Stories:VariantPath"] is { Length: > 0 } variants
+        ? Path.GetFullPath(variants, builder.Environment.ContentRootPath)
+        : null);
 builder.Services.AddLocalization(o => o.ResourcesPath = "Resources");
 builder.Services.AddControllersWithViews();
 

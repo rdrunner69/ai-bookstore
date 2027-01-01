@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using AIBookstore.Application.Stories;
 using AIBookstore.Infrastructure.Stories;
@@ -16,9 +17,11 @@ public static class StoryToolApp
     private const int Failed = 1;
     private const int Usage = 2;
 
-    // Library stories are English; variants in other languages come with #61.
+    // The language the book sizes of check are worked out for: that of the library.
     private const string Language = "en";
-    private const string Languages = "original";
+
+    // A model that does not answer is not asked about every story of the library.
+    private const int MaxUnreachable = 3;
 
     // Stands in for the child, as on the shop's product page, so no token is ever printed.
     private const string SampleName = "Kim";
@@ -32,18 +35,27 @@ public static class StoryToolApp
           pages <storyKey> [--page n] [--age group]
                                              Print the story page by page, as split for the age
                                              group of the story, or for --age.
-          list [--age group]                 List stories with page counts and languages.
+          list [--age group]                 List stories with page counts and languages
+                                             (* = machine translated, not yet reviewed).
                                              --age lists the stories of that age group only.
+          translate (--key storyKey | --all) [--lang de|en] [--limit n]
+                                             Translate stories with Ollama, shortest first,
+                                             into the folder beside the library. Finished
+                                             variants are skipped, so a run can be repeated.
+                                             --lang is de unless given; --limit counts the
+                                             stories translated in this run.
           check                              Report stories that fit no book size for their age
                                              label. Changes nothing.
           --help                             Show this text.
 
         A story key is the path in the library without .txt, for example preschool/story-1.
         Age groups: preschool, class1-4, age11-14, age15-18.
-        Run from inside the repository. Overrides: StoryLibrary__Path, Ollama__BaseUrl, Ollama__Model.
+        Run from inside the repository. Overrides: StoryLibrary__Path, StoryLibrary__VariantPath
+        (default: the library path plus -variants), Ollama__BaseUrl, Ollama__Model,
+        Ollama__ContextSize (translate: 8192).
 
         Exit codes: 0 done (also when check has findings), 1 the command failed
-        (story not found or broken, no such page), 2 wrong usage or setup.
+        (story not found or broken, no such page, a translation failed), 2 wrong usage or setup.
         """;
 
     public static async Task<int> RunAsync(
@@ -71,6 +83,10 @@ public static class StoryToolApp
                     : Wrong();
             case ["check"]:
                 return await WithCatalog(c => CheckAsync(c, output));
+            case ["translate", .. var rest]:
+                return ReadTranslateOptions(rest) is { } wanted
+                    ? await WithCatalog(Translate(wanted))
+                    : Wrong();
             default:
                 return Wrong();
         }
@@ -81,6 +97,17 @@ public static class StoryToolApp
             error.WriteLine("Run StoryTool --help for the commands.");
             return Usage;
         }
+
+        Func<IStoryCatalog, Task<int>> Translate(TranslateOptions options) => async found =>
+        {
+            if (translation?.Invoke() is { } setup)
+            {
+                return await TranslateAsync(found, setup, options, output, error);
+            }
+
+            error.WriteLine("Translation is not set up. Run StoryTool from inside the repository.");
+            return Usage;
+        };
 
         async Task<int> WithCatalog(Func<IStoryCatalog, Task<int>> command)
         {
@@ -124,6 +151,163 @@ public static class StoryToolApp
         }
 
         return (page, age);
+    }
+
+    private sealed record TranslateOptions(string Language, string? Key, int? Limit);
+
+    // Exactly one of --key and --all; each option at most once; null if anything else is there.
+    private static TranslateOptions? ReadTranslateOptions(string[] args)
+    {
+        string? language = null;
+        string? key = null;
+        int? limit = null;
+        var all = false;
+        for (var i = 0; i < args.Length; i++)
+        {
+            var value = i + 1 < args.Length ? args[i + 1] : null;
+            if (args[i] == "--all" && !all)
+            {
+                all = true;
+                continue;
+            }
+
+            if (args[i] == "--lang" && language is null && value is not null && StoryVariants.Languages.Contains(value))
+            {
+                language = value;
+            }
+            else if (args[i] == "--key" && key is null && value is not null && !value.StartsWith('-'))
+            {
+                key = value;
+            }
+            else if (args[i] == "--limit" && limit is null
+                && int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+                && number > 0)
+            {
+                limit = number;
+            }
+            else
+            {
+                return null;
+            }
+
+            i++;
+        }
+
+        return all == (key is null) ? new TranslateOptions(language ?? "de", key, limit) : null;
+    }
+
+    private static async Task<int> TranslateAsync(
+        IStoryCatalog catalog, TranslationSetup setup, TranslateOptions options, TextWriter output, TextWriter error)
+    {
+        var stories = (await catalog.ListAsync(null))
+            .Where(s => options.Key is null || s.Id == options.Key)
+            .Select(s => (Info: s, Words: BookSizes.WordCount([s.Body.ReplaceLineEndings("\n")])))
+            .OrderBy(s => s.Words)
+            .ThenBy(s => s.Info.Id, StringComparer.Ordinal)
+            .ToList();
+        if (options.Key is not null && stories.Count == 0)
+        {
+            error.WriteLine($"Story not found: {options.Key}");
+            return Failed;
+        }
+
+        var open = new List<(StoryInfo Info, int Words, string Text)>();
+        foreach (var (info, words) in stories)
+        {
+            if (await catalog.ReadAsync(info.Id) is { } text
+                && !await IsFinishedAsync(catalog, setup.Writer, info.Id, text, options.Language))
+            {
+                open.Add((info, words, text));
+            }
+        }
+
+        var batch = open.Take(options.Limit ?? open.Count).ToList();
+        var left = batch.Sum(s => (long)s.Words);
+        output.WriteLine(
+            $"{batch.Count} stories to translate into {options.Language}, {left} words; {stories.Count - open.Count} already done.");
+
+        var translator = new StoryTranslator(setup.Ai);
+        var run = Stopwatch.StartNew();
+        var (done, failed, unreachable) = (0, 0, 0);
+        var wordsDone = 0L;
+        foreach (var (info, words, text) in batch)
+        {
+            var timer = Stopwatch.StartNew();
+            left -= words;
+            try
+            {
+                var variant = await translator.TranslateAsync(text, options.Language);
+                await setup.Writer.WriteAsync(info.Id, options.Language, variant);
+                done++;
+                unreachable = 0;
+                wordsDone += words;
+                var rate = wordsDone / Math.Max(run.Elapsed.TotalSeconds, 0.001);
+                output.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                    $"[{done + failed}/{batch.Count}] {info.Id}: {words} words in {timer.Elapsed.TotalSeconds:0} s, "
+                    + $"{rate:0.0} words/s, about {left / Math.Max(rate, 0.001) / 3600:0.0} h left"));
+            }
+            catch (Exception ex) when (ex is StoryTranslationException or StoryFormatException
+                or HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
+            {
+                failed++;
+                // Only a reason, never story text.
+                var reason = ex switch
+                {
+                    StoryTranslationException refused => refused.Reason.ToString(),
+                    StoryFormatException broken => broken.Reason.ToString(),
+                    TaskCanceledException => "Timeout",
+                    HttpRequestException => "ModelUnreachable",
+                    _ => ex.GetType().Name
+                };
+                error.WriteLine($"{info.Id}: {reason}");
+                unreachable = ex is HttpRequestException ? unreachable + 1 : 0;
+                if (unreachable == MaxUnreachable)
+                {
+                    error.WriteLine("Stopped: the model cannot be reached.");
+                    break;
+                }
+            }
+        }
+
+        output.WriteLine($"{done} translated, {failed} failed, {open.Count - done} still open.");
+        return failed == 0 ? Ok : Failed;
+    }
+
+    // Done, or approved by a person and therefore not ours to replace.
+    private static async Task<bool> IsFinishedAsync(
+        IStoryCatalog catalog, StoryVariantWriter writer, string id, string text, string language)
+    {
+        try
+        {
+            var variant = await catalog.ReadVariantAsync(id, language);
+            return StoryVariants.Pick(StoryParser.Parse(text), variant, language).Translation != StoryTranslation.Fallback
+                || writer.IsReviewed(id, language);
+        }
+        catch (StoryFormatException)
+        {
+            return false;
+        }
+    }
+
+    // "en", plus every variant the shop would show; * marks an unreviewed machine translation.
+    private static async Task<string> LanguagesAsync(IStoryCatalog catalog, StoryInfo story)
+    {
+        var languages = new List<string> { story.Language };
+        if (await catalog.ReadAsync(story.Id) is { } text)
+        {
+            var original = StoryParser.Parse(text);
+            foreach (var language in StoryVariants.Languages.Where(l => l != story.Language))
+            {
+                var variant = await catalog.ReadVariantAsync(story.Id, language);
+                var translation = StoryVariants.Pick(original, variant, language).Translation;
+                if (translation != StoryTranslation.Fallback)
+                {
+                    languages.Add(language + (translation == StoryTranslation.Machine ? "*" : string.Empty));
+                }
+            }
+        }
+
+        return string.Join(',', languages);
     }
 
     private static async Task<int> PagesAsync(
@@ -173,7 +357,8 @@ public static class StoryToolApp
             var (pages, problem) = Split(story);
             var count = pages is null ? "-" : pages.Value.Count.ToString(CultureInfo.InvariantCulture);
             var title = Readable(story.IsTemplate, story.Title) + (problem is null ? "" : $"  [{problem}]");
-            output.WriteLine($"{story.Id,-28} {story.AgeGroup,-9} {count,5}  {Languages,-9}  {title}");
+            var languages = await LanguagesAsync(catalog, story);
+            output.WriteLine($"{story.Id,-28} {story.AgeGroup,-9} {count,5}  {languages,-9}  {title}");
         }
 
         output.WriteLine($"{stories.Count} stories");

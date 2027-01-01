@@ -14,7 +14,7 @@ public sealed record ParsedStory(string Title, IReadOnlyList<string> Tags, strin
 public static class StoryParser
 {
     private static readonly string[] AgeGroups = ["preschool", "class1-4", "age11-14", "age15-18"];
-    private static readonly string[] HeaderKeys = ["TITLE:", "TAGS:", "AGE:", "KIND:"];
+    private static readonly string[] HeaderKeys = ["TITLE:", "TAGS:", "AGE:", "KIND:", "LANGUAGE:", "TRANSLATION:"];
 
     public static ParsedStory Parse(string fileText)
     {
@@ -61,9 +61,12 @@ public static class StoryParser
             Personaliser.Validate(body);
         }
 
+        var language = ReadValue(header, "LANGUAGE:");
         return new ParsedStory(title, tags, age, body)
         {
-            IsTemplate = isTemplate
+            IsTemplate = isTemplate,
+            Language = language.Length == 0 ? "en" : language,
+            IsReviewed = ReadValue(header, "TRANSLATION:") == "reviewed"
         };
     }
 

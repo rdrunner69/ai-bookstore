@@ -1,9 +1,14 @@
 using AIBookstore.Application.Stories;
 
+using AIBookstore.Application.Stories;
+
 namespace AIBookstore.Web.Models;
 
 /// <summary>One story in the list, with the title as a reader sees it.</summary>
-public sealed record StoryCard(string Id, string Title, string AgeGroup);
+public sealed record StoryCard(string Id, string Title, string AgeGroup)
+{
+    public StoryTranslation Translation { get; init; }
+}
 
 /// <param name="Stories">The stories of the current page.</param>
 /// <param name="Query">The search text, echoed into this one response only.</param>

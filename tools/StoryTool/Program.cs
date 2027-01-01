@@ -1,6 +1,7 @@
 using AIBookstore.Application.Stories;
 using AIBookstore.Infrastructure;
 using AIBookstore.Infrastructure.Logging;
+using AIBookstore.Infrastructure.Stories;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StoryTool;
@@ -15,11 +16,17 @@ while (root is not null && !File.Exists(Path.Combine(root.FullName, "AIBookstore
 var config = new ConfigurationBuilder().AddEnvironmentVariables().Build();
 var library = config["StoryLibrary:Path"]
     ?? (root is null ? null : Path.Combine(root.FullName, "..", "story-library"));
+var variants = config["StoryLibrary:VariantPath"] is { Length: > 0 } chosen
+    ? chosen
+    : library is null ? null : FileStoryCatalog.DefaultVariantPath(library);
+
+// Titles and text of translations need more than the console code page.
+Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 var providers = new List<ServiceProvider>();
 try
 {
-    return await StoryToolApp.RunAsync(args, Console.Out, Console.Error, Catalog, ProposeAsync);
+    return await StoryToolApp.RunAsync(args, Console.Out, Console.Error, Catalog, ProposeAsync, Translation);
 }
 finally
 {
@@ -37,10 +44,30 @@ IStoryCatalog? Catalog()
     }
 
     var services = new ServiceCollection().AddAppLogging(config);
-    services.AddStoryCatalog(library);
+    services.AddStoryCatalog(library, variantPath: variants);
     var provider = services.BuildServiceProvider();
     providers.Add(provider);
     return provider.GetRequiredService<IStoryCatalog>();
+}
+
+TranslationSetup? Translation()
+{
+    if (library is null || variants is null)
+    {
+        return null;
+    }
+
+    // A story is translated in small pieces, so a small context keeps the model on the GPU.
+    var settings = new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?> { ["Ollama:ContextSize"] = "8192" })
+        .AddEnvironmentVariables()
+        .Build();
+    var services = new ServiceCollection().AddAppLogging(settings);
+    services.AddAiClient(settings);
+    var provider = services.BuildServiceProvider();
+    providers.Add(provider);
+    return new TranslationSetup(
+        provider.GetRequiredService<IAiClient>(), new StoryVariantWriter(library, variants));
 }
 
 async Task<int> ProposeAsync(string storyKey, string protagonist)

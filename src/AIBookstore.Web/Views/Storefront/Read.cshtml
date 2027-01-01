@@ -16,6 +16,7 @@
     {
         <p><span class="tag" data-testid="read-draft">@T["DraftMark"]</span></p>
     }
+    @await Html.PartialAsync("_TranslationNotice", Model.Translation)
     <div class="page">
         @await Html.PartialAsync("_Cover", CoverArt.For(Model.Id).ForPage(number))
         @await Html.PartialAsync("_StoryText", new StoryText(Model.Page.Text, Model.AgeGroup, "read-page-text"))
