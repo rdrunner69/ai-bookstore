@@ -1,0 +1,42 @@
+@model RegisterViewModel
+@inject IStringLocalizer<Account> T
+@{
+    ViewData["Title"] = T["RegisterTitle"].Value;
+    ViewData["ReturnUrl"] = "/account/register";
+}
+<div class="intro account">
+    <h1>@T["RegisterTitle"]</h1>
+    <p>@T["RegisterIntro"]</p>
+</div>
+
+@if (Model.Errors.Count > 0)
+{
+    <div class="card alert account" role="alert" data-testid="register-error">
+        @foreach (var error in Model.Errors)
+        {
+            <p>@error</p>
+        }
+    </div>
+}
+
+<form class="card personalise account" method="post" action="/account/register" data-testid="register-form">
+    @Html.AntiForgeryToken()
+    <div>
+        <label for="email">@T["Email"]</label>
+        <input id="email" name="email" type="email" value="@Model.Email" maxlength="254" autocomplete="email" required />
+    </div>
+    <div>
+        <label for="password">@T["Password"]</label>
+        <input id="password" name="password" type="password" maxlength="128" autocomplete="new-password" required />
+        <small>@T["PasswordRules"]</small>
+    </div>
+    <div>
+        <label for="confirmPassword">@T["ConfirmPassword"]</label>
+        <input id="confirmPassword" name="confirmPassword" type="password" maxlength="128" autocomplete="new-password" required />
+    </div>
+    <div class="check">
+        <label><input name="adult" type="checkbox" value="true" required /> <span>@T["Adult"]</span></label>
+    </div>
+    <button class="cta" type="submit">@T["RegisterButton"]</button>
+    <p><a href="/account/login">@T["HaveAccount"]</a></p>
+</form>

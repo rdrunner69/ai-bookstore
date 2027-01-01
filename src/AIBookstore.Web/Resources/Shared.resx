@@ -10,6 +10,7 @@
   <data name="PreviewBanner" xml:space="preserve"><value>Vorschau-Seite. Hier kann noch nichts gekauft werden.</value></data>
   <data name="NavLabel" xml:space="preserve"><value>Hauptmenü</value></data>
   <data name="NavHome" xml:space="preserve"><value>Startseite</value></data>
+  <data name="NavAccount" xml:space="preserve"><value>Mein Konto</value></data>
   <data name="NavStories" xml:space="preserve"><value>Geschichten</value></data>
   <data name="NavPersonalise" xml:space="preserve"><value>Personalisieren</value></data>
   <data name="LanguageLabel" xml:space="preserve"><value>Sprache</value></data>

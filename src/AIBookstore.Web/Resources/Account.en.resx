@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="RegisterTitle" xml:space="preserve"><value>Create an account</value></data>
+  <data name="RegisterIntro" xml:space="preserve"><value>Accounts are for adults. A child does not need an account.</value></data>
+  <data name="Email" xml:space="preserve"><value>E-mail address</value></data>
+  <data name="Password" xml:space="preserve"><value>Password</value></data>
+  <data name="ConfirmPassword" xml:space="preserve"><value>Repeat password</value></data>
+  <data name="PasswordRules" xml:space="preserve"><value>At least 10 characters with an upper case letter, a lower case letter, a digit and a symbol.</value></data>
+  <data name="Adult" xml:space="preserve"><value>I am at least 18 years old.</value></data>
+  <data name="RegisterButton" xml:space="preserve"><value>Create account</value></data>
+  <data name="HaveAccount" xml:space="preserve"><value>Already have an account? Sign in</value></data>
+  <data name="PasswordLength" xml:space="preserve"><value>Please enter a password of at most 128 characters.</value></data>
+  <data name="PasswordsDiffer" xml:space="preserve"><value>The two passwords do not match.</value></data>
+  <data name="AdultRequired" xml:space="preserve"><value>Please confirm that you are an adult.</value></data>
+  <data name="MailFailed" xml:space="preserve"><value>The confirmation mail could not be sent. No account was created.</value></data>
+  <data name="DoneTitle" xml:space="preserve"><value>Almost done</value></data>
+  <data name="DoneText" xml:space="preserve"><value>If the address is new, we have sent a confirmation mail. Please open the link in it.</value></data>
+  <data name="DoneOutbox" xml:space="preserve"><value>Test mode: no mail is sent. It is a file in this folder:</value></data>
+  <data name="ToLogin" xml:space="preserve"><value>Go to sign-in</value></data>
+  <data name="ConfirmTitle" xml:space="preserve"><value>E-mail confirmation</value></data>
+  <data name="ConfirmDone" xml:space="preserve"><value>Your address is confirmed. You can now sign in.</value></data>
+  <data name="ConfirmFailed" xml:space="preserve"><value>This confirmation link is invalid or has expired.</value></data>
+  <data name="LoginTitle" xml:space="preserve"><value>Sign in</value></data>
+  <data name="LoginIntro" xml:space="preserve"><value>Sign in with your e-mail address.</value></data>
+  <data name="LoginFailed" xml:space="preserve"><value>Sign-in failed. Check the address and password, and whether you have confirmed your address.</value></data>
+  <data name="LoginLocked" xml:space="preserve"><value>Too many failed attempts. The account is locked for 15 minutes.</value></data>
+  <data name="LoginButton" xml:space="preserve"><value>Sign in</value></data>
+  <data name="NoAccount" xml:space="preserve"><value>No account yet? Create one</value></data>
+  <data name="AccountTitle" xml:space="preserve"><value>My account</value></data>
+  <data name="SignedInAs" xml:space="preserve"><value>Signed in as</value></data>
+  <data name="ToChildren" xml:space="preserve"><value>My children</value></data>
+  <data name="DisplayName" xml:space="preserve"><value>Your display name (optional)</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="DisplayNameInvalid" xml:space="preserve"><value>The display name can be at most 50 characters long.</value></data>
+  <data name="ExportText" xml:space="preserve"><value>Download all data stored for your account as a file.</value></data>
+  <data name="ExportButton" xml:space="preserve"><value>Download my data</value></data>
+  <data name="LogoutButton" xml:space="preserve"><value>Sign out</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Delete account</value></data>
+  <data name="DeleteText" xml:space="preserve"><value>Your account and all child profiles are deleted immediately and for good.</value></data>
+  <data name="DeleteButton" xml:space="preserve"><value>Delete account for good</value></data>
+  <data name="WrongPassword" xml:space="preserve"><value>The password is not correct. After several failed attempts the account is locked for a while.</value></data>
+  <data name="Identity_DefaultError" xml:space="preserve"><value>That did not work. Please try again.</value></data>
+  <data name="Identity_InvalidEmail" xml:space="preserve"><value>Please enter a valid e-mail address.</value></data>
+  <data name="Identity_PasswordTooShort" xml:space="preserve"><value>The password needs at least {0} characters.</value></data>
+  <data name="Identity_PasswordRequiresDigit" xml:space="preserve"><value>The password needs at least one digit.</value></data>
+  <data name="Identity_PasswordRequiresLower" xml:space="preserve"><value>The password needs at least one lower case letter.</value></data>
+  <data name="Identity_PasswordRequiresUpper" xml:space="preserve"><value>The password needs at least one upper case letter.</value></data>
+  <data name="Identity_PasswordRequiresNonAlphanumeric" xml:space="preserve"><value>The password needs at least one symbol.</value></data>
+  <data name="Identity_PasswordRequiresUniqueChars" xml:space="preserve"><value>The password needs at least {0} different characters.</value></data>
+</root>

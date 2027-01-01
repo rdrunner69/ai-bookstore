@@ -1,4 +1,5 @@
 @using System.Globalization
+@inject AIBookstore.Web.Accounts.AccountsFeature Accounts
 @{
     var path = Context.Request.Path.Value;
     var culture = CultureInfo.CurrentUICulture.Name;
@@ -34,6 +35,10 @@
                 <a href="/" aria-current="@(path == "/" ? "page" : null)">@L["NavHome"]</a>
                 <a href="/stories" aria-current="@(path == "/stories" ? "page" : null)">@L["NavStories"]</a>
                 <a href="/personalise" aria-current="@(path == "/personalise" ? "page" : null)">@L["NavPersonalise"]</a>
+                @if (Accounts.Enabled)
+                {
+                    <a href="/account" aria-current="@(path?.StartsWith("/account", StringComparison.OrdinalIgnoreCase) == true ? "page" : null)" data-testid="nav-account">@L["NavAccount"]</a>
+                }
             </nav>
             @* The library has its own, labelled search box. *@
             @if (path != "/stories")

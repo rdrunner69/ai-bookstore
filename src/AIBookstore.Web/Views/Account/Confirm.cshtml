@@ -1,0 +1,17 @@
+@model bool
+@inject IStringLocalizer<Account> T
+@{
+    ViewData["Title"] = T["ConfirmTitle"].Value;
+}
+<div class="card account">
+    <h1>@T["ConfirmTitle"]</h1>
+    @if (Model)
+    {
+        <p data-testid="confirm-done">@T["ConfirmDone"]</p>
+    }
+    else
+    {
+        <p class="error" role="alert" data-testid="confirm-failed">@T["ConfirmFailed"]</p>
+    }
+    <p><a href="/account/login">@T["ToLogin"]</a></p>
+</div>

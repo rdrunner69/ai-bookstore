@@ -1,0 +1,34 @@
+@model LoginViewModel
+@inject IStringLocalizer<Account> T
+@{
+    ViewData["Title"] = T["LoginTitle"].Value;
+    ViewData["ReturnUrl"] = "/account/login";
+}
+<div class="intro account">
+    <h1>@T["LoginTitle"]</h1>
+    <p>@T["LoginIntro"]</p>
+</div>
+
+@if (Model.Failed)
+{
+    <p class="card alert account" role="alert" data-testid="login-error">@T["LoginFailed"]</p>
+}
+@if (Model.Locked)
+{
+    <p class="card alert account" role="alert" data-testid="login-locked">@T["LoginLocked"]</p>
+}
+
+<form class="card personalise account" method="post" action="/account/login" data-testid="login-form">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+    <div>
+        <label for="email">@T["Email"]</label>
+        <input id="email" name="email" type="email" value="@Model.Email" maxlength="254" autocomplete="username" required />
+    </div>
+    <div>
+        <label for="password">@T["Password"]</label>
+        <input id="password" name="password" type="password" maxlength="128" autocomplete="current-password" required />
+    </div>
+    <button class="cta" type="submit">@T["LoginButton"]</button>
+    <p><a href="/account/register">@T["NoAccount"]</a></p>
+</form>

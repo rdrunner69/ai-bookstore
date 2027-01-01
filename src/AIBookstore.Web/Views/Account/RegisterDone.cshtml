@@ -1,0 +1,18 @@
+@using AIBookstore.Web.Accounts
+@inject IStringLocalizer<Account> T
+@inject IServiceProvider Services
+@{
+    ViewData["Title"] = T["DoneTitle"].Value;
+    ViewData["ReturnUrl"] = "/account/login";
+    // Registered in Development only.
+    var outbox = Services.GetService<MailOutbox>();
+}
+<div class="card account" data-testid="register-done">
+    <h1>@T["DoneTitle"]</h1>
+    <p>@T["DoneText"]</p>
+    @if (outbox is not null)
+    {
+        <p data-testid="register-outbox">@T["DoneOutbox"] <code>@outbox.Path</code></p>
+    }
+    <p><a href="/account/login">@T["ToLogin"]</a></p>
+</div>

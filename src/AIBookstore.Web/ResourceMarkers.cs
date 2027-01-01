@@ -6,3 +6,7 @@ public sealed class Shared { }
 public sealed class Catalog { }
 
 public sealed class Product { }
+
+public sealed class Account { }
+
+public sealed class Family { }

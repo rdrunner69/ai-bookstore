@@ -1,6 +1,8 @@
 using AIBookstore.Infrastructure;
 using AIBookstore.Infrastructure.Logging;
 using AIBookstore.Web;
+using AIBookstore.Web.Accounts;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Serilog;
@@ -8,7 +10,8 @@ using Serilog;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddAppLogging(builder.Configuration);
 var cs = builder.Configuration.GetConnectionString("Default");
-if (!string.IsNullOrWhiteSpace(cs)) builder.Services.AddInfrastructure(cs);
+// Database and accounts; both are off without a connection string.
+builder.Services.AddAccounts(builder.Configuration, builder.Environment.IsDevelopment(), cs);
 
 // Stories come from files, so the site works without a database. The default is the
 // story-library folder next to the repository (content root is src/AIBookstore.Web).
@@ -57,6 +60,14 @@ if (appService)
 if (!development) builder.Services.AddAntiforgery(o => o.Cookie.SecurePolicy = CookieSecurePolicy.Always);
 
 var app = builder.Build();
+var accounts = app.Services.GetRequiredService<AccountsFeature>().Enabled;
+// Local use: the start script asks for the schema to be created or updated.
+if (accounts && development && app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+}
+
 if (appService) app.UseForwardedHeaders();
 // Inbound; path only, hidden in Low. The logger must be passed in: the static Log.Logger is left silent.
 app.UseSerilogRequestLogging(o => o.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
@@ -71,6 +82,21 @@ if (!development)
 {
     app.UseHsts();
     app.UseHttpsRedirection();
+}
+
+if (accounts)
+{
+    app.UseAuthentication();
+    app.UseAuthorization();
+}
+else
+{
+    app.Use((context, next) =>
+    {
+        if (!context.Request.Path.StartsWithSegments("/account")) return next(context);
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return Task.CompletedTask;
+    });
 }
 
 app.MapControllers();
