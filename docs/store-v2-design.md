@@ -67,8 +67,18 @@ Template tokens gain `{opt:companion}`: closed values only, with each language's
 
 ## 6. Story to name-template service
 `ITemplateProposalService.ProposeAsync(storyKey, protagonist, ct)` uses `IAiClient` (new; `CompleteJsonAsync(instruction, data, schema, ct)`, Ollama implementation over `HttpClient`, local URL only, prompt and body never logged).
-1. The model returns **edit spans** only (offset, original, proposed token, reason), never rewritten text.
-2. Code verifies each original matches its offset, applies the spans, and proves nothing else changed.
+1. The model returns a list of **edits** only, never rewritten text and never character offsets (local models cannot count them). Exactly two shapes; any other field or type refuses the answer:
+   ```json
+   {"edits":[
+     {"original":"Hans","token":"{name}","occurrences":"all"},
+     {"original":"he","token":"{he|she|they}","context":"then he ran home"},
+     {"original":"he","token":"{he|she|they}","context":"he said he could","occurrence":2}
+   ]}
+   ```
+   - Name: `original` is the protagonist, `occurrences` is always `"all"`.
+   - Gendered word: `context` (1 to 200 characters) is an exact, case-sensitive fragment that stands **once** in the story lines. `occurrence` (from 1) counts the whole-word matches of `original` **inside the context**, not in the story. It is needed only when there is more than one.
+   - At most 200 edits.
+2. Code finds the positions. Whole words only, judged against the story text, not the cut edges of the context. Art lines (`[art:`) and number headings (a line that is only `12`, `12.` or `12)`; `12.` or `12)` followed by a title without `.!?`; `CHAPTER` plus a number) are invisible to both shapes: never counted, matched or replaced. A context that is missing or stands twice, a word not in it, a missing or wrong `occurrence`, and duplicate or overlapping spans refuse the **whole** answer, and nothing is written. Every byte outside the named spans is copied unchanged.
 3. Validator: token syntax; remaining protagonist names and aliases; remaining gendered words (flag list per language); renders boy, girl, neutral with a short, a long and an s-ending name.
 4. Editor reviews side by side, edits, approves each span and then the whole. Output is `Draft` in `templates-draft`; **no code path publishes** without an Editor action recorded with who and when.
 
@@ -79,7 +89,7 @@ Header gains `LANG: de|en`; new token `{name:gen}` (German: "Lenas", but "Max’
 - German has no settled singular "they": the neutral variant must be reworded (usually repeating the name) and authored by a person.
 - Neuter heroines (`das Mädchen … es`, Rotkäppchen), diminutives, nicknames, rhymes and verse (Max und Moritz) often cannot be templated: reject.
 - English neutral "they" changes verb agreement.
-- The model misses mentions, mistakes another "er" for the hero, or invents offsets. Death or violence reads far worse with one's own child: content check before templating.
+- The model misses mentions, mistakes another "er" for the hero, or misquotes the context. Death or violence reads far worse with one's own child: content check before templating.
 
 ## 7. Every book is exactly 16, 32 or 64 pages
 **Definition (Q4):** N = interior PDF pages. The cover is a separate 2-page file (front, back). Interior: page 1 title, page 2 dedication (classics: "This book belongs to" line), pages 3 to N-1 content, page N imprint (rights, source, AI-illustration notice). Content slots **S = N-3 = 13, 29 or 61**.

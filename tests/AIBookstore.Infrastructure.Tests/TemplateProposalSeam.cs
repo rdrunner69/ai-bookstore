@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using AIBookstore.Application.Logging;
 using AIBookstore.Application.Stories;
 using AIBookstore.Infrastructure.Logging;
@@ -91,32 +92,24 @@ public class FakeAi : DispatchProxy
     }
 }
 
-// One proposed edit. Nth picks the occurrence of Original in the data (0 is the first).
-internal sealed record Edit(string Original, string Token, int Nth = 0)
+// One proposed edit. Without a context it is the name form ("occurrences":"all").
+internal sealed record Edit(string Original, string Token, string? Context = null, int? Occurrence = null)
 {
-    public static string Json(string data, params Edit[] edits) =>
+    private static readonly JsonSerializerOptions Options =
+        new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
+    public static string Json(params Edit[] edits) =>
         JsonSerializer.Serialize(new
         {
             edits = edits.Select(e => new
             {
-                offset = IndexOf(data, e.Original, e.Nth),
                 original = e.Original,
                 token = e.Token,
-                reason = "test"
+                occurrences = e.Context is null ? "all" : null,
+                context = e.Context,
+                occurrence = e.Occurrence
             })
-        });
-
-    private static int IndexOf(string data, string value, int nth)
-    {
-        var at = -1;
-        for (var i = 0; i <= nth; i++)
-        {
-            at = data.IndexOf(value, at + 1, StringComparison.Ordinal);
-            Assert.True(at >= 0, $"Test data: occurrence {nth} of '{value}' not in the data sent to the model");
-        }
-
-        return at;
-    }
+        }, Options);
 }
 
 // A library and a drafts folder in a temp directory, wired through the real registrations.
@@ -190,6 +183,15 @@ internal sealed class TemplateSite : IDisposable
         var result = await Seam.Call(service, contract, "ProposeAsync", key, protagonist, CancellationToken.None);
         Assert.NotNull(result);
         return result!;
+    }
+
+    // For answers that must be accepted: a refusal fails an assertion.
+    public async Task<object> Accepted(string protagonist = "Lena")
+    {
+        object? proposal = null;
+        var error = await Record.ExceptionAsync(async () => proposal = await Propose(protagonist));
+        Assert.True(error is null, $"Expected a draft, got {error?.GetType().Name}: {error?.Message}");
+        return proposal!;
     }
 
     public static string[] WarningCodes(object proposal) =>

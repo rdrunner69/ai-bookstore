@@ -10,20 +10,19 @@ public sealed class TemplateProposalTests : IDisposable
     // CRLF, double and trailing spaces, a tab, an art note, non-ASCII and no final newline.
     private const string Body =
         "Lena took the lantern.  \r\n\tShe said she was not afraid \u2013 not even of the caf\u00e9 cellar.\r\n\r\n"
-        + "[art: a lantern on a stair]\r\nAt home, Lena hung up her coat.   ";
+        + "[art: Lena on a stair]\r\nAt home, Lena hung up her coat.   ";
 
     private static readonly Edit[] Good =
     [
         new("Lena", "{name}"),
-        new("She", "{He|She|They}"),
-        new("she", "{he|she|they}"),
-        new("Lena", "{name}", 1),
-        new("her", "{his|her|their}")
+        new("She", "{He|She|They}", "She said"),
+        new("she", "{he|she|they}", "said she"),
+        new("her", "{his|her|their}", "hung up her coat")
     ];
 
     private const string Expected =
         "{name} took the lantern.  \r\n\t{He|She|They} said {he|she|they} was not afraid \u2013 not even of the caf\u00e9 cellar.\r\n\r\n"
-        + "[art: a lantern on a stair]\r\nAt home, {name} hung up {his|her|their} coat.   ";
+        + "[art: Lena on a stair]\r\nAt home, {name} hung up {his|her|their} coat.   ";
 
     private readonly TemplateSite _site = new();
 
@@ -32,7 +31,7 @@ public sealed class TemplateProposalTests : IDisposable
     private void Arrange(string body = Body, string language = "en")
     {
         _site.Write(body, language, "\r\n");
-        _site.Ai.Respond = data => Edit.Json(data, Good);
+        _site.Ai.Respond = _ => Edit.Json(Good);
     }
 
     // T1: the model gets the body as data, apart from the instruction, with a schema.
@@ -41,13 +40,18 @@ public sealed class TemplateProposalTests : IDisposable
     {
         Arrange();
 
-        await _site.Propose();
+        await _site.Accepted();
 
         var call = Assert.Single(_site.Ai.Calls);
         Assert.Equal(Body, call.Data);
         Assert.DoesNotContain("took the lantern", call.Instruction);
         Assert.DoesNotContain("took the lantern", call.Schema);
         Assert.Contains("\"edits\"", call.Schema);
+        Assert.Contains("\"occurrences\"", call.Schema);
+        Assert.Contains("\"occurrence\"", call.Schema);
+        Assert.Contains("\"context\"", call.Schema);
+        Assert.DoesNotContain("offset", call.Schema);
+        Assert.DoesNotContain("offset", call.Instruction);
     }
 
     // T2: only the spans change; every other byte of the body is kept.
@@ -57,7 +61,7 @@ public sealed class TemplateProposalTests : IDisposable
         Arrange();
         var source = File.ReadAllBytes(_site.SourceFile);
 
-        await _site.Propose();
+        await _site.Accepted();
 
         Assert.Equal(Encoding.UTF8.GetBytes(Expected), TemplateSite.BodyBytes(_site.DraftFile));
         Assert.Equal(source, File.ReadAllBytes(_site.SourceFile));
@@ -72,7 +76,7 @@ public sealed class TemplateProposalTests : IDisposable
     {
         Arrange();
 
-        await _site.Propose();
+        await _site.Accepted();
 
         var story = StoryParser.Parse(File.ReadAllText(_site.DraftFile));
         Assert.True(story.IsTemplate);
@@ -92,7 +96,7 @@ public sealed class TemplateProposalTests : IDisposable
     {
         Arrange();
 
-        var proposal = await _site.Propose();
+        var proposal = await _site.Accepted();
 
         Assert.Equal(TemplateSite.Key, Seam.Get(proposal, "DraftId"));
         Assert.Equal(
@@ -106,7 +110,7 @@ public sealed class TemplateProposalTests : IDisposable
     {
         Arrange();
 
-        await _site.Propose();
+        await _site.Accepted();
 
         var production = _site.DraftCatalog(allowDrafts: false);
         Assert.Empty(await production.ListAsync(null));
@@ -126,6 +130,98 @@ public sealed class TemplateProposalTests : IDisposable
         await AssertRejected("DraftExists", () => _site.Propose());
 
         Assert.Equal("edited by a person", File.ReadAllText(_site.DraftFile));
+    }
+
+    // T2: "occurrence" picks one word inside the context; its neighbours stay.
+    [Theory]
+    [InlineData(1, "{name} said {he|she|they} knew she could.")]
+    [InlineData(2, "{name} said she knew {he|she|they} could.")]
+    public async Task ProposeAsync_OccurrenceInContext_ChangesThatWordOnly(int occurrence, string expected)
+    {
+        _site.Write("Lena said she knew she could.");
+        _site.Ai.Respond = _ => Edit.Json(
+            new("Lena", "{name}"), new("she", "{he|she|they}", "she knew she could", occurrence));
+
+        await _site.Accepted();
+
+        Assert.Equal(Encoding.UTF8.GetBytes(expected), TemplateSite.BodyBytes(_site.DraftFile));
+    }
+
+    // T13: the code finds whole words only; "Lenard" and "Lenas" are not "Lena".
+    [Fact]
+    public async Task ProposeAsync_NameEdit_ReplacesEveryWholeWordAndNothingElse()
+    {
+        _site.Write("Lenard waved at Lena. Lena's hat and Lenas map: (Lena)");
+        _site.Ai.Respond = _ => Edit.Json(new Edit("Lena", "{name}"));
+
+        await _site.Accepted();
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes("Lenard waved at {name}. {name}'s hat and Lenas map: ({name})"),
+            TemplateSite.BodyBytes(_site.DraftFile));
+    }
+
+    // T14: number headings and art lines are never replaced; the editor is told the name is still there.
+    [Theory]
+    [InlineData("1. Lena and the pond")]
+    [InlineData("2) Lena again")]
+    [InlineData("CHAPTER II: Lena")]
+    [InlineData("  [art: Lena by a pond]")]
+    public async Task ProposeAsync_NameOnProtectedLine_IsLeftAndWarned(string line)
+    {
+        _site.Write(line + "\r\nLena ran.\r\n");
+        _site.Ai.Respond = _ => Edit.Json(new Edit("Lena", "{name}"));
+
+        var proposal = await _site.Accepted();
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes(line + "\r\n{name} ran.\r\n"), TemplateSite.BodyBytes(_site.DraftFile));
+        Assert.Contains("NameLeft", TemplateSite.WarningCodes(proposal));
+    }
+
+    // T14: a sentence that merely starts with a number is story text.
+    [Theory]
+    [InlineData("3 ducks followed Lena.", "3 ducks followed {name}.")]
+    [InlineData("1. Then Lena ran home.", "1. Then {name} ran home.")]
+    public async Task ProposeAsync_NumberedSentence_IsStillStoryText(string body, string expected)
+    {
+        _site.Write(body);
+        _site.Ai.Respond = _ => Edit.Json(new Edit("Lena", "{name}"));
+
+        await _site.Accepted();
+
+        Assert.Equal(Encoding.UTF8.GetBytes(expected), TemplateSite.BodyBytes(_site.DraftFile));
+    }
+
+    // T11: a copy of the fragment on a protected line does not make it ambiguous.
+    [Fact]
+    public async Task ProposeAsync_ContextAlsoInArtNote_UsesTheStoryLine()
+    {
+        _site.Write("[art: She smiled]\nLena sat. She smiled.");
+        _site.Ai.Respond = _ => Edit.Json(new("Lena", "{name}"), new("She", "{He|She|They}", "She smiled"));
+
+        await _site.Accepted();
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes("[art: She smiled]\n{name} sat. {He|She|They} smiled."),
+            TemplateSite.BodyBytes(_site.DraftFile));
+    }
+
+    // T16: exactly 200 edits are still accepted.
+    [Fact]
+    public async Task ProposeAsync_200Edits_AreAllApplied()
+    {
+        var days = Enumerable.Range(1, 199).ToArray();
+        _site.Write("Lena began.\n" + string.Concat(days.Select(d => $"Day {d} she ran.\n")));
+        _site.Ai.Respond = _ => Edit.Json(
+            [new Edit("Lena", "{name}"), .. days.Select(d => new Edit("she", "{he|she|they}", $"Day {d} she"))]);
+
+        await _site.Accepted();
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes(
+                "{name} began.\n" + string.Concat(days.Select(d => $"Day {d} {{he|she|they}} ran.\n"))),
+            TemplateSite.BodyBytes(_site.DraftFile));
     }
 
     // T7: drafts may only go to a folder that the draft gate recognises.

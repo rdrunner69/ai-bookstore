@@ -10,8 +10,8 @@ public sealed class TemplateProposalWarningTests : IDisposable
     private async Task<string[]> Warnings(string body, string language, params Edit[] edits)
     {
         _site.Write(body, language);
-        _site.Ai.Respond = data => Edit.Json(data, edits);
-        return TemplateSite.WarningCodes(await _site.Propose());
+        _site.Ai.Respond = _ => Edit.Json(edits);
+        return TemplateSite.WarningCodes(await _site.Accepted());
     }
 
     // T21
@@ -19,7 +19,7 @@ public sealed class TemplateProposalWarningTests : IDisposable
     public async Task ProposeAsync_EverythingReplaced_HasNoWarnings()
     {
         var codes = await Warnings("Lena ran home. She smiled.", "en",
-            new("Lena", "{name}"), new("She", "{He|She|They}"));
+            new("Lena", "{name}"), new("She", "{He|She|They}", "She smiled"));
 
         Assert.Empty(codes);
     }
@@ -39,7 +39,7 @@ public sealed class TemplateProposalWarningTests : IDisposable
     public async Task ProposeAsync_EnglishPronounLeftOver_Warns()
     {
         var codes = await Warnings("Lena ran home. She lost her hat.", "en",
-            new("Lena", "{name}"), new("She", "{He|She|They}"));
+            new("Lena", "{name}"), new("She", "{He|She|They}", "She lost"));
 
         Assert.Contains("GenderedWordLeft", codes);
         Assert.DoesNotContain("GermanNeutralForm", codes);
@@ -50,7 +50,7 @@ public sealed class TemplateProposalWarningTests : IDisposable
     public async Task ProposeAsync_GermanPronounTokens_WarnAboutNeutralFormAndAgreement()
     {
         var codes = await Warnings("Lena nahm ihre Laterne. Sie lachte.", "de",
-            new("Lena", "{name}"), new("Sie", "{Er|Sie|Sie}"));
+            new("Lena", "{name}"), new("Sie", "{Er|Sie|Sie}", "Sie lachte"));
 
         Assert.Contains("GermanNeutralForm", codes);
         Assert.Contains("GenderedWordLeft", codes);
@@ -91,9 +91,9 @@ public sealed class TemplateProposalWarningTests : IDisposable
     public async Task ProposeAsync_Success_LogsNoStoryTextOrNames()
     {
         _site.Write("Zyxandra found a quillfeather in Vexholm.");
-        _site.Ai.Respond = data => Edit.Json(data, new Edit("Zyxandra", "{name}"));
+        _site.Ai.Respond = _ => Edit.Json(new Edit("Zyxandra", "{name}"));
 
-        await _site.Propose("Zyxandra");
+        await _site.Accepted("Zyxandra");
 
         Assert.True(File.Exists(_site.DraftFile));
         AssertNothingPrivateIn(Logged());
