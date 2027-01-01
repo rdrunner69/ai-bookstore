@@ -10,6 +10,9 @@ public sealed record StoryInfo(string Id, string Title, string AgeGroup, bool Is
 
     /// <summary>The raw story text, for the search index.</summary>
     public string Body { get; init; } = string.Empty;
+
+    /// <summary>The language the story was written in.</summary>
+    public string Language { get; init; } = "en";
 }
 
 public sealed record StoryPage(int Number, string Text, string ArtNote);
@@ -19,4 +22,8 @@ public interface IStoryCatalog
     Task<IReadOnlyList<StoryInfo>> ListAsync(string? ageGroup, CancellationToken ct = default);
 
     Task<string?> ReadAsync(string storyId, CancellationToken ct = default);
+
+    /// <summary>The stored variant of a readable story, or null.</summary>
+    Task<ParsedStory?> ReadVariantAsync(string storyId, string language, CancellationToken ct = default) =>
+        Task.FromResult<ParsedStory?>(null);
 }

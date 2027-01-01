@@ -40,6 +40,8 @@ namespace AIBookstore.Infrastructure
 
             var model = configuration["Ollama:Model"] is { Length: > 0 } name ? name : "qwen3:14b";
 
+            var contextSize = int.TryParse(configuration["Ollama:ContextSize"], out var size) && size > 0 ? size : 16384;
+
             services.AddOutboundLogging();
             services.AddHttpClient(nameof(OllamaAiClient), client =>
                 {
@@ -61,7 +63,7 @@ namespace AIBookstore.Infrastructure
                     }
                 });
             services.AddTransient<IAiClient>(sp => new OllamaAiClient(
-                sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(OllamaAiClient)), model));
+                sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(OllamaAiClient)), model, contextSize));
 
             return services;
         }
@@ -88,7 +90,8 @@ namespace AIBookstore.Infrastructure
             this IServiceCollection services,
             string libraryPath,
             string? templatePath = null,
-            bool allowDrafts = false)
+            bool allowDrafts = false,
+            string? variantPath = null)
         {
             // Registers ILogService<>; safe to call more than once.
             services.AddOutboundLogging();
@@ -97,7 +100,7 @@ namespace AIBookstore.Infrastructure
             services.AddSingleton<IStoryCatalog>(sp =>
             {
                 var log = sp.GetRequiredService<ILogService<FileStoryCatalog>>();
-                var library = new FileStoryCatalog(libraryPath, log, allowDrafts);
+                var library = new FileStoryCatalog(libraryPath, log, allowDrafts, variantPath);
                 return templatePath is null
                     ? library
                     : new TemplateStoryCatalog(library, new FileStoryCatalog(templatePath, log, allowDrafts));

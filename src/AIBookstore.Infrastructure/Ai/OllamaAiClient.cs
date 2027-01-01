@@ -10,10 +10,13 @@ public sealed class OllamaAiClient : IAiClient
     private readonly HttpClient _http;
     private readonly string _model;
 
-    public OllamaAiClient(HttpClient http, string model)
+    private readonly int _contextSize;
+
+    public OllamaAiClient(HttpClient http, string model, int contextSize = 16384)
     {
         _http = http;
         _model = model;
+        _contextSize = contextSize;
     }
 
     public async Task<string> CompleteJsonAsync(
@@ -32,16 +35,31 @@ public sealed class OllamaAiClient : IAiClient
             stream = false,
             think = false,
             // A looping answer ends here and is refused, instead of running into the timeout.
-            options = new { temperature = 0, num_ctx = 16384, num_predict = 8192 }
+            options = new { temperature = 0, num_ctx = _contextSize, num_predict = _contextSize / 2 }
         };
 
         using var response = await _http.PostAsJsonAsync("api/chat", request, ct);
         response.EnsureSuccessStatusCode();
-        using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        return Content(await response.Content.ReadAsStringAsync(ct));
+    }
 
-        return answer.RootElement.TryGetProperty("message", out var message)
-            && message.TryGetProperty("content", out var content)
-                ? content.GetString() ?? string.Empty
-                : string.Empty;
+    // A reply that cannot be read is an empty answer, which the caller refuses like any bad one.
+    private static string Content(string reply)
+    {
+        try
+        {
+            using var json = JsonDocument.Parse(reply);
+            return json.RootElement.ValueKind == JsonValueKind.Object
+                && json.RootElement.TryGetProperty("message", out var message)
+                && message.ValueKind == JsonValueKind.Object
+                && message.TryGetProperty("content", out var content)
+                && content.ValueKind == JsonValueKind.String
+                    ? content.GetString()!
+                    : string.Empty;
+        }
+        catch (JsonException)
+        {
+            return string.Empty;
+        }
     }
 }

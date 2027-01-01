@@ -33,4 +33,10 @@ public sealed class TemplateStoryCatalog : IStoryCatalog
 
     public async Task<string?> ReadAsync(string storyId, CancellationToken ct = default) =>
         await _templates.ReadAsync(storyId, ct) ?? await _library.ReadAsync(storyId, ct);
+
+    // From the same side as the story: a template must never show the text of the story it replaced.
+    public async Task<ParsedStory?> ReadVariantAsync(string storyId, string language, CancellationToken ct = default) =>
+        await _templates.ReadAsync(storyId, ct) is not null
+            ? await _templates.ReadVariantAsync(storyId, language, ct)
+            : await _library.ReadVariantAsync(storyId, language, ct);
 }

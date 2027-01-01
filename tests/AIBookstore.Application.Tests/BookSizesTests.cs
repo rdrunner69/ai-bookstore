@@ -58,4 +58,14 @@ public class BookSizesTests
 
         Assert.Empty(sizes);
     }
+
+    // #60: the most text pages any book for the age group holds.
+    [Theory]
+    [InlineData("preschool", 29)]
+    [InlineData("class1-4", 61)]
+    [InlineData("age15-18", 61)]
+    public void MaxTextPages_IsTheLargestBookWithoutItsFixedPages(string ageGroup, int expected)
+    {
+        Assert.Equal(expected, BookSizes.MaxTextPages(ageGroup));
+    }
 }

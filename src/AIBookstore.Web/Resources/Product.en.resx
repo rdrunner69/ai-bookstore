@@ -46,4 +46,10 @@
   <data name="OpenPersonalise" xml:space="preserve"><value>Go to the personalise page</value></data>
   <data name="ProductNotFoundTitle" xml:space="preserve"><value>Story not found</value></data>
   <data name="ProductNotFoundMessage" xml:space="preserve"><value>There is no such story here. The library has many others.</value></data>
+  <data name="PageOf" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="PreviousPage" xml:space="preserve"><value>Previous page</value></data>
+  <data name="NextPage" xml:space="preserve"><value>Next page</value></data>
+  <data name="ReadStory" xml:space="preserve"><value>Read page by page</value></data>
+  <data name="TranslationFallback" xml:space="preserve"><value>This story has not been translated yet. You are reading the original.</value></data>
+  <data name="TranslationMachine" xml:space="preserve"><value>Machine translated, not yet reviewed.</value></data>
 </root>

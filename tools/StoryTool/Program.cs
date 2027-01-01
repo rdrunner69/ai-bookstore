@@ -1,69 +1,122 @@
 using AIBookstore.Application.Stories;
 using AIBookstore.Infrastructure;
 using AIBookstore.Infrastructure.Logging;
+using AIBookstore.Infrastructure.Stories;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using StoryTool;
 
-// StoryTool propose <storyKey> <protagonist>
-// Run from inside the repository. Overrides: StoryLibrary__Path, Ollama__BaseUrl, Ollama__Model.
-if (args is not ["propose", var storyKey, var protagonist])
-{
-    Console.Error.WriteLine("Usage: StoryTool propose <storyKey> <protagonist>");
-    return 2;
-}
-
+// Run StoryTool --help for the commands. The logic is in StoryToolApp.
 var root = new DirectoryInfo(Directory.GetCurrentDirectory());
 while (root is not null && !File.Exists(Path.Combine(root.FullName, "AIBookstore.sln")))
 {
     root = root.Parent;
 }
 
-if (root is null)
-{
-    Console.Error.WriteLine("Run StoryTool from inside the repository.");
-    return 2;
-}
-
 var config = new ConfigurationBuilder().AddEnvironmentVariables().Build();
-var library = config["StoryLibrary:Path"] ?? Path.Combine(root.FullName, "..", "story-library");
-var drafts = Path.Combine(root.FullName, "docs", "templates-draft");
+var library = config["StoryLibrary:Path"]
+    ?? (root is null ? null : Path.Combine(root.FullName, "..", "story-library"));
+var variants = config["StoryLibrary:VariantPath"] is { Length: > 0 } chosen
+    ? chosen
+    : library is null ? null : FileStoryCatalog.DefaultVariantPath(library);
 
-var services = new ServiceCollection().AddAppLogging(config);
-services.AddStoryCatalog(library);
-services.AddAiClient(config);
-services.AddTemplateProposals(drafts);
+// Titles and text of translations need more than the console code page.
+Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-await using var provider = services.BuildServiceProvider();
-await using var scope = provider.CreateAsyncScope();
+var providers = new List<ServiceProvider>();
 try
 {
-    var proposal = await scope.ServiceProvider.GetRequiredService<ITemplateProposalService>()
-        .ProposeAsync(storyKey, protagonist);
-
-    Console.WriteLine($"Draft: {Path.Combine(drafts, proposal.DraftId + ".txt")}");
-    Console.WriteLine($"Applied: {proposal.Edits.Count}, skipped: {proposal.Skipped.Count}");
-    foreach (var edit in proposal.Edits)
-    {
-        Console.WriteLine($"  {Describe(edit)}");
-    }
-
-    foreach (var skipped in proposal.Skipped)
-    {
-        Console.WriteLine($"  SKIPPED {skipped.Reason}: {Describe(skipped.Edit)}");
-    }
-
-    foreach (var warning in proposal.Warnings)
-    {
-        Console.WriteLine($"  CHECK: {warning.Code} x{warning.Count}");
-    }
-
-    return 0;
+    return await StoryToolApp.RunAsync(args, Console.Out, Console.Error, Catalog, ProposeAsync, Translation);
 }
-catch (Exception ex) when (ex is TemplateProposalException or StoryNotFoundException
-    or StoryFormatException or HttpRequestException or TaskCanceledException)
+finally
 {
-    Console.Error.WriteLine(ex.Message);
-    return 1;
+    foreach (var provider in providers)
+    {
+        await provider.DisposeAsync();
+    }
+}
+
+IStoryCatalog? Catalog()
+{
+    if (!Directory.Exists(library))
+    {
+        return null;
+    }
+
+    var services = new ServiceCollection().AddAppLogging(config);
+    services.AddStoryCatalog(library, variantPath: variants);
+    var provider = services.BuildServiceProvider();
+    providers.Add(provider);
+    return provider.GetRequiredService<IStoryCatalog>();
+}
+
+TranslationSetup? Translation()
+{
+    if (library is null || variants is null)
+    {
+        return null;
+    }
+
+    // A story is translated in small pieces, so a small context keeps the model on the GPU.
+    var settings = new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?> { ["Ollama:ContextSize"] = "8192" })
+        .AddEnvironmentVariables()
+        .Build();
+    var services = new ServiceCollection().AddAppLogging(settings);
+    services.AddAiClient(settings);
+    var provider = services.BuildServiceProvider();
+    providers.Add(provider);
+    return new TranslationSetup(
+        provider.GetRequiredService<IAiClient>(), new StoryVariantWriter(library, variants));
+}
+
+async Task<int> ProposeAsync(string storyKey, string protagonist)
+{
+    if (root is null || library is null)
+    {
+        Console.Error.WriteLine("Run StoryTool from inside the repository.");
+        return 2;
+    }
+
+    var drafts = Path.Combine(root.FullName, "docs", "templates-draft");
+    var services = new ServiceCollection().AddAppLogging(config);
+    services.AddStoryCatalog(library);
+    services.AddAiClient(config);
+    services.AddTemplateProposals(drafts);
+
+    var provider = services.BuildServiceProvider();
+    providers.Add(provider);
+    await using var scope = provider.CreateAsyncScope();
+    try
+    {
+        var proposal = await scope.ServiceProvider.GetRequiredService<ITemplateProposalService>()
+            .ProposeAsync(storyKey, protagonist);
+
+        Console.WriteLine($"Draft: {Path.Combine(drafts, proposal.DraftId + ".txt")}");
+        Console.WriteLine($"Applied: {proposal.Edits.Count}, skipped: {proposal.Skipped.Count}");
+        foreach (var edit in proposal.Edits)
+        {
+            Console.WriteLine($"  {Describe(edit)}");
+        }
+
+        foreach (var skipped in proposal.Skipped)
+        {
+            Console.WriteLine($"  SKIPPED {skipped.Reason}: {Describe(skipped.Edit)}");
+        }
+
+        foreach (var warning in proposal.Warnings)
+        {
+            Console.WriteLine($"  CHECK: {warning.Code} x{warning.Count}");
+        }
+
+        return 0;
+    }
+    catch (Exception ex) when (ex is TemplateProposalException or StoryNotFoundException
+        or StoryFormatException or HttpRequestException or TaskCanceledException)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 1;
+    }
 }
 
 static string Describe(TemplateEdit edit)

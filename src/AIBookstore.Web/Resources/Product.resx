@@ -46,4 +46,10 @@
   <data name="OpenPersonalise" xml:space="preserve"><value>Zur Seite „Personalisieren“</value></data>
   <data name="ProductNotFoundTitle" xml:space="preserve"><value>Geschichte nicht gefunden</value></data>
   <data name="ProductNotFoundMessage" xml:space="preserve"><value>Diese Geschichte gibt es hier nicht. In der Bibliothek finden Sie viele andere.</value></data>
+  <data name="PageOf" xml:space="preserve"><value>Seite {0} von {1}</value></data>
+  <data name="PreviousPage" xml:space="preserve"><value>Vorherige Seite</value></data>
+  <data name="NextPage" xml:space="preserve"><value>Nächste Seite</value></data>
+  <data name="ReadStory" xml:space="preserve"><value>Seite für Seite lesen</value></data>
+  <data name="TranslationFallback" xml:space="preserve"><value>Diese Geschichte ist noch nicht übersetzt. Sie sehen das Original.</value></data>
+  <data name="TranslationMachine" xml:space="preserve"><value>Maschinell übersetzt, noch nicht geprüft.</value></data>
 </root>

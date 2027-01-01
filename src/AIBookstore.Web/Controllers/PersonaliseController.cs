@@ -1,3 +1,4 @@
+using System.Globalization;
 using AIBookstore.Application.Stories;
 using AIBookstore.Web.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -57,20 +58,34 @@ public sealed class PersonaliseController : Controller
             return View("Index", model with { NameError = true });
         }
 
+        var (shown, translation) = await _catalog.LocaliseAsync(choice.Id, story, SiteLanguage, ct);
+        story = shown;
         var cleaned = StoryCleaner.Clean(story.Body, story.Title);
         var pages = PageSplitter.Split(cleaned.Paragraphs, story.AgeGroup);
         var preview = new BookPreview(
             Personaliser.Personalise(story.Title, name, wording),
             choice.IsDraft,
-            Personaliser.Personalise(story, pages, name, wording));
+            story.AgeGroup,
+            Personaliser.Personalise(story, pages, name, wording))
+        {
+            Translation = translation
+        };
 
         return View("Index", model with { Preview = preview });
     }
 
-    private async Task<IReadOnlyList<StoryChoice>> ChoicesAsync(CancellationToken ct) =>
-        (await _catalog.ListAsync(null, ct))
-            .Where(s => s.IsTemplate)
-            .Select(s => new StoryChoice(s.Id, PersonaliseViewModel.LabelFor(s.Title, _text["ChildPlaceholder"]), s.IsDraft))
-            .OrderBy(s => s.Label, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+    private static string SiteLanguage => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+
+    private async Task<IReadOnlyList<StoryChoice>> ChoicesAsync(CancellationToken ct)
+    {
+        var choices = new List<StoryChoice>();
+        foreach (var story in (await _catalog.ListAsync(null, ct)).Where(s => s.IsTemplate))
+        {
+            var (shown, _) = await _catalog.LocaliseAsync(story, SiteLanguage, ct);
+            var label = PersonaliseViewModel.LabelFor(shown.Title, _text["ChildPlaceholder"]);
+            choices.Add(new StoryChoice(story.Id, label, story.IsDraft));
+        }
+
+        return choices.OrderBy(s => s.Label, StringComparer.OrdinalIgnoreCase).ToList();
+    }
 }

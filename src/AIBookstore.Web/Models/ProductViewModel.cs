@@ -12,4 +12,7 @@ public sealed record ProductViewModel(
     IReadOnlyList<string> Tags,
     int WordCount,
     string Sample,
-    BookOptions Options);
+    BookOptions Options)
+{
+    public StoryTranslation Translation { get; init; }
+}

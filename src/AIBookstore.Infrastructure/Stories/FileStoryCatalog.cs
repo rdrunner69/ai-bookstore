@@ -15,6 +15,7 @@ public sealed class FileStoryCatalog : IStoryCatalog
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     private readonly string _libraryPath;
+    private readonly string _variantPath;
     private readonly ILogService<FileStoryCatalog> _log;
 
     private readonly bool _allowDrafts;
@@ -28,9 +29,14 @@ public sealed class FileStoryCatalog : IStoryCatalog
     /// <param name="allowDrafts">
     /// Serve stories in or under a folder named templates-draft. Only for Development.
     /// </param>
-    public FileStoryCatalog(string libraryPath, ILogService<FileStoryCatalog> log, bool allowDrafts = false)
+    /// <param name="variantPath">
+    /// Where translations are, as language/id.txt. By default the folder beside the library.
+    /// </param>
+    public FileStoryCatalog(
+        string libraryPath, ILogService<FileStoryCatalog> log, bool allowDrafts = false, string? variantPath = null)
     {
         _libraryPath = libraryPath;
+        _variantPath = variantPath ?? DefaultVariantPath(libraryPath);
         _log = log;
         _allowDrafts = allowDrafts;
     }
@@ -82,21 +88,55 @@ public sealed class FileStoryCatalog : IStoryCatalog
         return stories.OrderBy(s => s.Id, StringComparer.Ordinal).ToList();
     }
 
-    public async Task<string?> ReadAsync(string storyId, CancellationToken ct = default)
+    public async Task<string?> ReadAsync(string storyId, CancellationToken ct = default) =>
+        FindFile(_libraryPath, storyId) is { } path ? await File.ReadAllTextAsync(path, ct) : null;
+
+    public static string DefaultVariantPath(string libraryPath) =>
+        Path.TrimEndingDirectorySeparator(Path.GetFullPath(libraryPath)) + "-variants";
+
+    // A variant is served only for a story that is itself readable, and passes the same path checks.
+    public async Task<ParsedStory?> ReadVariantAsync(string storyId, string language, CancellationToken ct = default)
     {
-        var root = Resolve(Path.GetFullPath(_libraryPath), out var draftRoot);
-        if (root is null || !IsSafeId(storyId))
+        // The existence test only spares the link checks for the many stories without a variant.
+        if (!StoryVariants.Languages.Contains(language) || !IsSafeId(storyId)
+            || !File.Exists(Path.Combine(_variantPath, language, storyId + Extension))
+            || !IsReadable(_libraryPath, storyId))
         {
             return null;
         }
 
-        var path = ResolveInside(root, storyId + Extension, out var draft);
-        if (path is null || ((draftRoot || draft) && !_allowDrafts))
+        var relative = language + "/" + storyId;
+        if (!IsReadable(_variantPath, relative))
         {
             return null;
         }
 
-        return File.Exists(path) ? await File.ReadAllTextAsync(path, ct) : null;
+        try
+        {
+            var root = Resolve(Path.GetFullPath(_variantPath), out _)!;
+            var path = ResolveInside(root, relative + Extension, out _)!;
+            return (await ParseAsync(path, ct)).Story;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log.Warning("Story {StoryId} skipped: {Reason}", storyId, ex.GetType().Name);
+            return null;
+        }
+    }
+
+    private bool IsReadable(string folder, string id) => FindFile(folder, id) is not null;
+
+    // The file behind an id, or null if it is unsafe, missing, outside the folder or a hidden draft.
+    private string? FindFile(string folder, string id)
+    {
+        var root = Resolve(Path.GetFullPath(folder), out var draftRoot);
+        if (root is null || !IsSafeId(id))
+        {
+            return null;
+        }
+
+        var path = ResolveInside(root, id + Extension, out var draft);
+        return path is null || ((draftRoot || draft) && !_allowDrafts) || !File.Exists(path) ? null : path;
     }
 
     private async Task<StoryInfo?> LoadAsync(
@@ -129,7 +169,8 @@ public sealed class FileStoryCatalog : IStoryCatalog
             {
                 IsDraft = draft,
                 Tags = story.Tags,
-                Body = story.Body
+                Body = story.Body,
+                Language = story.Language
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

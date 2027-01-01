@@ -38,4 +38,6 @@
   <data name="Tag_humour" xml:space="preserve"><value>Humor</value></data>
   <data name="Tag_rhyme" xml:space="preserve"><value>Reime</value></data>
   <data name="Tag_seasons" xml:space="preserve"><value>Jahreszeiten</value></data>
+  <data name="StoryMachineTranslated" xml:space="preserve"><value>Maschinell übersetzt</value></data>
+  <data name="StoryNotTranslated" xml:space="preserve"><value>Noch nicht übersetzt</value></data>
 </root>
