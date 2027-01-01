@@ -31,17 +31,19 @@ public class PersonaliserNameTokenTests
     [InlineData("Max Mustermann")]
     public void Personalise_Template_WithTokenInTitleAndBody_ReplacesEveryOccurrence(string name)
     {
-        var file = $"TITLE: {name} and the Kite\nAGE: preschool\nKIND: template\n---\n{Sentence}\n";
+        // The file holds the literal token; Parse keeps it and Personalise exchanges it (section 6).
+        var file = $"TITLE: {{name}} and the Kite\nAGE: preschool\nKIND: template\n---\n{Sentence}\n";
 
         var story = StoryParser.Parse(file);
         var parsedName = Name(name);
 
         var expectedTitle = $"{name} and the Kite";
-        var expectedBody = Sentence.Replace("{name}", name);
+        // Wording tokens are resolved too: Neutral takes the third option.
+        var expectedBody = $"{name} waved. They are happy with their kite, and they ran.";
 
         Assert.True(story.IsTemplate);
-        Assert.Equal(expectedTitle, story.Title);
-        Assert.Equal(expectedBody, story.Body);
+        Assert.Equal("{name} and the Kite", story.Title);
+        Assert.Equal(Sentence, story.Body.Trim());
 
         var pages = PageSplitter.Split(
             StoryCleaner.Clean(story.Body, story.Title).Paragraphs, story.AgeGroup);

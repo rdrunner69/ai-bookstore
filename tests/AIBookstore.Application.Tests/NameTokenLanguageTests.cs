@@ -59,7 +59,7 @@ public class NameTokenLanguageTests
     {
         var error = Assert.Throws<StoryFormatException>(
             () => StoryParser.Parse(
-                "TITLE: Hans’ Ball\nAGE: class1-4\nKIND: template\n---\nHans’ Ball ist rot.\n"));
+                "TITLE: {name}’ Ball\nAGE: class1-4\nKIND: template\nLANGUAGE: de\n---\n{name}’ Ball ist rot.\n"));
 
         Assert.Equal(StoryFormatReason.BadTemplateToken, error.Reason);
     }
