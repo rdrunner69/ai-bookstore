@@ -13,11 +13,16 @@ public static class Personaliser
 
     private static readonly Regex BlankLine = new(@"\n\s*\n", RegexOptions.Compiled);
 
-    // The name is exchanged by plain replacement, so nothing may be glued to it ("{name}s").
+    // The name is exchanged by plain replacement, so nothing may be glued to it ("{name}s"),
+    // not even a wording token, which turns into letters.
     private static readonly Regex GluedToName = new(
-        @"[\p{L}\p{M}\p{Nd}]\{name\}|\{name\}[\p{L}\p{M}\p{Nd}]", RegexOptions.Compiled);
+        @"[\p{L}\p{M}\p{Nd}]\{name\}|\{name\}[\p{L}\p{M}\p{Nd}]|\{name\}\{[^{}]*\|[^{}]*\}|\{[^{}]*\|[^{}]*\}\{name\}",
+        RegexOptions.Compiled);
 
-    private static readonly Regex ApostropheAfterName = new(@"\{name\}['\u2019]", RegexOptions.Compiled);
+    // Apostrophes and what is typed instead of one. U+2018 is one too, unless it closes a
+    // German quote opened by U+201A in the same line.
+    private static readonly Regex ApostropheAfterName = new(
+        @"\{name\}['\u2019\u00B4`]|(?<!\u201A[^\u2018\n]*)\{name\}\u2018", RegexOptions.Compiled);
 
     /// <summary>
     /// True if the name token is used in a way plain replacement gets wrong in the language.
