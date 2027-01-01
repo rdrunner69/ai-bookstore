@@ -67,7 +67,7 @@ Template tokens gain `{opt:companion}`: closed values only, with each language's
 
 ## 6. Story to name-template service
 `ITemplateProposalService.ProposeAsync(storyKey, protagonist, ct)` uses `IAiClient` (new; `CompleteJsonAsync(instruction, data, schema, ct)`, Ollama implementation over `HttpClient`, local URL only, prompt and body never logged).
-1. The model returns a list of **edits** only, never rewritten text and never character offsets (local models cannot count them). Exactly two shapes; any other field or type refuses the answer:
+1. The model returns a list of **edits** only, never rewritten text and never character offsets (local models cannot count them). Exactly two shapes; any other field or type refuses the whole answer:
    ```json
    {"edits":[
      {"original":"Hans","token":"{name}","occurrences":"all"},
@@ -76,10 +76,13 @@ Template tokens gain `{opt:companion}`: closed values only, with each language's
    ]}
    ```
    - Name: `original` is the protagonist, `occurrences` is always `"all"`.
-   - Gendered word: `context` (1 to 200 characters) is an exact, case-sensitive fragment that stands **once** in the story lines. `occurrence` (from 1) counts the whole-word matches of `original` **inside the context**, not in the story. It is needed only when there is more than one.
+   - Gendered word: `context` (1 to 200 characters) is an exact, case-sensitive fragment that stands **once** in the story lines. It may run across **one** line break (LF or CRLF, read as a space), never across a blank or whitespace-only line, an art line or a number heading. `original` itself must stand on one line. `occurrence` (from 1) counts the whole-word matches of `original` **inside the context**, not in the story. It is needed only when there is more than one.
    - At most 200 edits.
-2. Code finds the positions. Whole words only, judged against the story text, not the cut edges of the context. Art lines (`[art:`) and number headings (a line that is only `12`, `12.` or `12)`; `12.` or `12)` followed by a title without `.!?`; `CHAPTER` plus a number) are invisible to both shapes: never counted, matched or replaced. A context that is missing or stands twice, a word not in it, a missing or wrong `occurrence`, and duplicate or overlapping spans refuse the **whole** answer, and nothing is written. Every byte outside the named spans is copied unchanged.
-3. Validator: token syntax; remaining protagonist names and aliases; remaining gendered words (flag list per language); renders boy, girl, neutral with a short, a long and an s-ending name.
+2. Code finds the positions. Whole words only, judged against the story text, not the cut edges of the context. Art lines (`[art:`) and number headings (a line that is only `12`, `12.` or `12)`; `12.` or `12)` followed by a title without `.!?`; `CHAPTER` plus a number) are invisible to both shapes: never counted, matched or replaced. Every byte outside the named spans, line breaks included, is copied unchanged.
+   - **One bad edit is skipped, the good ones are applied.** Reasons: context missing (`ContextNotFound`) or standing twice (`AmbiguousContext`), word not in it (`OriginalNotInContext`), `occurrence` missing (`AmbiguousOccurrence`) or wrong (`OccurrenceMismatch`), span already taken (`OverlappingSpans`), `BadToken`, `NotReplaceable`. Name edits are placed first, then wording edits in the model's order; a skipped edit takes no span.
+   - **The whole answer is still refused, and nothing is written,** if it is not valid JSON in the shapes above, exceeds a limit (200 edits, 200 context characters), or no name edit succeeds (`NoNameReplaced`).
+   - Skipped edits are listed with their reason, in the model's order, for the editor: `Skipped` in the result (`Edits` holds only the applied ones) and `<storyKey>.skipped.json` in `templates-draft`, `{"skipped":[{"original","token","context","occurrence","reason"}]}`. With nothing skipped there is no such file, and a stale one is removed. An existing draft keeps its draft and list. The list quotes story and model text: it is never logged, never served and never a story.
+3. Validator (on the draft, after skipping): token syntax; remaining protagonist names and aliases; remaining gendered words (flag list per language); renders boy, girl, neutral with a short, a long and an s-ending name.
 4. Editor reviews side by side, edits, approves each span and then the whole. Output is `Draft` in `templates-draft`; **no code path publishes** without an Editor action recorded with who and when.
 
 Header gains `LANG: de|en`; new token `{name:gen}` (German: "Lenas", but "Max’"; English: "Lena's").
