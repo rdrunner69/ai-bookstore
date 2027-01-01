@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Personalise a story</value></data>
+  <data name="Intro" xml:space="preserve"><value>We ask for your child's first name or nickname only to put it into the story you preview. It is not saved.</value></data>
+  <data name="StoryNotFound" xml:space="preserve"><value>We could not find that story. Please choose one from the list.</value></data>
+  <data name="NoTemplates" xml:space="preserve"><value>No stories can be personalised yet.</value></data>
+  <data name="BrowseLibrary" xml:space="preserve"><value>Browse the story library</value></data>
+  <data name="NameLabel" xml:space="preserve"><value>Child's first name or nickname</value></data>
+  <data name="NameError" xml:space="preserve"><value>Please enter a name of up to 30 characters, using letters, spaces, hyphens or apostrophes.</value></data>
+  <data name="WordingLegend" xml:space="preserve"><value>Wording</value></data>
+  <data name="WordingBoy" xml:space="preserve"><value>He / his</value></data>
+  <data name="WordingGirl" xml:space="preserve"><value>She / her</value></data>
+  <data name="WordingNeutral" xml:space="preserve"><value>They / their (no preference)</value></data>
+  <data name="StoryLabel" xml:space="preserve"><value>Story</value></data>
+  <data name="ShowPreview" xml:space="preserve"><value>Show preview</value></data>
+  <data name="DraftMark" xml:space="preserve"><value>draft story, not approved</value></data>
+  <data name="DraftOption" xml:space="preserve"><value>{0} (draft story, not approved)</value></data>
+  <data name="PageNumber" xml:space="preserve"><value>Page {0}</value></data>
+  <data name="ChildPlaceholder" xml:space="preserve"><value>your child</value></data>
+</root>

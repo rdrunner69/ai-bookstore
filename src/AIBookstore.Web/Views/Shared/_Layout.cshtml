@@ -1,32 +1,46 @@
+@using System.Globalization
 @{
     var path = Context.Request.Path.Value;
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var german = culture.StartsWith("de", StringComparison.Ordinal);
+    // Only the library filter is carried over; other query values never reach the page.
+    var ageGroup = Context.Request.Query["ageGroup"].ToString();
+    var returnUrl = ViewData["ReturnUrl"] as string
+        ?? Context.Request.PathBase + Context.Request.Path
+            + (path == "/stories" && ageGroup.Length > 0 ? "?ageGroup=" + Uri.EscapeDataString(ageGroup) : "");
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@culture">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@ViewData["Title"] - AI Bookstore</title>
+    <title>@ViewData["Title"] - @L["Brand"]</title>
     @await Html.PartialAsync("_Styles")
 </head>
 <body>
-    <a class="skip" href="#content">Skip to content</a>
-    <div class="banner">Preview site. Nothing can be bought yet.</div>
+    <a class="skip" href="#content">@L["SkipToContent"]</a>
+    <div class="banner">@L["PreviewBanner"]</div>
     <header>
         <div class="wrap">
-            <span class="brand">AI Bookstore <small>(working name)</small></span>
-            <nav aria-label="Main">
-                <a href="/" aria-current="@(path == "/" ? "page" : null)">Home</a>
-                <a href="/stories" aria-current="@(path == "/stories" ? "page" : null)">Story library</a>
-                <a href="/personalise" aria-current="@(path == "/personalise" ? "page" : null)">Personalise</a>
+            <span class="brand">@L["Brand"] <small>@L["WorkingName"]</small></span>
+            <nav aria-label="@L["NavLabel"]">
+                <a href="/" aria-current="@(path == "/" ? "page" : null)">@L["NavHome"]</a>
+                <a href="/stories" aria-current="@(path == "/stories" ? "page" : null)">@L["NavStories"]</a>
+                <a href="/personalise" aria-current="@(path == "/personalise" ? "page" : null)">@L["NavPersonalise"]</a>
             </nav>
+            <form class="lang" method="post" action="/culture" aria-label="@L["LanguageLabel"]" data-testid="culture-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button type="submit" name="culture" value="@SiteCultures.German" lang="de" aria-current="@(german ? "true" : null)" data-testid="culture-de">@L["LanguageGerman"]</button>
+                <button type="submit" name="culture" value="@SiteCultures.English" lang="en" aria-current="@(german ? null : "true")" data-testid="culture-en">@L["LanguageEnglish"]</button>
+            </form>
         </div>
     </header>
     <main id="content" class="wrap">
         @RenderBody()
     </main>
     <footer>
-        <div class="wrap">This is an early preview. Features described as planned are not built yet.</div>
+        <div class="wrap">@L["Footer"]</div>
     </footer>
 </body>
 </html>

@@ -1,6 +1,7 @@
 using AIBookstore.Application.Stories;
 using AIBookstore.Web.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 
 namespace AIBookstore.Web.Controllers;
 
@@ -13,7 +14,13 @@ public sealed class PersonaliseController : Controller
 {
     private readonly IStoryCatalog _catalog;
 
-    public PersonaliseController(IStoryCatalog catalog) => _catalog = catalog;
+    private readonly IStringLocalizer<Product> _text;
+
+    public PersonaliseController(IStoryCatalog catalog, IStringLocalizer<Product> text)
+    {
+        _catalog = catalog;
+        _text = text;
+    }
 
     // Takes no parameters, so nothing in the address is ever picked up.
     [HttpGet("/personalise")]
@@ -63,7 +70,7 @@ public sealed class PersonaliseController : Controller
     private async Task<IReadOnlyList<StoryChoice>> ChoicesAsync(CancellationToken ct) =>
         (await _catalog.ListAsync(null, ct))
             .Where(s => s.IsTemplate)
-            .Select(s => new StoryChoice(s.Id, PersonaliseViewModel.LabelFor(s.Title), s.IsDraft))
+            .Select(s => new StoryChoice(s.Id, PersonaliseViewModel.LabelFor(s.Title, _text["ChildPlaceholder"]), s.IsDraft))
             .OrderBy(s => s.Label, StringComparer.OrdinalIgnoreCase)
             .ToList();
 }

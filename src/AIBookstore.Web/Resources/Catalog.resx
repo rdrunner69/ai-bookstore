@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="LibraryTitle" xml:space="preserve"><value>Unsere Geschichten</value></data>
+  <data name="AgeReviewNotice" xml:space="preserve"><value>Die Altersgruppen stammen aus der Ablage der Bibliothek. Sie wurden noch nicht von einem Menschen geprüft.</value></data>
+  <data name="PersonaliseLink" xml:space="preserve"><value>Eine Geschichte mit dem Namen Ihres Kindes personalisieren</value></data>
+  <data name="AgeGroupLabel" xml:space="preserve"><value>Altersgruppe</value></data>
+  <data name="AllAgeGroups" xml:space="preserve"><value>Alle Altersgruppen</value></data>
+  <data name="ShowStories" xml:space="preserve"><value>Geschichten anzeigen</value></data>
+  <data name="NoStories" xml:space="preserve"><value>Für diese Auswahl gibt es noch keine Geschichten.</value></data>
+  <data name="SeeAllStories" xml:space="preserve"><value>Alle Geschichten ansehen</value></data>
+  <data name="StoryCountOne" xml:space="preserve"><value>{0} Geschichte</value></data>
+  <data name="StoryCountMany" xml:space="preserve"><value>{0} Geschichten</value></data>
+  <data name="Age_preschool" xml:space="preserve"><value>Vorschulalter</value></data>
+  <data name="Age_class1-4" xml:space="preserve"><value>Klasse 1 bis 4</value></data>
+  <data name="Age_age11-14" xml:space="preserve"><value>11 bis 14 Jahre</value></data>
+  <data name="Age_age15-18" xml:space="preserve"><value>15 bis 18 Jahre</value></data>
+</root>

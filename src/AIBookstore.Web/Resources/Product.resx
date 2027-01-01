@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Geschichte personalisieren</value></data>
+  <data name="Intro" xml:space="preserve"><value>Wir fragen nach dem Vornamen oder Spitznamen Ihres Kindes nur, um ihn in die Geschichte einzusetzen, die Sie probelesen. Er wird nicht gespeichert.</value></data>
+  <data name="StoryNotFound" xml:space="preserve"><value>Diese Geschichte konnten wir nicht finden. Bitte wählen Sie eine aus der Liste.</value></data>
+  <data name="NoTemplates" xml:space="preserve"><value>Noch lässt sich keine Geschichte personalisieren.</value></data>
+  <data name="BrowseLibrary" xml:space="preserve"><value>In der Bibliothek stöbern</value></data>
+  <data name="NameLabel" xml:space="preserve"><value>Vorname oder Spitzname Ihres Kindes</value></data>
+  <data name="NameError" xml:space="preserve"><value>Bitte geben Sie einen Namen mit höchstens 30 Zeichen ein. Erlaubt sind Buchstaben, Leerzeichen, Bindestriche und Apostrophe.</value></data>
+  <data name="WordingLegend" xml:space="preserve"><value>Wortwahl</value></data>
+  <data name="WordingBoy" xml:space="preserve"><value>Er / sein</value></data>
+  <data name="WordingGirl" xml:space="preserve"><value>Sie / ihr</value></data>
+  <data name="WordingNeutral" xml:space="preserve"><value>Neutral (ohne Festlegung)</value></data>
+  <data name="StoryLabel" xml:space="preserve"><value>Geschichte</value></data>
+  <data name="ShowPreview" xml:space="preserve"><value>Vorschau anzeigen</value></data>
+  <data name="DraftMark" xml:space="preserve"><value>Entwurf, noch nicht freigegeben</value></data>
+  <data name="DraftOption" xml:space="preserve"><value>{0} (Entwurf, noch nicht freigegeben)</value></data>
+  <data name="PageNumber" xml:space="preserve"><value>Seite {0}</value></data>
+  <data name="ChildPlaceholder" xml:space="preserve"><value>Ihr Kind</value></data>
+</root>

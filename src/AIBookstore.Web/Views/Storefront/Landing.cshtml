@@ -1,13 +1,13 @@
 @{
-    ViewData["Title"] = "Children's stories";
+    ViewData["Title"] = L["LandingTitle"].Value;
 }
 <div class="two">
     <div>
-        <h1 data-testid="landing-headline">Storybooks we plan to make personal for your child</h1>
-        <p>Today you can browse our story library by age group and preview a story with your child's name in it. Finished books are planned and not built yet.</p>
-        <p><a class="btn" data-testid="landing-library-link" href="/stories">Browse stories</a> <a class="btn" data-testid="landing-personalise-link" href="/personalise">Personalise a story</a></p>
+        <h1 data-testid="landing-headline">@L["LandingHeadline"]</h1>
+        <p>@L["LandingIntro"]</p>
+        <p><a class="btn" data-testid="landing-library-link" href="/stories">@L["BrowseStories"]</a> <a class="btn" data-testid="landing-personalise-link" href="/personalise">@L["PersonaliseStory"]</a></p>
     </div>
-    <svg viewBox="0 0 320 220" width="100%" role="img" aria-label="Illustration of an open book under a sun and hills">
+    <svg viewBox="0 0 320 220" width="100%" role="img" aria-label="@L["IllustrationAlt"]">
         <rect width="320" height="220" rx="16" fill="#DCEFF1"/>
         <circle cx="255" cy="52" r="28" fill="#F2B441"/>
         <path d="M0 160Q80 95 170 150T320 135V220H0Z" fill="#7FB58A"/>
@@ -15,29 +15,29 @@
     </svg>
 </div>
 
-<h2>How we intend it to work</h2>
+<h2>@L["HowTitle"]</h2>
 <ul class="grid">
-    <li class="card"><h3>1. Pick a story</h3><p>Available now: browse the library and filter it by age group.</p></li>
-    <li class="card"><h3>2. Make it theirs</h3><p>Available now as a preview: add a first name, choose the wording and pick a story.</p></li>
-    <li class="card"><h3>3. Look inside</h3><p>Planned: see the cover, dedication and a story page before deciding.</p></li>
+    <li class="card"><h3>@L["Step1Title"]</h3><p>@L["Step1Text"]</p></li>
+    <li class="card"><h3>@L["Step2Title"]</h3><p>@L["Step2Text"]</p></li>
+    <li class="card"><h3>@L["Step3Title"]</h3><p>@L["Step3Text"]</p></li>
 </ul>
 
-<h2>For parents</h2>
+<h2>@L["ParentsTitle"]</h2>
 <ul class="grid">
     <li class="card">
-        <h3>Age suitability</h3>
-        <p>Each story is listed with an age group. These labels are not yet checked by a person, so please check a story yourself before choosing it.</p>
+        <h3>@L["AgeTitle"]</h3>
+        <p>@L["AgeText"]</p>
     </li>
     <li class="card">
-        <h3>Preview first</h3>
-        <p>You can <a href="/personalise">preview the story text</a> now. Pictures, cover and dedication are not built yet.</p>
+        <h3>@L["PreviewTitle"]</h3>
+        <p>@L["PreviewBefore"] <a href="/personalise">@L["PreviewLink"]</a>@L["PreviewAfter"]</p>
     </li>
     <li class="card" data-testid="privacy-note">
-        <h3>Your child's name</h3>
-        <p>The personalise page asks only for a first name or nickname, to show it in the story. It is not saved. We ask for no surname, birthday or photo.</p>
+        <h3>@L["PrivacyTitle"]</h3>
+        <p>@L["PrivacyText"]</p>
     </li>
     <li class="card">
-        <h3>Price</h3>
-        <p>Prices are not set. We intend to show one total, including delivery and tax, before checkout.</p>
+        <h3>@L["PriceTitle"]</h3>
+        <p>@L["PriceText"]</p>
     </li>
 </ul>
