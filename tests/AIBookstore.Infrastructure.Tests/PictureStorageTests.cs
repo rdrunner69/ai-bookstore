@@ -4,6 +4,7 @@ using AIBookstore.Infrastructure.Pictures;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AIBookstore.Infrastructure.Tests;
 
@@ -86,7 +87,7 @@ public sealed class EncryptedPictureStoreTests : IDisposable
     private readonly EncryptedPictureStore _store;
 
     public EncryptedPictureStoreTests() =>
-        _store = new EncryptedPictureStore(new LocalFileStorageService(_root.FullName), _protection);
+        _store = new EncryptedPictureStore(new LocalFileStorageService(_root.FullName), _protection, NullLogger<EncryptedPictureStore>.Instance);
 
     public void Dispose() => _root.Delete(recursive: true);
 
@@ -189,7 +190,7 @@ public sealed class EncryptedPictureStoreTests : IDisposable
     public async Task Another_key_ring_or_a_damaged_wrapped_key_fails()
     {
         var stored = await _store.SaveAsync(SyntheticPictures.Jpeg(), None);
-        var stranger = new EncryptedPictureStore(new LocalFileStorageService(_root.FullName), new EphemeralDataProtectionProvider());
+        var stranger = new EncryptedPictureStore(new LocalFileStorageService(_root.FullName), new EphemeralDataProtectionProvider(), NullLogger<EncryptedPictureStore>.Instance);
 
         var read = await stranger.ReadAsync(stored.StorageKey, stored.WrappedKey, None);
 
@@ -293,6 +294,22 @@ public sealed class StorageRootTests : IDisposable
         }
     }
 
+    // Audit L1: a second spelling of a folder must not get past the checks above.
+    [Theory]
+    [InlineData(@"\\?\")]
+    [InlineData(@"\\.\")]
+    [InlineData(@"\??\")]
+    [InlineData("//?/")]
+    public void A_device_path_root_is_refused(string prefix) =>
+        Assert.Throws<InvalidOperationException>(() => Resolve(prefix + Path.Combine(_webRoot, "files")));
+
+    [Theory]
+    [InlineData(@"\\localhost\C$\files")]
+    [InlineData(@"\\server\share\files")]
+    [InlineData("//localhost/C$/files")]
+    public void A_network_path_root_is_refused(string root) =>
+        Assert.Throws<InvalidOperationException>(() => Resolve(root));
+
     [Fact]
     public void A_relative_root_is_refused() =>
         Assert.Throws<InvalidOperationException>(() => Resolve("files"));
@@ -325,6 +342,7 @@ public sealed class StorageRootTests : IDisposable
     public async Task Registration_gives_an_encrypting_store_that_works()
     {
         var services = Register(("Storage:LocalRoot", Path.Combine(_temp.FullName, "files")));
+        services.AddLogging(); // the web host always has it
         services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
         using var provider = services.BuildServiceProvider(validateScopes: true);
         var store = provider.GetRequiredService<IPictureStore>();
