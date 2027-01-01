@@ -11,7 +11,13 @@ public static class OutlineValidator
     private const string OpenEndingAgeGroup = "age15-18";
 
     public static IReadOnlyList<OutlineFault> Validate(
-        StoryOutline outline, StoryRequest request, GenreDefinition genre)
+        StoryOutline outline, StoryRequest request, GenreDefinition genre) =>
+        ValidatePartial(outline, request, genre, genre.Beats.Count);
+
+    // For an outline built beat by beat: only the beats written so far have a word budget to meet,
+    // and threads have to be closed only after the last one.
+    internal static IReadOnlyList<OutlineFault> ValidatePartial(
+        StoryOutline outline, StoryRequest request, GenreDefinition genre, int beatsWritten)
     {
         var faults = new List<OutlineFault>();
 
@@ -19,9 +25,13 @@ public static class OutlineValidator
         CheckDeclarations(outline, faults);
         CheckText(outline, faults);
         CheckEvents(outline, genre, faults);
-        CheckThreadsClosed(outline, request, faults);
+        if (beatsWritten == genre.Beats.Count)
+        {
+            CheckThreadsClosed(outline, request, faults);
+        }
+
         CheckEventWords(outline, request, faults);
-        CheckBeatWords(outline, genre, faults);
+        CheckBeatWords(outline, genre, beatsWritten, faults);
 
         return faults;
     }
@@ -251,11 +261,12 @@ public static class OutlineValidator
     }
 
     // Each beat stays within 10 % of its share of the target. Whole numbers, so the edge is exact.
-    private static void CheckBeatWords(StoryOutline outline, GenreDefinition genre, List<OutlineFault> faults)
+    private static void CheckBeatWords(
+        StoryOutline outline, GenreDefinition genre, int beatsWritten, List<OutlineFault> faults)
     {
         long shares = genre.Beats.Sum(b => b.Share);
 
-        foreach (var beat in genre.Beats)
+        foreach (var beat in genre.Beats.Take(beatsWritten))
         {
             long words = outline.Events.Where(e => e.BeatId == beat.Id).Sum(e => e.Words);
             long budget = (long)outline.TargetWords * beat.Share;

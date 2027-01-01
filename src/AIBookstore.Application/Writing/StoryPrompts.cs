@@ -1,0 +1,113 @@
+namespace AIBookstore.Application.Writing;
+
+// Fixed rules only; everything about the story travels in the data. Age rules: story-structure.md section 3.
+internal static class StoryPrompts
+{
+    public static string Skeleton(StoryRequest request) => $$"""
+        Plan a children's story. Return the title, premise, theme, characters, places, objects and threads.
+        {{AgeRules(request)}}
+        Exactly one character has the role "hero" and the name {name}. Write {name} literally and use no other braces.
+        Every character's knowsAtStart is empty.
+        Each object has either an ownerId (a character id) or a placeId (a place id), never both.
+        A thread is an open question of the plot. mayStayOpen is true only for an open ending for ages 15 to 18.
+        The interests in the data are optional ideas for the setting or plot.
+        """;
+
+    public static string Beat(StoryRequest request) => $$"""
+        Write the events of one story beat, and any new facts they need, for the outline in the data.
+        {{AgeRules(request)}}
+        Write {name} literally and use no other braces; art uses no braces at all.
+        Use only the character, place, object and thread ids of the data. Give new events and facts new ids.
+        Only a character listed in presentIds may learn or use a fact or use an object.
+        A fact must be learned before it is used. A clue must be shown before it is used.
+        A used object lies at the event's place or belongs to a present character.
+        A thread is opened before it is closed and closed only once. In the last beat, close the open threads.
+        The words of the events add up to the words in the data.
+        Each event has {{Words(request)}} words.
+        """;
+
+    private static string Words(StoryRequest request)
+    {
+        var (min, max) = ParagraphBand.For(request.AgeGroup, request.Language);
+        return $"{min} to {3 * max}";
+    }
+
+    private static string AgeRules(StoryRequest request)
+    {
+        var language = request.Language == "de" ? "German" : "English";
+        var rules = request.AgeGroup switch
+        {
+            "preschool" => """
+                Read-aloud story for preschool children. One problem, three similar tries, a safe return.
+                One hero, one to three others, one or two places.
+                Themes: friendship, family, new things, feelings, bedtime, curiosity.
+                Avoid: death, real danger, lasting fear, irony, flashbacks.
+                """,
+            "class1-4" => """
+                Story for ages 6 to 10. A problem, two or three attempts, a setback, the hero solves it.
+                Two to five characters, two to four places.
+                Themes: school, fairness, courage, animals, discovery, mysteries.
+                Avoid: graphic violence, hopeless endings, shaming morals.
+                """,
+            "age11-14" => """
+                Story for ages 11 to 14. Three acts, a midpoint turn, one subplot, the hero's choice decides.
+                Three to seven characters.
+                Themes: belonging, identity, loyalty, honesty, responsibility, loss handled with support.
+                Avoid: explicit sex, gore, glorified self-harm or drugs.
+                """,
+            _ => """
+                Story for ages 15 to 18. Three or four acts; the inner arc matters as much as the plot.
+                Three to eight characters.
+                Themes: identity, first love, justice, grief, future, moral ambiguity.
+                Avoid: explicit sex, method detail for self-harm, suicide or weapons; hate presented approvingly.
+                """
+        };
+
+        return $"Write every text in {language}.\n{rules}";
+    }
+
+    public const string SkeletonSchema = """
+        {"type":"object","required":["title","premise","theme","characters","places","objects","threads"],
+         "properties":{
+          "title":{"type":"string"},"premise":{"type":"string"},"theme":{"type":"string"},
+          "characters":{"type":"array","items":{"type":"object",
+            "required":["id","name","role","want","fixedTraits","knowsAtStart"],
+            "properties":{"id":{"type":"string"},"name":{"type":"string"},"role":{"type":"string"},
+              "want":{"type":"string"},"fixedTraits":{"type":"array","items":{"type":"string"}},
+              "knowsAtStart":{"type":"array","items":{"type":"string"},"maxItems":0}}}},
+          "places":{"type":"array","items":{"type":"object","required":["id","name","fixedFeatures"],
+            "properties":{"id":{"type":"string"},"name":{"type":"string"},
+              "fixedFeatures":{"type":"array","items":{"type":"string"}}}}},
+          "objects":{"type":"array","items":{"type":"object","required":["id","name","ownerId","placeId"],
+            "properties":{"id":{"type":"string"},"name":{"type":"string"},
+              "ownerId":{"type":["string","null"]},"placeId":{"type":["string","null"]}}}},
+          "threads":{"type":"array","items":{"type":"object","required":["id","question","mayStayOpen"],
+            "properties":{"id":{"type":"string"},"question":{"type":"string"},"mayStayOpen":{"type":"boolean"}}}}}}
+        """;
+
+    public const string BeatSchema = """
+        {"type":"object","required":["events","facts"],
+         "properties":{
+          "events":{"type":"array","items":{"type":"object",
+            "required":["id","beatId","summary","placeId","presentIds","words","art","learns","uses","shows",
+              "usedObjectIds","changes","opens","closes"],
+            "properties":{"id":{"type":"string"},"beatId":{"type":"string"},"summary":{"type":"string"},
+              "placeId":{"type":"string"},"presentIds":{"type":"array","items":{"type":"string"}},
+              "words":{"type":"integer"},"art":{"type":"string"},
+              "learns":{"type":"array","items":{"type":"object","required":["characterId","factId"],
+                "properties":{"characterId":{"type":"string"},"factId":{"type":"string"}}}},
+              "uses":{"type":"array","items":{"type":"object","required":["characterId","factId"],
+                "properties":{"characterId":{"type":"string"},"factId":{"type":"string"}}}},
+              "shows":{"type":"array","items":{"type":"string"}},
+              "usedObjectIds":{"type":"array","items":{"type":"string"}},
+              "changes":{"type":"array","items":{"type":"object",
+                "required":["objectId","ownerId","placeId","destroyed"],
+                "properties":{"objectId":{"type":"string"},"ownerId":{"type":["string","null"]},
+                  "placeId":{"type":["string","null"]},"destroyed":{"type":"boolean"}}}},
+              "opens":{"type":"array","items":{"type":"string"}},
+              "closes":{"type":"array","items":{"type":"string"}}}}},
+          "facts":{"type":"array","items":{"type":"object","required":["id","text","isTrue","isClue"],
+            "properties":{"id":{"type":"string"},"text":{"type":"string"},
+              "isTrue":{"type":"boolean"},"isClue":{"type":"boolean"}}}}}}
+        """;
+}

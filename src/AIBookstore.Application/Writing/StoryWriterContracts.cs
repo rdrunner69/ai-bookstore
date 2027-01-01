@@ -1,0 +1,52 @@
+namespace AIBookstore.Application.Writing;
+
+// Design section 5. The remaining members arrive with slices 3d to 3f.
+public interface IStoryWriter
+{
+    // Skeleton call, then one call per genre beat. Returns a validated outline.
+    Task<StoryDraft> CreateOutlineAsync(StoryRequest request, CancellationToken ct = default);
+}
+
+public interface IStoryGenreCatalog
+{
+    IReadOnlyList<GenreDefinition> Genres { get; }
+    IReadOnlyList<string> Interests { get; }
+}
+
+public sealed record StoryWriterOptions
+{
+    public double CreativeTemperature { get; init; } = 0.7;
+}
+
+public sealed record StoryDraft(
+    StoryRequest Request,
+    StoryOutline Outline,
+    IReadOnlyList<WrittenParagraph> Paragraphs,
+    IReadOnlyList<StoryWarning> Warnings);
+
+public sealed record WrittenParagraph(string EventId, int Index, string Text);
+
+// The codes are defined with the paragraph checks (slice 3d).
+public enum StoryWarningCode
+{
+}
+
+public sealed record StoryWarning(StoryWarningCode Code, string? EventId, int? Paragraph);
+
+// Carries fault codes, ids and a place only: no story text and no model output.
+public sealed class StoryWritingException : Exception
+{
+    public StoryWritingException(string reason, string stage, string? eventId = null, int? paragraphIndex = null)
+        : base($"Story writing failed at {stage}: {reason}")
+    {
+        Reason = reason;
+        Stage = stage;
+        EventId = eventId;
+        ParagraphIndex = paragraphIndex;
+    }
+
+    public string Reason { get; }
+    public string Stage { get; }
+    public string? EventId { get; }
+    public int? ParagraphIndex { get; }
+}
