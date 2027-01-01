@@ -34,6 +34,8 @@ Date 2027-01-01. Based on `feat/issue-5-m1` (1bfc575). Design only. Keeps `loggi
 - Every query filters by `OwnerId`; another user's id returns 404. Child and book ids travel in POST bodies, never in URLs.
 
 ## 3. Catalog, product page, options
+> Updated by `order-design.md`: book size (section 2, not a free option), picture count (3.1), titles per shop language (5).
+
 - `content/catalog/<storyKey>.json` (in git): storyKey (opaque slug), version, status (`Draft|Approved`), language, translationOf?, title, summary, tags, ageGroup, template flag, allowed options, page sizes, provenance (section 5). Missing or invalid metadata, or `Draft`, is not served outside Development.
 - **Controlled tags** (labels in resx): animals, nature, adventure, friendship, bedtime, family, fantasy, fairy-tale, humour, rhyme, seasons. Current library tags are only age + `public-domain`, so tagging is real editorial work.
 - `GET /stories/{storyKey}`: cover, summary, reading age, length, language editions, sample pages (neutral), options; `POST` previews. Name only in the POST body, `no-store`.
@@ -66,6 +68,8 @@ Template tokens gain `{opt:companion}`: closed values only, with each language's
 - **Publish needs** provenance: source URL, retrieval date, author and translator with death years, edition, evidence, reviewer. Editor also checks age fit and dated or cruel content (#34). Preschool labels are wrong today (all 16 are too long even for 64 pages).
 
 ## 6. Story to name-template service
+> Updated by `order-design.md` section 6: one `{name}` token; `{name:gen}` below is dropped.
+
 `ITemplateProposalService.ProposeAsync(storyKey, protagonist, ct)` uses `IAiClient` (new; `CompleteJsonAsync(instruction, data, schema, ct)`, Ollama implementation over `HttpClient`, local URL only, prompt and body never logged).
 1. The model returns a list of **edits** only, never rewritten text and never character offsets (local models cannot count them). Exactly two shapes; any other field or type refuses the whole answer:
    ```json
@@ -95,6 +99,8 @@ Header gains `LANG: de|en`; new token `{name:gen}` (German: "Lenas", but "Max’
 - The model misses mentions, mistakes another "er" for the hero, or misquotes the context. Death or violence reads far worse with one's own child: content check before templating.
 
 ## 7. Every book is exactly 16, 32 or 64 pages
+> Updated by `order-design.md` section 2: the story's length decides the size; only custom stories let the customer choose.
+
 **Definition (Q4):** N = interior PDF pages. The cover is a separate 2-page file (front, back). Interior: page 1 title, page 2 dedication (classics: "This book belongs to" line), pages 3 to N-1 content, page N imprint (rights, source, AI-illustration notice). Content slots **S = N-3 = 13, 29 or 61**.
 
 | Age | Words per text page (en) | Allowed N | Layout |
