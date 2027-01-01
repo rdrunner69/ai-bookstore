@@ -47,7 +47,7 @@ public static class BookPlanner
         }
 
         var text = TextPages(natural, words, limit, slots);
-        return text is null ? Reject(BookRejection.TooShort) : new BookPlan(Layout(text, slots), null);
+        return text is null ? Reject(BookRejection.TooShort) : new BookPlan(PictureCount.Mark(Layout(text, slots), ageGroup), null);
     }
 
     // German words are longer, so a German page holds 15% fewer of them.
@@ -147,7 +147,7 @@ public static class BookPlanner
         var authored = page.ArtNote != ArtNote.Extract(page.Text).ArtNote;
         return (
             page with { Text = head, ArtNote = authored ? page.ArtNote : ArtNote.Extract(head).ArtNote },
-            page with { Text = tail, ArtNote = ArtNote.Extract(tail).ArtNote });
+            page with { Text = tail, ArtNote = ArtNote.Extract(tail).ArtNote, StartsScene = false });
     }
 
     private static int Rank(string wordBefore, int cut, int count)
@@ -180,7 +180,10 @@ public static class BookPlanner
         {
             if (next < text.Count && slot == next * slots / text.Count)
             {
-                pages.Add(new BookPage(BookPageKind.Text, text[next].Text, text[next].ArtNote));
+                pages.Add(new BookPage(BookPageKind.Text, text[next].Text, text[next].ArtNote)
+                {
+                    StartsScene = text[next].StartsScene
+                });
                 next++;
             }
             else

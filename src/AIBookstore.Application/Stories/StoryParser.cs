@@ -17,7 +17,7 @@ public sealed record ParsedStory(string Title, IReadOnlyList<string> Tags, strin
 public static class StoryParser
 {
     private static readonly string[] AgeGroups = ["preschool", "class1-4", "age11-14", "age15-18"];
-    private static readonly string[] HeaderKeys = ["TITLE:", "TAGS:", "AGE:", "KIND:", "LANGUAGE:", "TRANSLATION:", "SOURCE:"];
+    private static readonly string[] HeaderKeys = ["TITLE:", "TAGS:", "AGE:", "KIND:", "LANGUAGE:", "LANG:", "TRANSLATION:", "SOURCE:"];
 
     public static ParsedStory Parse(string fileText)
     {
@@ -51,6 +51,18 @@ public static class StoryParser
         var tags = ReadValue(header, "TAGS:")
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
+        // Story sources say "LANG:" (store design), translated variants "LANGUAGE:".
+        var language = ReadValue(header, "LANGUAGE:");
+        if (language.Length == 0)
+        {
+            language = ReadValue(header, "LANG:");
+        }
+
+        if (language.Length == 0)
+        {
+            language = "en";
+        }
+
         var isTemplate = ReadValue(header, "KIND:") == "template";
         if (isTemplate)
         {
@@ -60,15 +72,14 @@ public static class StoryParser
                 throw new StoryFormatException(StoryFormatReason.BraceInArtNote);
             }
 
-            Personaliser.Validate(title);
-            Personaliser.Validate(body);
+            Personaliser.Validate(title, language);
+            Personaliser.Validate(body, language);
         }
 
-        var language = ReadValue(header, "LANGUAGE:");
         return new ParsedStory(title, tags, age, body)
         {
             IsTemplate = isTemplate,
-            Language = language.Length == 0 ? "en" : language,
+            Language = language,
             IsReviewed = ReadValue(header, "TRANSLATION:") == "reviewed",
             SourceHash = ReadValue(header, "SOURCE:")
         };

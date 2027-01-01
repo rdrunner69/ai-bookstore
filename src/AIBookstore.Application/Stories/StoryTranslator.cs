@@ -300,7 +300,9 @@ public sealed class StoryTranslator
 
         if (TemplateTokens.Count(source) != TemplateTokens.Count(result)
             || source.Count(c => c == '{') != result.Count(c => c == '{')
-            || source.Count(c => c == '}') != result.Count(c => c == '}'))
+            || source.Count(c => c == '}') != result.Count(c => c == '}')
+            // A genitive such as "{name}s" would make the whole variant unloadable.
+            || Personaliser.IsNameMisused(result, language))
         {
             return TranslationFailure.TokensChanged;
         }
@@ -501,6 +503,11 @@ public sealed class StoryTranslator
             var (example, translation) = language == "de"
                 ? ("{His|Her|Their}", "{Seine|Ihre|Seine}")
                 : ("{Seine|Ihre|Seine}", "{His|Her|Their}");
+            if (language == "de")
+            {
+                text.Append(" Never add letters or an apostrophe to {name}: write \"der Ball von {name}\", not a genitive.");
+            }
+
             text.Append(" Copy {name} exactly as it is, never with bars. A token with two bars holds the forms for a boy, ")
                 .Append($"a girl and a neutral child. Keep its braces and bars and translate the three forms into {to}: ")
                 .Append($"{example} becomes {translation}. Never leave {from} words inside a token. ")
