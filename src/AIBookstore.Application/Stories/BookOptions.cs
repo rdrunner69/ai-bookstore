@@ -16,6 +16,9 @@ public static class BookSizes
 
     internal static int[] Allowed(string ageGroup) => ageGroup == "preschool" ? [16, 32] : [16, 32, 64];
 
+    /// <summary>The most text pages any book for the age group holds.</summary>
+    public static int MaxTextPages(string ageGroup) => Allowed(ageGroup)[^1] - FixedPages;
+
     /// <summary>The sizes the planner can actually lay this story out in.</summary>
     public static IReadOnlyList<int> Fitting(
         IReadOnlyList<string> paragraphs, string ageGroup, string language) =>
