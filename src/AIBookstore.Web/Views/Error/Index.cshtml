@@ -6,8 +6,9 @@
     ViewData["Title"] = L[titleKey].Value;
     ViewData["ReturnUrl"] = "/";
 }
-<section class="card" data-testid="error-page">
+<section class="card oops" data-testid="error-page">
+    <svg aria-hidden="true" focusable="false"><use href="#m-8"/></svg>
     <h1>@L[titleKey]</h1>
     <p data-testid="error-message">@L[messageKey]</p>
-    <p><a href="/">@L["BackHome"]</a></p>
+    <p><a class="btn" href="/">@L["BackHome"]</a></p>
 </section>

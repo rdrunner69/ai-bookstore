@@ -21,7 +21,7 @@
   <data name="LandingIntro" xml:space="preserve"><value>Schon heute können Sie in unserer Bibliothek nach Altersgruppen stöbern und eine Geschichte mit dem Namen Ihres Kindes probelesen. Fertige Bücher sind geplant, aber noch nicht erhältlich.</value></data>
   <data name="BrowseStories" xml:space="preserve"><value>Geschichten entdecken</value></data>
   <data name="PersonaliseStory" xml:space="preserve"><value>Geschichte personalisieren</value></data>
-  <data name="IllustrationAlt" xml:space="preserve"><value>Zeichnung eines aufgeschlagenen Buches unter Sonne und Hügeln</value></data>
+  <data name="IllustrationAlt" xml:space="preserve"><value>Zeichnung eines aufgeschlagenen Buches unter Mond und Sternen, mit Hügeln, Baum, Haus, Drachen und Rakete</value></data>
   <data name="HowTitle" xml:space="preserve"><value>So stellen wir es uns vor</value></data>
   <data name="Step1Title" xml:space="preserve"><value>1. Geschichte aussuchen</value></data>
   <data name="Step1Text" xml:space="preserve"><value>Schon möglich: in der Bibliothek stöbern und nach Altersgruppe filtern.</value></data>
@@ -47,4 +47,11 @@
   <data name="RequestErrorTitle" xml:space="preserve"><value>Das hat nicht geklappt</value></data>
   <data name="RequestErrorMessage" xml:space="preserve"><value>Ihre Anfrage konnte nicht verarbeitet werden. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.</value></data>
   <data name="BackHome" xml:space="preserve"><value>Zur Startseite</value></data>
+  <data name="FooterTagline" xml:space="preserve"><value>Geschichten zum Miterleben</value></data>
+  <data name="FooterNavLabel" xml:space="preserve"><value>Menü am Seitenende</value></data>
+  <data name="AgeTilesTitle" xml:space="preserve"><value>Nach Alter stöbern</value></data>
+  <data name="AgeTile_preschool" xml:space="preserve"><value>Zum Vorlesen und Kuscheln</value></data>
+  <data name="AgeTile_class1-4" xml:space="preserve"><value>Für erste Leseabenteuer</value></data>
+  <data name="AgeTile_age11-14" xml:space="preserve"><value>Zum Eintauchen und Mitfiebern</value></data>
+  <data name="AgeTile_age15-18" xml:space="preserve"><value>Für junge Erwachsene</value></data>
 </root>

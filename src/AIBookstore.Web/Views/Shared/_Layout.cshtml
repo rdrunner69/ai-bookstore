@@ -18,11 +18,15 @@
     @await Html.PartialAsync("_Styles")
 </head>
 <body>
+    @await Html.PartialAsync("_Art")
     <a class="skip" href="#content">@L["SkipToContent"]</a>
     <div class="banner">@L["PreviewBanner"]</div>
     <header>
         <div class="wrap">
-            <span class="brand">@L["Brand"] <small>@L["WorkingName"]</small></span>
+            <a class="brand" href="/">
+                <svg aria-hidden="true" focusable="false"><use href="#logo"/></svg>
+                <span>@L["Brand"] <small>@L["WorkingName"]</small></span>
+            </a>
             <nav aria-label="@L["NavLabel"]">
                 <a href="/" aria-current="@(path == "/" ? "page" : null)">@L["NavHome"]</a>
                 <a href="/stories" aria-current="@(path == "/stories" ? "page" : null)">@L["NavStories"]</a>
@@ -40,7 +44,18 @@
         @RenderBody()
     </main>
     <footer>
-        <div class="wrap">@L["Footer"]</div>
+        <div class="wrap">
+            <a class="brand" href="/" style="color:#fff">
+                <svg aria-hidden="true" focusable="false"><use href="#logo"/></svg>
+                <span>@L["Brand"] <small>@L["FooterTagline"]</small></span>
+            </a>
+            <nav aria-label="@L["FooterNavLabel"]">
+                <a href="/">@L["NavHome"]</a>
+                <a href="/stories">@L["NavStories"]</a>
+                <a href="/personalise">@L["NavPersonalise"]</a>
+            </nav>
+            <p>@L["Footer"]</p>
+        </div>
     </footer>
 </body>
 </html>

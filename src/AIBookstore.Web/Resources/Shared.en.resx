@@ -21,7 +21,7 @@
   <data name="LandingIntro" xml:space="preserve"><value>Today you can browse our story library by age group and preview a story with your child's name in it. Finished books are planned and not built yet.</value></data>
   <data name="BrowseStories" xml:space="preserve"><value>Browse stories</value></data>
   <data name="PersonaliseStory" xml:space="preserve"><value>Personalise a story</value></data>
-  <data name="IllustrationAlt" xml:space="preserve"><value>Illustration of an open book under a sun and hills</value></data>
+  <data name="IllustrationAlt" xml:space="preserve"><value>Drawing of an open book under a moon and stars, with hills, a tree, a house, a kite and a rocket</value></data>
   <data name="HowTitle" xml:space="preserve"><value>How we intend it to work</value></data>
   <data name="Step1Title" xml:space="preserve"><value>1. Pick a story</value></data>
   <data name="Step1Text" xml:space="preserve"><value>Available now: browse the library and filter it by age group.</value></data>
@@ -47,4 +47,11 @@
   <data name="RequestErrorTitle" xml:space="preserve"><value>That did not work</value></data>
   <data name="RequestErrorMessage" xml:space="preserve"><value>We could not process your request. Please reload the page and try again.</value></data>
   <data name="BackHome" xml:space="preserve"><value>Back to the home page</value></data>
+  <data name="FooterTagline" xml:space="preserve"><value>Stories to step into</value></data>
+  <data name="FooterNavLabel" xml:space="preserve"><value>Footer menu</value></data>
+  <data name="AgeTilesTitle" xml:space="preserve"><value>Browse by age</value></data>
+  <data name="AgeTile_preschool" xml:space="preserve"><value>For reading aloud and cuddling up</value></data>
+  <data name="AgeTile_class1-4" xml:space="preserve"><value>For first reading adventures</value></data>
+  <data name="AgeTile_age11-14" xml:space="preserve"><value>For diving in and rooting for the hero</value></data>
+  <data name="AgeTile_age15-18" xml:space="preserve"><value>For young adults</value></data>
 </root>
