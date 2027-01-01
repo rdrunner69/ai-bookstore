@@ -162,6 +162,10 @@ public sealed class StoryTranslator
         for (var i = 0; i < result.Count; i++)
         {
             result[i] = Tidy(result[i]);
+            if (language == "de")
+            {
+                result[i] = result[i].Replace('\u00BB', '\u201E').Replace('\u00AB', '\u201C');
+            }
             if (Check(chunk[i], result[i], language, hasTitle && i == 0) is { } failure)
             {
                 throw new StoryTranslationException(failure);

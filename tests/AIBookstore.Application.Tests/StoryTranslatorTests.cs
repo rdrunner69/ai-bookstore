@@ -90,6 +90,17 @@ public class StoryTranslatorTests
         Assert.Contains("{er|sie|es}", variant.Body);
     }
 
+    // One kind of quotation marks in a book, whatever the model picks per request.
+    [Fact]
+    public async Task GermanGuillemets_BecomeTheUsualQuotationMarks()
+    {
+        var ai = new FakeAi { Answer = p => p.Select(x => "\u00BB" + German(x) + "\u00AB").ToArray() };
+
+        var variant = await Translate(ai, Story(Sentence));
+
+        Assert.Equal("\u201E" + German(Sentence) + "\u201C", variant.Body.Trim());
+    }
+
     // Verses come back with their line breaks; a paragraph is one line in the variant.
     [Fact]
     public async Task LineBreaksInAnAnswer_AreJoined()
