@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="LibraryTitle" xml:space="preserve"><value>Unsere Geschichten</value></data>
+  <data name="AgeReviewNotice" xml:space="preserve"><value>Die Altersgruppen stammen aus der Ablage der Bibliothek. Sie wurden noch nicht von einem Menschen geprüft.</value></data>
+  <data name="PersonaliseLink" xml:space="preserve"><value>Eine Geschichte mit dem Namen Ihres Kindes personalisieren</value></data>
+  <data name="AgeGroupLabel" xml:space="preserve"><value>Altersgruppe</value></data>
+  <data name="AllAgeGroups" xml:space="preserve"><value>Alle Altersgruppen</value></data>
+  <data name="ShowStories" xml:space="preserve"><value>Geschichten anzeigen</value></data>
+  <data name="NoStories" xml:space="preserve"><value>Für diese Auswahl gibt es noch keine Geschichten.</value></data>
+  <data name="SeeAllStories" xml:space="preserve"><value>Alle Geschichten ansehen</value></data>
+  <data name="StoryCountOne" xml:space="preserve"><value>{0} Geschichte</value></data>
+  <data name="StoryCountMany" xml:space="preserve"><value>{0} Geschichten</value></data>
+  <data name="Age_preschool" xml:space="preserve"><value>Vorschulalter</value></data>
+  <data name="Age_class1-4" xml:space="preserve"><value>Klasse 1 bis 4</value></data>
+  <data name="Age_age11-14" xml:space="preserve"><value>11 bis 14 Jahre</value></data>
+  <data name="Age_age15-18" xml:space="preserve"><value>15 bis 18 Jahre</value></data>
+  <data name="SearchLabel" xml:space="preserve"><value>Titel, Thema oder Wort suchen</value></data>
+  <data name="SearchButton" xml:space="preserve"><value>Suchen</value></data>
+  <data name="TagLabel" xml:space="preserve"><value>Thema</value></data>
+  <data name="AllTags" xml:space="preserve"><value>Alle Themen</value></data>
+  <data name="NoMatch" xml:space="preserve"><value>Dazu haben wir nichts gefunden. Versuchen Sie es mit einem anderen oder kürzeren Wort.</value></data>
+  <data name="PagerLabel" xml:space="preserve"><value>Weitere Seiten</value></data>
+  <data name="PagerPrevious" xml:space="preserve"><value>Zurück</value></data>
+  <data name="PagerNext" xml:space="preserve"><value>Weiter</value></data>
+  <data name="PageOf" xml:space="preserve"><value>Seite {0} von {1}</value></data>
+  <data name="Tag_animals" xml:space="preserve"><value>Tiere</value></data>
+  <data name="Tag_nature" xml:space="preserve"><value>Natur</value></data>
+  <data name="Tag_adventure" xml:space="preserve"><value>Abenteuer</value></data>
+  <data name="Tag_friendship" xml:space="preserve"><value>Freundschaft</value></data>
+  <data name="Tag_bedtime" xml:space="preserve"><value>Gute Nacht</value></data>
+  <data name="Tag_family" xml:space="preserve"><value>Familie</value></data>
+  <data name="Tag_fantasy" xml:space="preserve"><value>Fantasie</value></data>
+  <data name="Tag_fairy-tale" xml:space="preserve"><value>Märchen</value></data>
+  <data name="Tag_humour" xml:space="preserve"><value>Humor</value></data>
+  <data name="Tag_rhyme" xml:space="preserve"><value>Reime</value></data>
+  <data name="Tag_seasons" xml:space="preserve"><value>Jahreszeiten</value></data>
+</root>

@@ -5,9 +5,11 @@ namespace AIBookstore.Application.Stories;
 
 public static class PageSplitter
 {
-    public static IReadOnlyList<StoryPage> Split(IReadOnlyList<string> paragraphs, string ageGroup)
+    public static IReadOnlyList<StoryPage> Split(IReadOnlyList<string> paragraphs, string ageGroup) =>
+        Split(paragraphs, WordLimit(ageGroup));
+
+    internal static IReadOnlyList<StoryPage> Split(IReadOnlyList<string> paragraphs, int limit)
     {
-        var limit = WordLimit(ageGroup);
         var pages = new List<StoryPage>();
         var text = new StringBuilder();
         var art = new List<string>();
@@ -72,8 +74,14 @@ public static class PageSplitter
                 var joiner = "\n\n";
                 foreach (var sentence in Sentences(paragraph))
                 {
-                    Add(sentence, CountWords(sentence), joiner);
-                    joiner = " ";
+                    // A sentence longer than a whole page is continued word by word on the next one.
+                    var count = CountWords(sentence);
+                    IEnumerable<string> units = count > limit ? Words(sentence) : [sentence];
+                    foreach (var unit in units)
+                    {
+                        Add(unit, CountWords(unit), joiner);
+                        joiner = " ";
+                    }
                 }
             }
         }
@@ -90,7 +98,11 @@ public static class PageSplitter
         return pages;
     }
 
-    private static int WordLimit(string ageGroup) => ageGroup switch
+    // A {a|b|c} token is one unit even when its options contain spaces.
+    private static IEnumerable<string> Words(string text) =>
+        Regex.Matches(text, @"(?:\{[^{}]*\}|[^\s{}]|[{}])+").Select(m => m.Value);
+
+    internal static int WordLimit(string ageGroup) => ageGroup switch
     {
         "preschool" => 40,
         "class1-4" => 90,
@@ -100,7 +112,7 @@ public static class PageSplitter
     };
 
     // A {a|b|c} token counts as its longest option.
-    private static int CountWords(string text)
+    internal static int CountWords(string text)
     {
         var longest = Regex.Replace(
             text,

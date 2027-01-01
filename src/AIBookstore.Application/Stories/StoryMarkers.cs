@@ -9,6 +9,12 @@ internal static class StoryMarkers
     public static readonly Regex SentenceEnd =
         new(@"[.!?][""'\u201C\u201D\u2019\u00BB]*(?=\s|$)(?![^{}]*\})", RegexOptions.Compiled);
 
+    // "12", "12.", "12)"; "12." or "12)" plus a title without sentence punctuation; CHAPTER plus a number.
+    private static readonly Regex NumberHeading = new(
+        @"^(\d+[.)]?|\d+[.)]\s+[^.!?]*|(?i:chapter)\s+(\d+|[IVXLCDM]+)\b.*)$", RegexOptions.Compiled);
+
+    public static bool IsNumberHeading(string line) => NumberHeading.IsMatch(line.Trim());
+
     public static bool IsArtLine(string line) =>
         line.TrimStart().StartsWith("[art:", StringComparison.OrdinalIgnoreCase);
 

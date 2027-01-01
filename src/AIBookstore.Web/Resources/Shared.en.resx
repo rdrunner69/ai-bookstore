@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Brand" xml:space="preserve"><value>AI Bookstore</value></data>
+  <data name="WorkingName" xml:space="preserve"><value>(working name)</value></data>
+  <data name="SkipToContent" xml:space="preserve"><value>Skip to content</value></data>
+  <data name="PreviewBanner" xml:space="preserve"><value>Preview site. Nothing can be bought yet.</value></data>
+  <data name="NavLabel" xml:space="preserve"><value>Main</value></data>
+  <data name="NavHome" xml:space="preserve"><value>Home</value></data>
+  <data name="NavAccount" xml:space="preserve"><value>My account</value></data>
+  <data name="NavStories" xml:space="preserve"><value>Story library</value></data>
+  <data name="NavPersonalise" xml:space="preserve"><value>Personalise</value></data>
+  <data name="LanguageLabel" xml:space="preserve"><value>Language</value></data>
+  <data name="LanguageGerman" xml:space="preserve"><value>Deutsch</value></data>
+  <data name="LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="Footer" xml:space="preserve"><value>This is an early preview. Features described as planned are not built yet.</value></data>
+  <data name="LandingTitle" xml:space="preserve"><value>Children's stories</value></data>
+  <data name="LandingHeadline" xml:space="preserve"><value>Storybooks we plan to make personal for your child</value></data>
+  <data name="LandingIntro" xml:space="preserve"><value>Today you can browse our story library by age group and preview a story with your child's name in it. Finished books are planned and not built yet.</value></data>
+  <data name="BrowseStories" xml:space="preserve"><value>Browse stories</value></data>
+  <data name="PersonaliseStory" xml:space="preserve"><value>Personalise a story</value></data>
+  <data name="IllustrationAlt" xml:space="preserve"><value>Drawing of an open book under a moon and stars, with hills, a tree, a house, a kite and a rocket</value></data>
+  <data name="HowTitle" xml:space="preserve"><value>How we intend it to work</value></data>
+  <data name="Step1Title" xml:space="preserve"><value>1. Pick a story</value></data>
+  <data name="Step1Text" xml:space="preserve"><value>Available now: browse the library and filter it by age group.</value></data>
+  <data name="Step2Title" xml:space="preserve"><value>2. Make it theirs</value></data>
+  <data name="Step2Text" xml:space="preserve"><value>Available now as a preview: add a first name, choose the wording and pick a story.</value></data>
+  <data name="Step3Title" xml:space="preserve"><value>3. Look inside</value></data>
+  <data name="Step3Text" xml:space="preserve"><value>Planned: see the cover, dedication and a story page before deciding.</value></data>
+  <data name="ParentsTitle" xml:space="preserve"><value>For parents</value></data>
+  <data name="AgeTitle" xml:space="preserve"><value>Age suitability</value></data>
+  <data name="AgeText" xml:space="preserve"><value>Each story is listed with an age group. These labels are not yet checked by a person, so please check a story yourself before choosing it.</value></data>
+  <data name="PreviewTitle" xml:space="preserve"><value>Preview first</value></data>
+  <data name="PreviewBefore" xml:space="preserve"><value>You can</value></data>
+  <data name="PreviewLink" xml:space="preserve"><value>preview the story text</value></data>
+  <data name="PreviewAfter" xml:space="preserve"><value> now. Pictures, cover and dedication are not built yet.</value></data>
+  <data name="PrivacyTitle" xml:space="preserve"><value>Your child's name</value></data>
+  <data name="PrivacyText" xml:space="preserve"><value>The personalise page asks only for a first name or nickname, to show it in the story. It is not saved. We ask for no surname, birthday or photo.</value></data>
+  <data name="PriceTitle" xml:space="preserve"><value>Price</value></data>
+  <data name="PriceText" xml:space="preserve"><value>Prices are not set. We intend to show one total, including delivery and tax, before checkout.</value></data>
+  <data name="NotFoundTitle" xml:space="preserve"><value>Page not found</value></data>
+  <data name="NotFoundMessage" xml:space="preserve"><value>Sorry, this page does not exist. There may be a typo in the address.</value></data>
+  <data name="ServerErrorTitle" xml:space="preserve"><value>Something went wrong</value></data>
+  <data name="ServerErrorMessage" xml:space="preserve"><value>An error occurred on our side. Please try again in a moment.</value></data>
+  <data name="RequestErrorTitle" xml:space="preserve"><value>That did not work</value></data>
+  <data name="RequestErrorMessage" xml:space="preserve"><value>We could not process your request. Please reload the page and try again.</value></data>
+  <data name="BackHome" xml:space="preserve"><value>Back to the home page</value></data>
+  <data name="FooterTagline" xml:space="preserve"><value>Stories to step into</value></data>
+  <data name="FooterNavLabel" xml:space="preserve"><value>Footer menu</value></data>
+  <data name="AgeTilesTitle" xml:space="preserve"><value>Browse by age</value></data>
+  <data name="AgeTile_preschool" xml:space="preserve"><value>For reading aloud and cuddling up</value></data>
+  <data name="AgeTile_class1-4" xml:space="preserve"><value>For first reading adventures</value></data>
+  <data name="AgeTile_age11-14" xml:space="preserve"><value>For diving in and rooting for the hero</value></data>
+  <data name="AgeTile_age15-18" xml:space="preserve"><value>For young adults</value></data>
+  <data name="SearchLabel" xml:space="preserve"><value>Search stories</value></data>
+  <data name="SearchButton" xml:space="preserve"><value>Search</value></data>
+</root>

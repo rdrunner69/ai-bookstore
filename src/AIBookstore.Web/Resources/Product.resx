@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="PageTitle" xml:space="preserve"><value>Geschichte personalisieren</value></data>
+  <data name="Intro" xml:space="preserve"><value>Wir fragen nach dem Vornamen oder Spitznamen Ihres Kindes nur, um ihn in die Geschichte einzusetzen, die Sie probelesen. Er wird nicht gespeichert.</value></data>
+  <data name="StoryNotFound" xml:space="preserve"><value>Diese Geschichte konnten wir nicht finden. Bitte wählen Sie eine aus der Liste.</value></data>
+  <data name="NoTemplates" xml:space="preserve"><value>Noch lässt sich keine Geschichte personalisieren.</value></data>
+  <data name="BrowseLibrary" xml:space="preserve"><value>In der Bibliothek stöbern</value></data>
+  <data name="NameLabel" xml:space="preserve"><value>Vorname oder Spitzname Ihres Kindes</value></data>
+  <data name="NameError" xml:space="preserve"><value>Bitte geben Sie einen Namen mit höchstens 30 Zeichen ein. Erlaubt sind Buchstaben, Leerzeichen, Bindestriche und Apostrophe.</value></data>
+  <data name="WordingLegend" xml:space="preserve"><value>Wortwahl</value></data>
+  <data name="WordingBoy" xml:space="preserve"><value>Er / sein</value></data>
+  <data name="WordingGirl" xml:space="preserve"><value>Sie / ihr</value></data>
+  <data name="WordingNeutral" xml:space="preserve"><value>Neutral (ohne Festlegung)</value></data>
+  <data name="StoryLabel" xml:space="preserve"><value>Geschichte</value></data>
+  <data name="ShowPreview" xml:space="preserve"><value>Vorschau anzeigen</value></data>
+  <data name="DraftMark" xml:space="preserve"><value>Entwurf, noch nicht freigegeben</value></data>
+  <data name="DraftOption" xml:space="preserve"><value>{0} (Entwurf, noch nicht freigegeben)</value></data>
+  <data name="PageNumber" xml:space="preserve"><value>Seite {0}</value></data>
+  <data name="ChildPlaceholder" xml:space="preserve"><value>Ihr Kind</value></data>
+  <data name="Breadcrumbs" xml:space="preserve"><value>Sie sind hier</value></data>
+  <data name="WordCount" xml:space="preserve"><value>{0:N0} Wörter</value></data>
+  <data name="SizesTitle" xml:space="preserve"><value>Mögliche Buchgrößen</value></data>
+  <data name="Pages" xml:space="preserve"><value>{0} Seiten</value></data>
+  <data name="NoSize" xml:space="preserve"><value>Für die Länge dieser Geschichte passt derzeit keine Buchgröße.</value></data>
+  <data name="SampleTitle" xml:space="preserve"><value>Leseprobe</value></data>
+  <data name="OptionsTitle" xml:space="preserve"><value>Ihr Buch gestalten</value></data>
+  <data name="OptionsNote" xml:space="preserve"><value>Bücher können noch nicht bestellt werden. Die Auswahl zeigt, was geplant ist, und wird nicht gespeichert.</value></data>
+  <data name="PageCountLabel" xml:space="preserve"><value>Seitenzahl</value></data>
+  <data name="CoverThemeLabel" xml:space="preserve"><value>Farbwelt des Einbands</value></data>
+  <data name="PleaseChoose" xml:space="preserve"><value>Bitte wählen</value></data>
+  <data name="Cover_forest" xml:space="preserve"><value>Wald</value></data>
+  <data name="Cover_space" xml:space="preserve"><value>Weltall</value></data>
+  <data name="Cover_ocean" xml:space="preserve"><value>Meer</value></data>
+  <data name="Cover_castle" xml:space="preserve"><value>Schloss</value></data>
+  <data name="Cover_meadow" xml:space="preserve"><value>Wiese</value></data>
+  <data name="DedicationLabel" xml:space="preserve"><value>Widmung</value></data>
+  <data name="NoDedication" xml:space="preserve"><value>Keine Widmung</value></data>
+  <data name="Dedication_love" xml:space="preserve"><value>Für dich, mit ganz viel Liebe.</value></data>
+  <data name="Dedication_adventure" xml:space="preserve"><value>Auf viele gemeinsame Abenteuer!</value></data>
+  <data name="Dedication_dream" xml:space="preserve"><value>Träum groß und lies weiter.</value></data>
+  <data name="LargePrint" xml:space="preserve"><value>Große Schrift</value></data>
+  <data name="OpenPersonalise" xml:space="preserve"><value>Zur Seite „Personalisieren“</value></data>
+  <data name="ProductNotFoundTitle" xml:space="preserve"><value>Geschichte nicht gefunden</value></data>
+  <data name="ProductNotFoundMessage" xml:space="preserve"><value>Diese Geschichte gibt es hier nicht. In der Bibliothek finden Sie viele andere.</value></data>
+</root>

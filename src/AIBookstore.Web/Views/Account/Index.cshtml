@@ -1,0 +1,48 @@
+@model AccountViewModel
+@inject IStringLocalizer<Account> T
+@{
+    ViewData["Title"] = T["AccountTitle"].Value;
+}
+<div data-testid="account-page">
+    <div class="intro account">
+        <h1>@T["AccountTitle"]</h1>
+        <p>@T["SignedInAs"] <strong data-testid="account-email">@Model.Email</strong></p>
+        <p class="actions"><a class="btn" href="/account/children">@T["ToChildren"]</a></p>
+    </div>
+
+    @if (Model.ErrorKey is not null)
+    {
+        <p class="card alert account" role="alert" data-testid="account-error">@T[Model.ErrorKey]</p>
+    }
+
+    <form class="card personalise account" method="post" action="/account" data-testid="account-form">
+        @Html.AntiForgeryToken()
+        <div>
+            <label for="displayName">@T["DisplayName"]</label>
+            <input id="displayName" name="displayName" type="text" value="@Model.DisplayName" maxlength="50" autocomplete="off" />
+        </div>
+        <button type="submit">@T["Save"]</button>
+    </form>
+
+    <form class="card personalise account" method="post" action="/account/export" data-testid="export-form">
+        @Html.AntiForgeryToken()
+        <p>@T["ExportText"]</p>
+        <button type="submit">@T["ExportButton"]</button>
+    </form>
+
+    <form class="card personalise account" method="post" action="/account/logout" data-testid="logout-form">
+        @Html.AntiForgeryToken()
+        <button type="submit">@T["LogoutButton"]</button>
+    </form>
+
+    <form class="card personalise account" method="post" action="/account/delete" data-testid="delete-account-form">
+        @Html.AntiForgeryToken()
+        <h2>@T["DeleteTitle"]</h2>
+        <p>@T["DeleteText"]</p>
+        <div>
+            <label for="deletePassword">@T["Password"]</label>
+            <input id="deletePassword" name="password" type="password" maxlength="128" autocomplete="current-password" required />
+        </div>
+        <button class="cta" type="submit">@T["DeleteButton"]</button>
+    </form>
+</div>

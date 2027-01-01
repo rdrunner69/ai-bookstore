@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Brand" xml:space="preserve"><value>AI Bookstore</value></data>
+  <data name="WorkingName" xml:space="preserve"><value>(Arbeitstitel)</value></data>
+  <data name="SkipToContent" xml:space="preserve"><value>Zum Inhalt springen</value></data>
+  <data name="PreviewBanner" xml:space="preserve"><value>Vorschau-Seite. Hier kann noch nichts gekauft werden.</value></data>
+  <data name="NavLabel" xml:space="preserve"><value>Hauptmenü</value></data>
+  <data name="NavHome" xml:space="preserve"><value>Startseite</value></data>
+  <data name="NavAccount" xml:space="preserve"><value>Mein Konto</value></data>
+  <data name="NavStories" xml:space="preserve"><value>Geschichten</value></data>
+  <data name="NavPersonalise" xml:space="preserve"><value>Personalisieren</value></data>
+  <data name="LanguageLabel" xml:space="preserve"><value>Sprache</value></data>
+  <data name="LanguageGerman" xml:space="preserve"><value>Deutsch</value></data>
+  <data name="LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="Footer" xml:space="preserve"><value>Dies ist eine frühe Vorschau. Was als geplant beschrieben ist, gibt es noch nicht.</value></data>
+  <data name="LandingTitle" xml:space="preserve"><value>Geschichten für Kinder</value></data>
+  <data name="LandingHeadline" xml:space="preserve"><value>Geplant: Bücher, in denen Ihr Kind die Geschichte miterlebt</value></data>
+  <data name="LandingIntro" xml:space="preserve"><value>Schon heute können Sie in unserer Bibliothek nach Altersgruppen stöbern und eine Geschichte mit dem Namen Ihres Kindes probelesen. Fertige Bücher sind geplant, aber noch nicht erhältlich.</value></data>
+  <data name="BrowseStories" xml:space="preserve"><value>Geschichten entdecken</value></data>
+  <data name="PersonaliseStory" xml:space="preserve"><value>Geschichte personalisieren</value></data>
+  <data name="IllustrationAlt" xml:space="preserve"><value>Zeichnung eines aufgeschlagenen Buches unter Mond und Sternen, mit Hügeln, Baum, Haus, Drachen und Rakete</value></data>
+  <data name="HowTitle" xml:space="preserve"><value>So stellen wir es uns vor</value></data>
+  <data name="Step1Title" xml:space="preserve"><value>1. Geschichte aussuchen</value></data>
+  <data name="Step1Text" xml:space="preserve"><value>Schon möglich: in der Bibliothek stöbern und nach Altersgruppe filtern.</value></data>
+  <data name="Step2Title" xml:space="preserve"><value>2. Zur eigenen machen</value></data>
+  <data name="Step2Text" xml:space="preserve"><value>Schon als Vorschau möglich: Vornamen eingeben, Wortwahl festlegen und eine Geschichte aussuchen.</value></data>
+  <data name="Step3Title" xml:space="preserve"><value>3. Hineinschauen</value></data>
+  <data name="Step3Text" xml:space="preserve"><value>Geplant: Umschlag, Widmung und eine Seite der Geschichte ansehen, bevor Sie sich entscheiden.</value></data>
+  <data name="ParentsTitle" xml:space="preserve"><value>Für Eltern</value></data>
+  <data name="AgeTitle" xml:space="preserve"><value>Passend zum Alter</value></data>
+  <data name="AgeText" xml:space="preserve"><value>Zu jeder Geschichte ist eine Altersgruppe angegeben. Diese Angaben hat noch kein Mensch geprüft. Bitte lesen Sie eine Geschichte deshalb selbst, bevor Sie sie auswählen.</value></data>
+  <data name="PreviewTitle" xml:space="preserve"><value>Erst probelesen</value></data>
+  <data name="PreviewBefore" xml:space="preserve"><value>Sie können schon jetzt</value></data>
+  <data name="PreviewLink" xml:space="preserve"><value>den Text einer Geschichte ansehen</value></data>
+  <data name="PreviewAfter" xml:space="preserve"><value>. Bilder, Umschlag und Widmung gibt es noch nicht.</value></data>
+  <data name="PrivacyTitle" xml:space="preserve"><value>Der Name Ihres Kindes</value></data>
+  <data name="PrivacyText" xml:space="preserve"><value>Zum Personalisieren fragen wir nur nach einem Vornamen oder Spitznamen, um ihn in der Geschichte zu zeigen. Er wird nicht gespeichert. Nach Nachname, Geburtstag oder Foto fragen wir nicht.</value></data>
+  <data name="PriceTitle" xml:space="preserve"><value>Preis</value></data>
+  <data name="PriceText" xml:space="preserve"><value>Die Preise stehen noch nicht fest. Vor dem Bezahlen möchten wir Ihnen einen Gesamtpreis inklusive Versand und Steuern zeigen.</value></data>
+  <data name="NotFoundTitle" xml:space="preserve"><value>Seite nicht gefunden</value></data>
+  <data name="NotFoundMessage" xml:space="preserve"><value>Diese Seite gibt es leider nicht. Vielleicht hat sich in der Adresse ein Tippfehler eingeschlichen.</value></data>
+  <data name="ServerErrorTitle" xml:space="preserve"><value>Da ist etwas schiefgelaufen</value></data>
+  <data name="ServerErrorMessage" xml:space="preserve"><value>Bei uns ist ein Fehler aufgetreten. Bitte versuchen Sie es gleich noch einmal.</value></data>
+  <data name="RequestErrorTitle" xml:space="preserve"><value>Das hat nicht geklappt</value></data>
+  <data name="RequestErrorMessage" xml:space="preserve"><value>Ihre Anfrage konnte nicht verarbeitet werden. Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.</value></data>
+  <data name="BackHome" xml:space="preserve"><value>Zur Startseite</value></data>
+  <data name="FooterTagline" xml:space="preserve"><value>Geschichten zum Miterleben</value></data>
+  <data name="FooterNavLabel" xml:space="preserve"><value>Menü am Seitenende</value></data>
+  <data name="AgeTilesTitle" xml:space="preserve"><value>Nach Alter stöbern</value></data>
+  <data name="AgeTile_preschool" xml:space="preserve"><value>Zum Vorlesen und Kuscheln</value></data>
+  <data name="AgeTile_class1-4" xml:space="preserve"><value>Für erste Leseabenteuer</value></data>
+  <data name="AgeTile_age11-14" xml:space="preserve"><value>Zum Eintauchen und Mitfiebern</value></data>
+  <data name="AgeTile_age15-18" xml:space="preserve"><value>Für junge Erwachsene</value></data>
+  <data name="SearchLabel" xml:space="preserve"><value>Geschichten suchen</value></data>
+  <data name="SearchButton" xml:space="preserve"><value>Suchen</value></data>
+</root>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve"><value>Meine Kinder</value></data>
+  <data name="Intro" xml:space="preserve"><value>Sie können bis zu {0} Kinderprofile anlegen. Ein Spitzname genügt.</value></data>
+  <data name="BackToAccount" xml:space="preserve"><value>Zurück zum Konto</value></data>
+  <data name="Nickname" xml:space="preserve"><value>Spitzname</value></data>
+  <data name="BirthYear" xml:space="preserve"><value>Geburtsjahr</value></data>
+  <data name="Wording" xml:space="preserve"><value>Anrede in Geschichten</value></data>
+  <data name="Wording_neutral" xml:space="preserve"><value>Neutral</value></data>
+  <data name="Wording_boy" xml:space="preserve"><value>Junge</value></data>
+  <data name="Wording_girl" xml:space="preserve"><value>Mädchen</value></data>
+  <data name="Edit" xml:space="preserve"><value>Ändern</value></data>
+  <data name="Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="Delete" xml:space="preserve"><value>Profil löschen</value></data>
+  <data name="PasswordToDelete" xml:space="preserve"><value>Ihr Passwort zur Bestätigung</value></data>
+  <data name="AddTitle" xml:space="preserve"><value>Kind hinzufügen</value></data>
+  <data name="Notice" xml:space="preserve"><value>Wir speichern Spitzname (verschlüsselt), Geburtsjahr und Anrede, um Geschichten zu personalisieren. Sie können die Einwilligung jederzeit widerrufen. Dann werden alle Kinderprofile gelöscht.</value></data>
+  <data name="Consent" xml:space="preserve"><value>Ich bin für dieses Kind sorgeberechtigt und willige ein, dass diese Angaben gespeichert werden.</value></data>
+  <data name="AddButton" xml:space="preserve"><value>Kind speichern</value></data>
+  <data name="Full" xml:space="preserve"><value>Sie haben die Höchstzahl von {0} Kinderprofilen erreicht.</value></data>
+  <data name="WithdrawTitle" xml:space="preserve"><value>Einwilligung widerrufen</value></data>
+  <data name="WithdrawText" xml:space="preserve"><value>Alle Kinderprofile werden sofort gelöscht.</value></data>
+  <data name="WithdrawButton" xml:space="preserve"><value>Widerrufen und Profile löschen</value></data>
+  <data name="Error_Nickname" xml:space="preserve"><value>Bitte geben Sie einen Spitznamen mit 1 bis 30 Zeichen ein.</value></data>
+  <data name="Error_BirthYear" xml:space="preserve"><value>Bitte geben Sie ein Geburtsjahr ein. Das Kind darf höchstens 18 Jahre alt sein.</value></data>
+  <data name="Error_Wording" xml:space="preserve"><value>Bitte wählen Sie eine der angebotenen Anreden.</value></data>
+  <data name="Error_ConsentMissing" xml:space="preserve"><value>Ohne Ihre Einwilligung speichern wir nichts.</value></data>
+  <data name="Error_LimitReached" xml:space="preserve"><value>Mehr Kinderprofile sind nicht möglich.</value></data>
+  <data name="Error_Password" xml:space="preserve"><value>Das Passwort ist nicht richtig. Das Profil wurde nicht gelöscht.</value></data>
+</root>

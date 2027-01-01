@@ -1,40 +1,111 @@
 @model StoryLibraryViewModel
+@using AIBookstore.Application.Stories
+@inject IStringLocalizer<Catalog> T
 @{
-    ViewData["Title"] = "Story library";
-    var count = Model.Stories.Count;
+    ViewData["Title"] = T["LibraryTitle"].Value;
+    var countKey = Model.Total == 1 ? "StoryCountOne" : "StoryCountMany";
+    // An age group without a label is shown as filed.
+    string AgeLabel(string value) => StoryLibraryViewModel.AgeGroups.Contains(value) ? T["Age_" + value].Value : value;
+    var searching = Model.Query.Length > 0;
 }
-<h1>Story library</h1>
-<p data-testid="age-review-notice">Age groups come from how the library is filed. They have not yet been checked by a person.</p>
-<p><a href="/personalise" data-testid="library-personalise-link">Personalise a story with your child's name</a></p>
+<div class="intro">
+    <h1>@T["LibraryTitle"]</h1>
+    <p data-testid="age-review-notice">@T["AgeReviewNotice"]</p>
+    <p><a class="btn cta" href="/personalise" data-testid="library-personalise-link">@T["PersonaliseLink"]</a></p>
+</div>
+
+<form class="filter" method="post" action="/stories" role="search">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="ageGroup" value="@Model.AgeGroup" />
+    <input type="hidden" name="tag" value="@Model.Tag" />
+    <div class="wide">
+        <label for="q">@T["SearchLabel"]</label>
+        <input id="q" type="search" name="q" value="@Model.Query" maxlength="100" autocomplete="off" data-testid="search-input" />
+    </div>
+    <button type="submit">@T["SearchButton"]</button>
+</form>
 
 <form class="filter" method="get" action="/stories">
     <div>
-        <label for="ageGroup">Age group</label>
+        <label for="ageGroup">@T["AgeGroupLabel"]</label>
         <select id="ageGroup" name="ageGroup">
-            <option value="">All age groups</option>
-            @foreach (var band in StoryLibraryViewModel.Bands)
+            <option value="">@T["AllAgeGroups"]</option>
+            @foreach (var band in StoryLibraryViewModel.AgeGroups)
             {
-                <option value="@band.Value" selected="@(band.Value == Model.AgeGroup)">@band.Label</option>
+                <option value="@band" selected="@(band == Model.AgeGroup)">@AgeLabel(band)</option>
             }
         </select>
     </div>
-    <button type="submit">Show stories</button>
+    <div>
+        <label for="tag">@T["TagLabel"]</label>
+        <select id="tag" name="tag" data-testid="tag-filter">
+            <option value="">@T["AllTags"]</option>
+            @foreach (var tag in StoryTags.Controlled)
+            {
+                <option value="@tag" selected="@(tag == Model.Tag)">@T["Tag_" + tag]</option>
+            }
+        </select>
+    </div>
+    <button type="submit">@T["ShowStories"]</button>
 </form>
 
-@if (count == 0)
+@if (Model.Total == 0)
 {
-    <p class="card" data-testid="story-empty">No stories to show for this choice. <a href="/stories">See all stories</a>.</p>
+    <div class="card oops" data-testid="story-empty">
+        <svg aria-hidden="true" focusable="false"><use href="#m-8"/></svg>
+        <p>@(searching ? T["NoMatch"] : T["NoStories"])</p>
+        <p><a class="btn" href="/stories">@T["SeeAllStories"]</a></p>
+    </div>
 }
 else
 {
-    <p>@count @(count == 1 ? "story" : "stories")</p>
-    <ul class="grid" data-testid="story-list">
+    <p>@T[countKey, Model.Total]</p>
+    <ul class="grid books" data-testid="story-list">
         @foreach (var story in Model.Stories)
         {
-            <li class="card" data-testid="story-item">
-                <h2 data-testid="story-title">@story.Title</h2>
-                <span class="tag">@StoryLibraryViewModel.LabelFor(story.AgeGroup)</span>
+            <li class="card book" data-testid="story-item">
+                <a href="@StoryLibraryViewModel.ProductUrl(story.Id)" data-testid="story-link">
+                    @await Html.PartialAsync("_Cover", CoverArt.For(story.Id))
+                    <h2 data-testid="story-title">@story.Title</h2>
+                </a>
+                <span class="tag">@AgeLabel(story.AgeGroup)</span>
             </li>
         }
     </ul>
+}
+
+@if (Model.PageCount > 1)
+{
+    <nav class="pager" aria-label="@T["PagerLabel"]">
+        @if (searching)
+        {
+            <form method="post" action="/stories">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="q" value="@Model.Query" />
+                <input type="hidden" name="ageGroup" value="@Model.AgeGroup" />
+                <input type="hidden" name="tag" value="@Model.Tag" />
+                @if (Model.Page > 1)
+                {
+                    <button type="submit" name="page" value="@(Model.Page - 1)" data-testid="pager-prev">@T["PagerPrevious"]</button>
+                }
+                <span>@T["PageOf", Model.Page, Model.PageCount]</span>
+                @if (Model.Page < Model.PageCount)
+                {
+                    <button type="submit" name="page" value="@(Model.Page + 1)" data-testid="pager-next">@T["PagerNext"]</button>
+                }
+            </form>
+        }
+        @if (!searching && Model.Page > 1)
+        {
+            <a class="btn" href="@Model.PageUrl(Model.Page - 1)" data-testid="pager-prev">@T["PagerPrevious"]</a>
+        }
+        @if (!searching)
+        {
+            <span>@T["PageOf", Model.Page, Model.PageCount]</span>
+        }
+        @if (!searching && Model.Page < Model.PageCount)
+        {
+            <a class="btn" href="@Model.PageUrl(Model.Page + 1)" data-testid="pager-next">@T["PagerNext"]</a>
+        }
+    </nav>
 }

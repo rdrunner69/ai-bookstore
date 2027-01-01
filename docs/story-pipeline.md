@@ -44,7 +44,8 @@ Why not rewrite classics automatically: "he" may mean the hero, the wolf or the 
 - `ChildName` is a small class, not a string. `TryCreate` accepts 1-30 characters after trimming: letters, combining marks, spaces, hyphens, apostrophes. `ToString()` returns `***`; the value is read only through `Reveal()` (a method, so destructuring and JSON serialisation do not see it).
 - Never log the name, the request, personalised text or the PDF, in any mode. No name in exceptions, file names, URLs, image prompts, cache keys or PDF metadata.
 - Never print or log `ex.Message` from personalising or rendering: library messages can quote page text. Report the exception type only.
-- Not stored in any database. It lives for one request; the PDF goes to a caller-supplied stream. .NET cannot reliably wipe strings, so we only drop references.
+- Guest personalising: not stored in any database. A child profile saved in a signed-in account stores the nickname encrypted, only with the parent's consent (`store-v2-design.md` section 2).
+- For guests the name lives for one request; the PDF goes to a caller-supplied stream. .NET cannot reliably wipe strings, so we only drop references.
 - Web (#42, #43): send by POST, never in a query string; `Cache-Control: no-store` on preview and download; no server copy by default.
 - The tool reads the name from a prompt or redirected stdin, never an argument (shell history, process list). Its output file is the parent's to delete.
 - Tests and examples use invented names.

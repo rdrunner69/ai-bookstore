@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="RegisterTitle" xml:space="preserve"><value>Konto anlegen</value></data>
+  <data name="RegisterIntro" xml:space="preserve"><value>Konten sind für Erwachsene. Ein Kind braucht kein eigenes Konto.</value></data>
+  <data name="Email" xml:space="preserve"><value>E-Mail-Adresse</value></data>
+  <data name="Password" xml:space="preserve"><value>Passwort</value></data>
+  <data name="ConfirmPassword" xml:space="preserve"><value>Passwort wiederholen</value></data>
+  <data name="PasswordRules" xml:space="preserve"><value>Mindestens 10 Zeichen mit Großbuchstabe, Kleinbuchstabe, Ziffer und Sonderzeichen.</value></data>
+  <data name="Adult" xml:space="preserve"><value>Ich bin mindestens 18 Jahre alt.</value></data>
+  <data name="RegisterButton" xml:space="preserve"><value>Konto anlegen</value></data>
+  <data name="HaveAccount" xml:space="preserve"><value>Sie haben schon ein Konto? Hier anmelden</value></data>
+  <data name="PasswordLength" xml:space="preserve"><value>Bitte geben Sie ein Passwort mit höchstens 128 Zeichen ein.</value></data>
+  <data name="PasswordsDiffer" xml:space="preserve"><value>Die beiden Passwörter stimmen nicht überein.</value></data>
+  <data name="AdultRequired" xml:space="preserve"><value>Bitte bestätigen Sie, dass Sie erwachsen sind.</value></data>
+  <data name="MailFailed" xml:space="preserve"><value>Die Bestätigungsmail konnte nicht versendet werden. Es wurde kein Konto angelegt.</value></data>
+  <data name="DoneTitle" xml:space="preserve"><value>Fast geschafft</value></data>
+  <data name="DoneText" xml:space="preserve"><value>Wenn die Adresse neu ist, haben wir eine Bestätigungsmail geschickt. Bitte öffnen Sie den Link darin.</value></data>
+  <data name="DoneOutbox" xml:space="preserve"><value>Testbetrieb: Es wird keine Mail verschickt. Sie liegt als Datei in diesem Ordner:</value></data>
+  <data name="ToLogin" xml:space="preserve"><value>Zur Anmeldung</value></data>
+  <data name="ConfirmTitle" xml:space="preserve"><value>E-Mail-Bestätigung</value></data>
+  <data name="ConfirmDone" xml:space="preserve"><value>Ihre Adresse ist bestätigt. Sie können sich jetzt anmelden.</value></data>
+  <data name="ConfirmFailed" xml:space="preserve"><value>Dieser Bestätigungslink ist ungültig oder abgelaufen.</value></data>
+  <data name="LoginTitle" xml:space="preserve"><value>Anmelden</value></data>
+  <data name="LoginIntro" xml:space="preserve"><value>Melden Sie sich mit Ihrer E-Mail-Adresse an.</value></data>
+  <data name="LoginFailed" xml:space="preserve"><value>Anmeldung nicht möglich. Prüfen Sie Adresse und Passwort und ob Sie Ihre Adresse schon bestätigt haben.</value></data>
+  <data name="LoginLocked" xml:space="preserve"><value>Zu viele Fehlversuche. Das Konto ist für 15 Minuten gesperrt.</value></data>
+  <data name="LoginButton" xml:space="preserve"><value>Anmelden</value></data>
+  <data name="NoAccount" xml:space="preserve"><value>Noch kein Konto? Jetzt anlegen</value></data>
+  <data name="AccountTitle" xml:space="preserve"><value>Mein Konto</value></data>
+  <data name="SignedInAs" xml:space="preserve"><value>Angemeldet als</value></data>
+  <data name="ToChildren" xml:space="preserve"><value>Meine Kinder</value></data>
+  <data name="DisplayName" xml:space="preserve"><value>Ihr Anzeigename (freiwillig)</value></data>
+  <data name="Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="DisplayNameInvalid" xml:space="preserve"><value>Der Anzeigename darf höchstens 50 Zeichen lang sein.</value></data>
+  <data name="ExportText" xml:space="preserve"><value>Laden Sie alle zu Ihrem Konto gespeicherten Daten als Datei herunter.</value></data>
+  <data name="ExportButton" xml:space="preserve"><value>Meine Daten herunterladen</value></data>
+  <data name="LogoutButton" xml:space="preserve"><value>Abmelden</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Konto löschen</value></data>
+  <data name="DeleteText" xml:space="preserve"><value>Ihr Konto und alle Kinderprofile werden sofort und endgültig gelöscht.</value></data>
+  <data name="DeleteButton" xml:space="preserve"><value>Konto endgültig löschen</value></data>
+  <data name="WrongPassword" xml:space="preserve"><value>Das Passwort ist nicht richtig. Nach mehreren Fehlversuchen ist das Konto vorübergehend gesperrt.</value></data>
+  <data name="Identity_DefaultError" xml:space="preserve"><value>Das hat nicht geklappt. Bitte versuchen Sie es erneut.</value></data>
+  <data name="Identity_InvalidEmail" xml:space="preserve"><value>Bitte geben Sie eine gültige E-Mail-Adresse ein.</value></data>
+  <data name="Identity_PasswordTooShort" xml:space="preserve"><value>Das Passwort braucht mindestens {0} Zeichen.</value></data>
+  <data name="Identity_PasswordRequiresDigit" xml:space="preserve"><value>Das Passwort braucht mindestens eine Ziffer.</value></data>
+  <data name="Identity_PasswordRequiresLower" xml:space="preserve"><value>Das Passwort braucht mindestens einen Kleinbuchstaben.</value></data>
+  <data name="Identity_PasswordRequiresUpper" xml:space="preserve"><value>Das Passwort braucht mindestens einen Großbuchstaben.</value></data>
+  <data name="Identity_PasswordRequiresNonAlphanumeric" xml:space="preserve"><value>Das Passwort braucht mindestens ein Sonderzeichen.</value></data>
+  <data name="Identity_PasswordRequiresUniqueChars" xml:space="preserve"><value>Das Passwort braucht mindestens {0} verschiedene Zeichen.</value></data>
+</root>

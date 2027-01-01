@@ -1,0 +1,108 @@
+@using AIBookstore.Application.Accounts
+@model ChildrenViewModel
+@inject IStringLocalizer<Family> T
+@{
+    ViewData["Title"] = T["Title"].Value;
+}
+<div class="intro account">
+    <h1>@T["Title"]</h1>
+    <p>@T["Intro", ChildProfileRules.MaxChildren]</p>
+    <p><a href="/account">@T["BackToAccount"]</a></p>
+</div>
+
+@if (Model.ErrorKey is not null)
+{
+    <p class="card alert account" role="alert" data-testid="child-error">@T[Model.ErrorKey]</p>
+}
+
+@foreach (var child in Model.Children)
+{
+    <section class="card account" data-testid="child-item">
+        <h2 data-testid="child-nickname">@child.Nickname</h2>
+        <p>@T["BirthYear"]: <span data-testid="child-birthyear">@child.BirthYear</span> · @T["Wording_" + child.Wording]</p>
+        <details>
+            <summary>@T["Edit"]</summary>
+            <form class="personalise" method="post" action="/account/children/edit" data-testid="child-edit-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@child.Id" />
+                <div>
+                    <label for="nickname-@child.Id.GetHashCode()">@T["Nickname"]</label>
+                    <input id="nickname-@child.Id.GetHashCode()" name="nickname" type="text" value="@child.Nickname" maxlength="30" autocomplete="off" required />
+                </div>
+                <div>
+                    <label for="birthYear-@child.Id.GetHashCode()">@T["BirthYear"]</label>
+                    <input id="birthYear-@child.Id.GetHashCode()" name="birthYear" type="number" value="@child.BirthYear" min="@(Model.CurrentYear - ChildProfileRules.MaxAge)" max="@Model.CurrentYear" required />
+                </div>
+                <div>
+                    <label for="wording-@child.Id.GetHashCode()">@T["Wording"]</label>
+                    <select id="wording-@child.Id.GetHashCode()" name="wording">
+                        @foreach (var wording in ChildProfileRules.Wordings)
+                        {
+                            <option value="@wording" selected="@(wording == child.Wording)">@T["Wording_" + wording]</option>
+                        }
+                    </select>
+                </div>
+                <button type="submit">@T["Save"]</button>
+            </form>
+        </details>
+        <details>
+            <summary>@T["Delete"]</summary>
+            <form class="personalise" method="post" action="/account/children/delete" data-testid="child-delete-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@child.Id" />
+                <div>
+                    <label for="password-@child.Id.GetHashCode()">@T["PasswordToDelete"]</label>
+                    <input id="password-@child.Id.GetHashCode()" name="password" type="password" maxlength="128" autocomplete="current-password" required />
+                </div>
+                <button class="cta" type="submit">@T["Delete"]</button>
+            </form>
+        </details>
+    </section>
+}
+
+@if (Model.Children.Count < ChildProfileRules.MaxChildren)
+{
+    <form class="card personalise account" method="post" action="/account/children" data-testid="child-add-form">
+        @Html.AntiForgeryToken()
+        <h2>@T["AddTitle"]</h2>
+        <div>
+            <label for="nickname">@T["Nickname"]</label>
+            <input id="nickname" name="nickname" type="text" maxlength="30" autocomplete="off" required />
+        </div>
+        <div>
+            <label for="birthYear">@T["BirthYear"]</label>
+            <input id="birthYear" name="birthYear" type="number" min="@(Model.CurrentYear - ChildProfileRules.MaxAge)" max="@Model.CurrentYear" required />
+        </div>
+        <div>
+            <label for="wording">@T["Wording"]</label>
+            <select id="wording" name="wording">
+                @foreach (var wording in ChildProfileRules.Wordings)
+                {
+                    <option value="@wording">@T["Wording_" + wording]</option>
+                }
+            </select>
+        </div>
+        @if (!Model.HasConsent)
+        {
+            <div class="check">
+                <p>@T["Notice"]</p>
+                <label><input name="consent" type="checkbox" value="true" required data-testid="child-consent" /> <span>@T["Consent"]</span></label>
+            </div>
+        }
+        <button class="cta" type="submit">@T["AddButton"]</button>
+    </form>
+}
+else
+{
+    <p class="card account">@T["Full", ChildProfileRules.MaxChildren]</p>
+}
+
+@if (Model.HasConsent)
+{
+    <form class="card personalise account" method="post" action="/account/consent/withdraw" data-testid="consent-withdraw-form">
+        @Html.AntiForgeryToken()
+        <h2>@T["WithdrawTitle"]</h2>
+        <p>@T["WithdrawText"]</p>
+        <button type="submit">@T["WithdrawButton"]</button>
+    </form>
+}

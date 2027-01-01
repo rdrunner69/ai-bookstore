@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using AIBookstore.Application.Logging;
 using AIBookstore.Application.Stories;
@@ -17,6 +18,12 @@ public sealed class FileStoryCatalog : IStoryCatalog
     private readonly ILogService<FileStoryCatalog> _log;
 
     private readonly bool _allowDrafts;
+
+    // Parsed files by resolved path. An entry counts only while time and size are unchanged.
+    // The draft and link checks are not cached: they run on every request.
+    private readonly ConcurrentDictionary<string, Parsed> _cache = new(StringComparer.FromComparison(PathComparison));
+
+    private sealed record Parsed(DateTime Written, long Length, ParsedStory? Story, StoryFormatReason? Reason);
 
     /// <param name="allowDrafts">
     /// Serve stories in or under a folder named templates-draft. Only for Development.
@@ -111,12 +118,19 @@ public sealed class FileStoryCatalog : IStoryCatalog
                 return null;
             }
 
-            var story = StoryParser.Parse(await File.ReadAllTextAsync(path, ct));
-            return new StoryInfo(id, story.Title, story.AgeGroup, story.IsTemplate) { IsDraft = draft };
-        }
-        catch (StoryFormatException ex)
-        {
-            _log.Warning("Story {StoryId} skipped: {Reason}", id, ex.Reason);
+            var parsed = await ParseAsync(path, ct);
+            if (parsed.Story is not { } story)
+            {
+                _log.Warning("Story {StoryId} skipped: {Reason}", id, parsed.Reason!.Value);
+                return null;
+            }
+
+            return new StoryInfo(id, story.Title, story.AgeGroup, story.IsTemplate)
+            {
+                IsDraft = draft,
+                Tags = story.Tags,
+                Body = story.Body
+            };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -124,6 +138,32 @@ public sealed class FileStoryCatalog : IStoryCatalog
         }
 
         return null;
+    }
+
+    private async Task<Parsed> ParseAsync(string path, CancellationToken ct)
+    {
+        // Taken before reading, so a change during the read is picked up next time.
+        var file = new FileInfo(path);
+        var written = file.LastWriteTimeUtc;
+        var length = file.Length;
+        if (_cache.TryGetValue(path, out var known) && known.Written == written && known.Length == length)
+        {
+            return known;
+        }
+
+        var text = await File.ReadAllTextAsync(path, ct);
+        Parsed parsed;
+        try
+        {
+            parsed = new Parsed(written, length, StoryParser.Parse(text), null);
+        }
+        catch (StoryFormatException ex)
+        {
+            parsed = new Parsed(written, length, null, ex.Reason);
+        }
+
+        _cache[path] = parsed;
+        return parsed;
     }
 
     // Ids are relative, '/'-separated names: no traversal, drive, stream or rooted forms.

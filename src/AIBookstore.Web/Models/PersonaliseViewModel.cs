@@ -21,10 +21,10 @@ public sealed record PersonaliseViewModel(IReadOnlyList<StoryChoice> Stories)
     public BookPreview? Preview { get; init; }
 
     // A title for the story list, before any name is known.
-    public static string LabelFor(string title)
+    public static string LabelFor(string title, string childPlaceholder)
     {
         var label = Regex.Replace(title, @"\{[^{}|]*\|[^{}|]*\|([^{}|]*)\}", "$1")
-            .Replace("{name}", "your child", StringComparison.Ordinal);
+            .Replace("{name}", childPlaceholder, StringComparison.Ordinal);
         return label.Length == 0 ? label : char.ToUpperInvariant(label[0]) + label[1..];
     }
 }

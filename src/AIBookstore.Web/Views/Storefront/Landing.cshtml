@@ -1,43 +1,72 @@
+@inject IStringLocalizer<Catalog> C
 @{
-    ViewData["Title"] = "Children's stories";
+    ViewData["Title"] = L["LandingTitle"].Value;
 }
-<div class="two">
+<div class="hero">
     <div>
-        <h1 data-testid="landing-headline">Storybooks we plan to make personal for your child</h1>
-        <p>Today you can browse our story library by age group and preview a story with your child's name in it. Finished books are planned and not built yet.</p>
-        <p><a class="btn" data-testid="landing-library-link" href="/stories">Browse stories</a> <a class="btn" data-testid="landing-personalise-link" href="/personalise">Personalise a story</a></p>
+        <h1 data-testid="landing-headline">@L["LandingHeadline"]</h1>
+        <p>@L["LandingIntro"]</p>
+        <p class="actions"><a class="btn cta" data-testid="landing-library-link" href="/stories">@L["BrowseStories"]</a> <a class="btn second" data-testid="landing-personalise-link" href="/personalise">@L["PersonaliseStory"]</a></p>
     </div>
-    <svg viewBox="0 0 320 220" width="100%" role="img" aria-label="Illustration of an open book under a sun and hills">
-        <rect width="320" height="220" rx="16" fill="#DCEFF1"/>
-        <circle cx="255" cy="52" r="28" fill="#F2B441"/>
-        <path d="M0 160Q80 95 170 150T320 135V220H0Z" fill="#7FB58A"/>
-        <path d="M60 120Q110 100 160 125V195Q110 172 60 188ZM160 125Q210 100 260 120V188Q210 172 160 195Z" fill="#fff" stroke="#1F2440" stroke-width="3"/>
+    <svg viewBox="0 0 400 300" role="img" aria-label="@L["IllustrationAlt"]">
+        <rect width="400" height="300" fill="#2E3A75"/>
+        <circle cx="40" cy="40" r="3" fill="#fff"/><circle cx="110" cy="26" r="2" fill="#fff"/><circle cx="196" cy="52" r="3" fill="#fff"/><circle cx="262" cy="22" r="2" fill="#fff"/><circle cx="372" cy="112" r="3" fill="#fff"/><circle cx="30" cy="128" r="2" fill="#fff"/>
+        <use href="#m-0" x="298" y="18" width="76" height="76"/>
+        <use href="#m-4" x="34" y="44" width="92" height="92" transform="rotate(28 80 90)"/>
+        <use href="#m-6" x="222" y="62" width="70" height="82"/>
+        <use href="#m-1" x="150" y="64" width="44" height="44"/>
+        <path d="M0 212q90-62 200-22t200-26v136H0Z" fill="#4C9A6A"/>
+        <path d="M0 252q110-42 220-8t180-14v70H0Z" fill="#7CC486"/>
+        <use href="#m-3" x="4" y="150" width="90" height="100"/>
+        <use href="#m-9" x="322" y="160" width="72" height="72"/>
+        <path d="M92 196q58-24 108 8 50-32 108-8v76q-58-18-108 10-50-28-108-10Z" fill="#E4572E" stroke="#1F2440" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M102 188q54-22 98 10 44-32 98-10v72q-54-16-98 12-44-28-98-12Z" fill="#FFFDF6" stroke="#1F2440" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M200 198v74M120 208q32-8 62 8M120 226q32-8 62 8M120 244q32-8 62 8M218 216q30-16 62-8M218 234q30-16 62-8M218 252q30-16 62-8" fill="none" stroke="#1F2440" stroke-width="3" stroke-linecap="round"/>
+        <use href="#m-1" x="184" y="138" width="34" height="34"/>
+        <circle cx="160" cy="164" r="5" fill="#FFD766"/><circle cx="246" cy="172" r="4" fill="#FFD766"/><circle cx="134" cy="142" r="3" fill="#FFD766"/>
     </svg>
 </div>
 
-<h2>How we intend it to work</h2>
-<ul class="grid">
-    <li class="card"><h3>1. Pick a story</h3><p>Available now: browse the library and filter it by age group.</p></li>
-    <li class="card"><h3>2. Make it theirs</h3><p>Available now as a preview: add a first name, choose the wording and pick a story.</p></li>
-    <li class="card"><h3>3. Look inside</h3><p>Planned: see the cover, dedication and a story page before deciding.</p></li>
+<h2>@L["AgeTilesTitle"]</h2>
+<ul class="ages">
+    @{
+        var motifs = new Dictionary<string, int> { ["preschool"] = 5, ["class1-4"] = 2, ["age11-14"] = 7, ["age15-18"] = 4 };
+    }
+    @foreach (var band in StoryLibraryViewModel.AgeGroups)
+    {
+        <li>
+            <a href="/stories?ageGroup=@band" data-testid="age-tile-@band">
+                <svg aria-hidden="true" focusable="false"><use href="#m-@(motifs.GetValueOrDefault(band))"/></svg>
+                <strong>@C["Age_" + band]</strong>
+                <span>@L["AgeTile_" + band]</span>
+            </a>
+        </li>
+    }
 </ul>
 
-<h2>For parents</h2>
-<ul class="grid">
+<h2>@L["HowTitle"]</h2>
+<ul class="grid steps">
+    <li class="card"><h3>@L["Step1Title"]</h3><p>@L["Step1Text"]</p></li>
+    <li class="card"><h3>@L["Step2Title"]</h3><p>@L["Step2Text"]</p></li>
+    <li class="card"><h3>@L["Step3Title"]</h3><p>@L["Step3Text"]</p></li>
+</ul>
+
+<h2>@L["ParentsTitle"]</h2>
+<ul class="grid parents">
     <li class="card">
-        <h3>Age suitability</h3>
-        <p>Each story is listed with an age group. These labels are not yet checked by a person, so please check a story yourself before choosing it.</p>
+        <h3>@L["AgeTitle"]</h3>
+        <p>@L["AgeText"]</p>
     </li>
     <li class="card">
-        <h3>Preview first</h3>
-        <p>You can <a href="/personalise">preview the story text</a> now. Pictures, cover and dedication are not built yet.</p>
+        <h3>@L["PreviewTitle"]</h3>
+        <p>@L["PreviewBefore"] <a href="/personalise">@L["PreviewLink"]</a>@L["PreviewAfter"]</p>
     </li>
     <li class="card" data-testid="privacy-note">
-        <h3>Your child's name</h3>
-        <p>The personalise page asks only for a first name or nickname, to show it in the story. It is not saved. We ask for no surname, birthday or photo.</p>
+        <h3>@L["PrivacyTitle"]</h3>
+        <p>@L["PrivacyText"]</p>
     </li>
     <li class="card">
-        <h3>Price</h3>
-        <p>Prices are not set. We intend to show one total, including delivery and tax, before checkout.</p>
+        <h3>@L["PriceTitle"]</h3>
+        <p>@L["PriceText"]</p>
     </li>
 </ul>

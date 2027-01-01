@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using AIBookstore.Application;
 using AIBookstore.Application.Logging;
 using AIBookstore.Application.Stories;
+using AIBookstore.Infrastructure.Ai;
 using AIBookstore.Infrastructure.Logging;
 using AIBookstore.Infrastructure.Stories;
 
@@ -23,6 +25,64 @@ namespace AIBookstore.Infrastructure
             return services;
         }
 
+        /// <summary>Ollama on this machine. A URL of any other machine is refused.</summary>
+        public static IServiceCollection AddAiClient(this IServiceCollection services, IConfiguration configuration)
+        {
+            var url = configuration["Ollama:BaseUrl"] is { Length: > 0 } configured
+                ? configured
+                : "http://localhost:11434";
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var baseUrl)
+                || (baseUrl.Scheme != Uri.UriSchemeHttp && baseUrl.Scheme != Uri.UriSchemeHttps)
+                || !baseUrl.IsLoopback)
+            {
+                throw new ArgumentException("Ollama:BaseUrl must be a local http address.", nameof(configuration));
+            }
+
+            var model = configuration["Ollama:Model"] is { Length: > 0 } name ? name : "qwen3:14b";
+
+            services.AddOutboundLogging();
+            services.AddHttpClient(nameof(OllamaAiClient), client =>
+                {
+                    client.BaseAddress = baseUrl;
+                    client.Timeout = TimeSpan.FromMinutes(10);
+                })
+                // No redirect or proxy may carry story text elsewhere.
+                .ConfigurePrimaryHttpMessageHandler((handler, _) =>
+                {
+                    if (handler is HttpClientHandler client)
+                    {
+                        client.AllowAutoRedirect = false;
+                        client.UseProxy = false;
+                    }
+                    else if (handler is SocketsHttpHandler sockets)
+                    {
+                        sockets.AllowAutoRedirect = false;
+                        sockets.UseProxy = false;
+                    }
+                });
+            services.AddTransient<IAiClient>(sp => new OllamaAiClient(
+                sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(OllamaAiClient)), model));
+
+            return services;
+        }
+
+        /// <summary>
+        /// Story to name-template drafts. Needs a story catalog and an IAiClient.
+        /// </summary>
+        public static IServiceCollection AddTemplateProposals(this IServiceCollection services, string draftPath)
+        {
+            var folder = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(draftPath)));
+            if (!folder.Equals("templates-draft", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException("Drafts go to a folder named templates-draft.", nameof(draftPath));
+            }
+
+            services.AddScoped<ITemplateProposalService>(sp =>
+                ActivatorUtilities.CreateInstance<TemplateProposalService>(sp, draftPath));
+
+            return services;
+        }
+
         /// <summary>File-based story catalog. Needs no database.</summary>
         public static IServiceCollection AddStoryCatalog(
             this IServiceCollection services,
@@ -33,6 +93,7 @@ namespace AIBookstore.Infrastructure
             // Registers ILogService<>; safe to call more than once.
             services.AddOutboundLogging();
 
+            services.AddSingleton<IStorySearch, StorySearch>();
             services.AddSingleton<IStoryCatalog>(sp =>
             {
                 var log = sp.GetRequiredService<ILogService<FileStoryCatalog>>();

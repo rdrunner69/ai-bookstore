@@ -44,12 +44,15 @@ public sealed class ReviewFindingsTests : IDisposable
         Write("docs/templates-draft/nested/deeper-draft.txt", "Deepwell");
         var other = setting == "Stories:TemplatePath" ? "Stories:LibraryPath" : "Stories:TemplatePath";
 
-        return WebTestHost.Start("Normal", b =>
+        var host = WebTestHost.Start("Normal", b =>
         {
             b.UseEnvironment(environment);
             b.UseSetting(setting, Folder(configured));
             b.UseSetting(other, Folder("approved"));
         });
+        // The draft labels asserted below are the English ones.
+        host.Client.UseEnglish();
+        return host;
     }
 
     private static async Task<(HttpStatusCode Status, string Raw, IHtmlDocument Document)> Read(
@@ -92,7 +95,7 @@ public sealed class ReviewFindingsTests : IDisposable
     public async Task DraftStory_OutsideDevelopment_IsNeverServed(string environment, string setting, string configured)
     {
         using var host = StartDraftHost(environment, setting, configured);
-        using var client = host.CreateClientFor(Origin);
+        using var client = host.CreateClientFor(Origin).UseEnglish();
         Assert.Equal(environment, host.Services.GetRequiredService<IHostEnvironment>().EnvironmentName);
         string[] approved = configured == "docs" ? ["approved-tale", "kite-day"] : ["approved-tale"];
 

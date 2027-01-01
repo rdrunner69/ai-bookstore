@@ -1,0 +1,14 @@
+@model int
+@{
+    var prefix = Model == 404 ? "NotFound" : Model >= 500 ? "ServerError" : "RequestError";
+    var titleKey = prefix + "Title";
+    var messageKey = prefix + "Message";
+    ViewData["Title"] = L[titleKey].Value;
+    ViewData["ReturnUrl"] = "/";
+}
+<section class="card oops" data-testid="error-page">
+    <svg aria-hidden="true" focusable="false"><use href="#m-8"/></svg>
+    <h1>@L[titleKey]</h1>
+    <p data-testid="error-message">@L[messageKey]</p>
+    <p><a class="btn" href="/">@L["BackHome"]</a></p>
+</section>

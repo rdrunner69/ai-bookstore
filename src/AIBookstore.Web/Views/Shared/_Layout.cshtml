@@ -1,32 +1,79 @@
+@using System.Globalization
+@inject AIBookstore.Web.Accounts.AccountsFeature Accounts
 @{
     var path = Context.Request.Path.Value;
+    var culture = CultureInfo.CurrentUICulture.Name;
+    var german = culture.StartsWith("de", StringComparison.Ordinal);
+    // Only the library filter is carried over; other query values never reach the page.
+    var filters = string.Join('&', new[] { "ageGroup", "tag" }
+        .Select(name => (Name: name, Value: Context.Request.Query[name].ToString()))
+        .Where(f => f.Value.Length > 0)
+        .Select(f => f.Name + "=" + Uri.EscapeDataString(f.Value)));
+    var returnUrl = ViewData["ReturnUrl"] as string
+        ?? Context.Request.PathBase + Context.Request.Path
+            + (path == "/stories" && filters.Length > 0 ? "?" + filters : "");
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@culture">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@ViewData["Title"] - AI Bookstore</title>
+    <title>@ViewData["Title"] - @L["Brand"]</title>
     @await Html.PartialAsync("_Styles")
 </head>
 <body>
-    <a class="skip" href="#content">Skip to content</a>
-    <div class="banner">Preview site. Nothing can be bought yet.</div>
+    @await Html.PartialAsync("_Art")
+    <a class="skip" href="#content">@L["SkipToContent"]</a>
+    <div class="banner">@L["PreviewBanner"]</div>
     <header>
         <div class="wrap">
-            <span class="brand">AI Bookstore <small>(working name)</small></span>
-            <nav aria-label="Main">
-                <a href="/" aria-current="@(path == "/" ? "page" : null)">Home</a>
-                <a href="/stories" aria-current="@(path == "/stories" ? "page" : null)">Story library</a>
-                <a href="/personalise" aria-current="@(path == "/personalise" ? "page" : null)">Personalise</a>
+            <a class="brand" href="/">
+                <svg aria-hidden="true" focusable="false"><use href="#logo"/></svg>
+                <span>@L["Brand"] <small>@L["WorkingName"]</small></span>
+            </a>
+            <nav aria-label="@L["NavLabel"]">
+                <a href="/" aria-current="@(path == "/" ? "page" : null)">@L["NavHome"]</a>
+                <a href="/stories" aria-current="@(path == "/stories" ? "page" : null)">@L["NavStories"]</a>
+                <a href="/personalise" aria-current="@(path == "/personalise" ? "page" : null)">@L["NavPersonalise"]</a>
+                @if (Accounts.Enabled)
+                {
+                    <a href="/account" aria-current="@(path?.StartsWith("/account", StringComparison.OrdinalIgnoreCase) == true ? "page" : null)" data-testid="nav-account">@L["NavAccount"]</a>
+                }
             </nav>
+            @* The library has its own, labelled search box. *@
+            @if (path != "/stories")
+            {
+                <form class="find" method="post" action="/stories" role="search">
+                    @Html.AntiForgeryToken()
+                    <label class="sr" for="header-q">@L["SearchLabel"]</label>
+                    <input id="header-q" type="search" name="q" maxlength="100" autocomplete="off" placeholder="@L["SearchLabel"]" />
+                    <button type="submit">@L["SearchButton"]</button>
+                </form>
+            }
+            <form class="lang" method="post" action="/culture" aria-label="@L["LanguageLabel"]" data-testid="culture-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button type="submit" name="culture" value="@SiteCultures.German" lang="de" aria-current="@(german ? "true" : null)" data-testid="culture-de">@L["LanguageGerman"]</button>
+                <button type="submit" name="culture" value="@SiteCultures.English" lang="en" aria-current="@(german ? null : "true")" data-testid="culture-en">@L["LanguageEnglish"]</button>
+            </form>
         </div>
     </header>
     <main id="content" class="wrap">
         @RenderBody()
     </main>
     <footer>
-        <div class="wrap">This is an early preview. Features described as planned are not built yet.</div>
+        <div class="wrap">
+            <a class="brand" href="/" style="color:#fff">
+                <svg aria-hidden="true" focusable="false"><use href="#logo"/></svg>
+                <span>@L["Brand"] <small>@L["FooterTagline"]</small></span>
+            </a>
+            <nav aria-label="@L["FooterNavLabel"]">
+                <a href="/">@L["NavHome"]</a>
+                <a href="/stories">@L["NavStories"]</a>
+                <a href="/personalise">@L["NavPersonalise"]</a>
+            </nav>
+            <p>@L["Footer"]</p>
+        </div>
     </footer>
 </body>
 </html>

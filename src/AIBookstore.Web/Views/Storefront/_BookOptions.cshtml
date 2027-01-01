@@ -1,0 +1,41 @@
+@using AIBookstore.Application.Stories
+@model BookOptions
+@inject IStringLocalizer<Product> T
+@if (Model.PageCounts.Count > 0)
+{
+    <div data-testid="option-page-count">
+        <label for="pageCount">@T["PageCountLabel"]</label>
+        <select id="pageCount" name="pageCount">
+            @foreach (var size in Model.PageCounts)
+            {
+                <option value="@size">@T["Pages", size]</option>
+            }
+        </select>
+    </div>
+}
+<div data-testid="option-cover-theme">
+    <label for="coverTheme">@T["CoverThemeLabel"]</label>
+    <select id="coverTheme" name="coverTheme">
+        <option value="">@T["PleaseChoose"]</option>
+        @foreach (var theme in BookOptions.CoverThemes)
+        {
+            <option value="@theme">@T["Cover_" + theme]</option>
+        }
+    </select>
+</div>
+<div data-testid="option-dedication">
+    <label for="dedication">@T["DedicationLabel"]</label>
+    <select id="dedication" name="dedication">
+        <option value="">@T["NoDedication"]</option>
+        @foreach (var dedication in BookOptions.Dedications)
+        {
+            <option value="@dedication">@T["Dedication_" + dedication]</option>
+        }
+    </select>
+</div>
+@if (Model.LargePrint)
+{
+    <div class="check" data-testid="option-large-print">
+        <label><input type="checkbox" name="largePrint" value="true" /> @T["LargePrint"]</label>
+    </div>
+}
