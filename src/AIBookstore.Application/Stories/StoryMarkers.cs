@@ -13,10 +13,18 @@ internal static class StoryMarkers
     private static readonly Regex NumberHeading = new(
         @"^(\d+[.)]?|\d+[.)]\s+[^.!?]*|(?i:chapter)\s+(\d+|[IVXLCDM]+)\b.*)$", RegexOptions.Compiled);
 
+    private const string Chapter = @"^((chapter|kapitel)\s+(\d+|[IVXLCDM]+)\b|\d+\.\s*kapitel\b)";
+
     private static readonly Regex ChapterHeading = new(
-        @"^(chapter|kapitel)\s+(\d+|[IVXLCDM]+)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        Chapter, RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    // A chapter line with at most a short title and no sentence: the chapter text comes after it.
+    private static readonly Regex HeadingOnly = new(
+        Chapter + @"[.:)]?([ \t]+[^\s.!?]+){0,8}$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     public static bool IsChapterHeading(string line) => ChapterHeading.IsMatch(line.Trim());
+
+    public static bool IsHeadingOnly(string paragraph) => HeadingOnly.IsMatch(paragraph.Trim());
 
     public static bool IsNumberHeading(string line) => NumberHeading.IsMatch(line.Trim());
 

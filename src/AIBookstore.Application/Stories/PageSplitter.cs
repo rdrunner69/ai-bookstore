@@ -33,7 +33,8 @@ public static class PageSplitter
             startsScene = false;
         }
 
-        void Add(string unit, int count, string joiner)
+        // A heading on its own leaves the scene start to the text that follows it.
+        void Add(string unit, int count, string joiner, bool isHeading = false)
         {
             if (words + count > limit)
             {
@@ -47,8 +48,12 @@ public static class PageSplitter
 
             text.Append(unit);
             words += count;
-            startsScene |= pendingScene;
-            pendingScene = false;
+            if (!isHeading)
+            {
+                startsScene |= pendingScene;
+                pendingScene = false;
+            }
+
             art.AddRange(pendingArt);
             pendingArt.Clear();
         }
@@ -74,10 +79,11 @@ public static class PageSplitter
             else if (CountWords(paragraph) <= limit)
             {
                 pendingScene |= StoryMarkers.IsChapterHeading(paragraph);
-                Add(paragraph, CountWords(paragraph), "\n\n");
+                Add(paragraph, CountWords(paragraph), "\n\n", StoryMarkers.IsHeadingOnly(paragraph));
             }
             else
             {
+                pendingScene |= StoryMarkers.IsChapterHeading(paragraph);
                 var joiner = "\n\n";
                 foreach (var sentence in Sentences(paragraph))
                 {
