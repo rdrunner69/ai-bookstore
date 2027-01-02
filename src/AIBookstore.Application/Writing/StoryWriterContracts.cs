@@ -1,6 +1,6 @@
 namespace AIBookstore.Application.Writing;
 
-// Design section 5. The remaining members arrive with slices 3d to 3f.
+// Design section 5.
 public interface IStoryWriter
 {
     // Skeleton call, then one call per genre beat. Returns a validated outline.
@@ -8,6 +8,9 @@ public interface IStoryWriter
 
     // Writes exactly the next unwritten paragraph and returns a new draft. The input is not changed.
     Task<StoryDraft> WriteNextParagraphAsync(StoryDraft draft, CancellationToken ct = default);
+
+    // Temperature 0. Findings are warnings for the human reviewer; text is not changed.
+    Task<IReadOnlyList<ReviewFinding>> ReviewAsync(StoryDraft draft, CancellationToken ct = default);
 
     // Renders a complete draft as a template story with its book plan.
     Task<WrittenStory> Finish(StoryDraft draft, CancellationToken ct = default);
@@ -34,6 +37,9 @@ public sealed record StoryDraft(
 }
 
 public sealed record WrittenParagraph(string EventId, int Index, string Text);
+
+// Paragraph counts from 1; 0 means the story as a whole.
+public sealed record ReviewFinding(int Paragraph, string Problem);
 
 // The codes are defined with the paragraph checks (slice 3d).
 public enum StoryWarningCode

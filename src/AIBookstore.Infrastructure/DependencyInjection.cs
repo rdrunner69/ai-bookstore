@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using AIBookstore.Application;
 using AIBookstore.Application.Logging;
 using AIBookstore.Application.Stories;
+using AIBookstore.Application.Writing;
 using AIBookstore.Infrastructure.Ai;
 using AIBookstore.Infrastructure.Logging;
 using AIBookstore.Infrastructure.Stories;
@@ -81,6 +83,19 @@ namespace AIBookstore.Infrastructure
 
             services.AddScoped<ITemplateProposalService>(sp =>
                 ActivatorUtilities.CreateInstance<TemplateProposalService>(sp, draftPath));
+
+            return services;
+        }
+
+        /// <summary>
+        /// Writes stories from closed choices. Needs an IAiClient. The default genres are an unapproved
+        /// proposal; an IStoryGenreCatalog registered by the caller replaces them.
+        /// </summary>
+        public static IServiceCollection AddStoryWriter(
+            this IServiceCollection services, IConfiguration configuration)
+        {
+            services.TryAddSingleton<IStoryGenreCatalog, DefaultStoryGenreCatalog>();
+            services.AddTransient<IStoryWriter, StoryWriter>();
 
             return services;
         }
