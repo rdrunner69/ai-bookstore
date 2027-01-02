@@ -14,28 +14,28 @@ public class BookSizesTests
             .Select(s => string.Join(' ', Enumerable.Range(1, s == 13 ? 11 : 10).Select(w => $"s{s}w{w}")) + ".")
             .ToArray();
 
-    // T1: a short story is made to fit 16 pages, with more pictures and fewer words per page.
+    // T1: print books are hardcover with at least 32 pages, so no story is offered 16.
     [Theory]
     [InlineData("preschool")]
     [InlineData("class1-4")]
     [InlineData("age11-14")]
     [InlineData("age15-18")]
-    public void Fitting_StoryOf131Words_Offers16Pages(string ageGroup)
+    public void Fitting_StoryOf131Words_OffersNoSizeUnder32(string ageGroup)
     {
         var story = ShortStory();
         Assert.Equal(131, BookSizes.WordCount(story));
-        var textPages = PageSplitter.Split(story, ageGroup).Count;
 
-        var sizes = BookSizes.Fitting(textPages, ageGroup);
+        var byText = BookSizes.Fitting(story, ageGroup, "en");
+        var byPages = BookSizes.Fitting(PageSplitter.Split(story, ageGroup).Count, ageGroup);
 
-        Assert.Contains(16, sizes);
+        Assert.DoesNotContain(16, byText);
+        Assert.DoesNotContain(16, byPages);
     }
-
     // T2: the largest book that still fits. Guards against an off-by-one in the fixed pages.
     [Theory]
-    [InlineData("preschool", 13, 16)]
+    [InlineData("preschool", 13, 32)]
     [InlineData("preschool", 29, 32)]
-    [InlineData("class1-4", 13, 16)]
+    [InlineData("class1-4", 13, 32)]
     [InlineData("class1-4", 29, 32)]
     [InlineData("class1-4", 61, 64)]
     public void Fitting_TextPagesFillEveryFreePage_OffersThatSize(string ageGroup, int textPages, int size)

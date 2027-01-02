@@ -45,4 +45,7 @@ public sealed record BookDocument(
 {
     /// <summary>What the translation leaves in English, as <see cref="Stories.ParsedStory.Untranslated"/>.</summary>
     public IReadOnlyList<int> Untranslated { get; init; } = [];
+
+    /// <summary>A short preview of a story too short to print: never print or order these pages.</summary>
+    public bool ScreenOnly { get; init; }
 }

@@ -35,7 +35,7 @@ public sealed class StoryWriterTemperatureTests
         var writer = new StoryWriter(client, new Genres());
 
         var error = await Record.ExceptionAsync(
-            () => writer.CreateOutlineAsync(new("en", "preschool", "adventure", 16, [])));
+            () => writer.CreateOutlineAsync(new("en", "preschool", "adventure", 32, [])));
 
         Assert.IsType<StoryWritingException>(error);
         Assert.Equal(2, client.Calls);

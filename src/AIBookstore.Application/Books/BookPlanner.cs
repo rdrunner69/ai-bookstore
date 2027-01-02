@@ -4,16 +4,12 @@ using AIBookstore.Application.Stories;
 namespace AIBookstore.Application.Books;
 
 /// <summary>
-/// Plans a book of exactly 16, 32 or 64 interior pages (design section 7). Text is never cut.
+/// Plans a book of exactly 32 or 64 interior pages (design section 7). Text is never cut.
 /// Pass the story as written, with its tokens and never personalised: art notes are taken from it.
 /// </summary>
 public static class BookPlanner
 {
-    private const int MinStoryWords = 40;
-
-    // A 16 page book of a short story: at least this many text pages, of this many words on average.
-    private const int MinShortTextPages = 5;
-    private const int ShortPageWords = 8;
+    internal const int MinStoryWords = 40;
 
     // No half of a divided page is smaller than this.
     private const int MinPartWords = 4;
@@ -23,9 +19,9 @@ public static class BookPlanner
         IReadOnlyList<string> paragraphs, string ageGroup, string language, int pageCount,
         IReadOnlyCollection<int>? original = null)
     {
-        if (pageCount is not (16 or 32 or 64))
+        if (pageCount is not (32 or 64))
         {
-            throw new ArgumentOutOfRangeException(nameof(pageCount), "A book has 16, 32 or 64 pages.");
+            throw new ArgumentOutOfRangeException(nameof(pageCount), "A book has 32 or 64 pages.");
         }
 
         var limit = WordLimit(ageGroup, language);
@@ -77,31 +73,12 @@ public static class BookPlanner
             return natural;
         }
 
-        if (slots + BookSizes.FixedPages > 16)
-        {
-            // A larger book is only for a story that still half fills its text pages.
-            return words * 2 >= wanted * limit ? Spread(natural, wanted) : null;
-        }
-
-        // A short story gets a 16 page book with more pictures.
-        for (var target = Math.Min(wanted, words / ShortPageWords); target >= MinShortTextPages; target--)
-        {
-            if (target <= natural.Count)
-            {
-                return natural;
-            }
-
-            if (Spread(natural, target) is { } spread)
-            {
-                return spread;
-            }
-        }
-
-        return null;
+        // A story gets a book only if it still half fills its text pages.
+        return words * 2 >= wanted * limit ? Spread(natural, wanted) : null;
     }
 
     // Divides the fullest page until there are enough. Null when no page can be divided further.
-    private static IReadOnlyList<StoryPage>? Spread(IReadOnlyList<StoryPage> natural, int target)
+    internal static IReadOnlyList<StoryPage>? Spread(IReadOnlyList<StoryPage> natural, int target)
     {
         var pages = natural.ToList();
         while (pages.Count < target)
@@ -187,7 +164,7 @@ public static class BookPlanner
     }
 
     // Text pages are spaced evenly over the free pages; each gap shows the scene just read.
-    private static List<BookPage> Layout(IReadOnlyList<StoryPage> text, int slots)
+    internal static List<BookPage> Layout(IReadOnlyList<StoryPage> text, int slots)
     {
         var pages = new List<BookPage>
         {

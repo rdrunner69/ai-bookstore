@@ -27,7 +27,7 @@ public class StoryWriterBeatPlanTests
 
     // opens and closes are left out unless given.
     private static string Beat(
-        string[]? opens = null, string[]? closes = null, int count = 2, ObjectChange[]? changes = null)
+        string[]? opens = null, string[]? closes = null, int count = 4, ObjectChange[]? changes = null)
     {
         object Event(string id) => new Dictionary<string, object>
         {
@@ -54,7 +54,7 @@ public class StoryWriterBeatPlanTests
         ai.Reply(Skeleton(threads.Length > 0 ? threads : [new StoryThread("t1", "Where is it?", false)]), beat, beat);
         var writer = new StoryWriter(ai, new Catalog(age));
 
-        var draft = await writer.CreateOutlineAsync(new StoryRequest("en", age, "test-genre", 16, []));
+        var draft = await writer.CreateOutlineAsync(new StoryRequest("en", age, "test-genre", 32, []));
 
         return (draft.Outline, ai);
     }
@@ -68,8 +68,8 @@ public class StoryWriterBeatPlanTests
         var (outline, _) = await Outline(Beat(), "preschool",
             new StoryThread("t1", "Where is it?", false), new StoryThread("t2", "Who took it?", false));
 
-        Assert.Equal(["t1,t2", "", "", ""], Opens(outline));
-        Assert.Equal(["", "", "", "t1,t2"], Closes(outline));
+        Assert.Equal(["t1,t2", "", "", "", "", "", "", ""], Opens(outline));
+        Assert.Equal(["", "", "", "", "", "", "", "t1,t2"], Closes(outline));
     }
 
     [Fact]
@@ -77,27 +77,27 @@ public class StoryWriterBeatPlanTests
     {
         var (outline, _) = await Outline(Beat(opens: ["t9"], closes: ["t1"]));
 
-        Assert.Equal(["t1", "", "", ""], Opens(outline));
-        Assert.Equal(["", "", "", "t1"], Closes(outline));
+        Assert.Equal(["t1", "", "", "", "", "", "", ""], Opens(outline));
+        Assert.Equal(["", "", "", "", "", "", "", "t1"], Closes(outline));
     }
 
     [Fact]
     public async Task CreateOutlineAsync_OldestGroupWithOpenEndingThread_LeavesOneOpen()
     {
-        var (outline, _) = await Outline(Beat(count: 4), "age15-18",
+        var (outline, _) = await Outline(Beat(count: 12), "age15-18",
             new StoryThread("t1", "Where is it?", false),
             new StoryThread("t2", "Will they meet?", true),
             new StoryThread("t3", "Will it last?", true));
 
-        Assert.Equal(["", "", "", "", "", "", "", "t1,t3"], Closes(outline));
+        Assert.Equal([.. Enumerable.Repeat("", 23), "t1,t3"], Closes(outline));
     }
 
     [Fact]
     public async Task CreateOutlineAsync_OnlyThreadMayStayOpen_ClosesIt()
     {
-        var (outline, _) = await Outline(Beat(count: 4), "age15-18", new StoryThread("t1", "Will they meet?", true));
+        var (outline, _) = await Outline(Beat(count: 12), "age15-18", new StoryThread("t1", "Will they meet?", true));
 
-        Assert.Equal(["", "", "", "", "", "", "", "t1"], Closes(outline));
+        Assert.Equal([.. Enumerable.Repeat("", 23), "t1"], Closes(outline));
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class StoryWriterBeatPlanTests
         var writer = new StoryWriter(ai, new Catalog("preschool"));
 
         var failure = await Assert.ThrowsAsync<StoryWritingException>(
-            () => writer.CreateOutlineAsync(new StoryRequest("en", "preschool", "test-genre", 16, [])));
+            () => writer.CreateOutlineAsync(new StoryRequest("en", "preschool", "test-genre", 32, [])));
 
         Assert.Equal("skeleton", failure.Stage);
         Assert.Equal(2, ai.Calls.Count);
@@ -122,7 +122,7 @@ public class StoryWriterBeatPlanTests
     [InlineData("age11-14")]
     public async Task CreateOutlineAsync_YoungerGroupWithOpenEndingThread_ClosesEveryThread(string age)
     {
-        var (outline, _) = await Outline(Beat(count: 4), age,
+        var (outline, _) = await Outline(Beat(count: 12), age,
             new StoryThread("t1", "Where is it?", false), new StoryThread("t2", "Will they meet?", true));
 
         Assert.Equal("t1,t2", Closes(outline)[^1]);
@@ -135,7 +135,7 @@ public class StoryWriterBeatPlanTests
         ai.Reply(Skeleton([new StoryThread("t1", "Where is it?", false)], objects: []), Beat(), Beat());
 
         await new StoryWriter(ai, new Catalog("preschool"))
-            .CreateOutlineAsync(new StoryRequest("en", "preschool", "test-genre", 16, []));
+            .CreateOutlineAsync(new StoryRequest("en", "preschool", "test-genre", 32, []));
 
         var scene = JsonDocument.Parse(ai.Calls[1].Schema).RootElement
             .GetProperty("properties").GetProperty("events").GetProperty("items").GetProperty("properties");

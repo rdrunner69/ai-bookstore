@@ -24,7 +24,7 @@ public class PersonaliseBookPageTests
 
     // Long enough for a book (40 words), with the name, a wording choice and a marker word.
     private static readonly string Body =
-        "{name} found a " + StoryMarker + ". {He is|She is|They are} brave.\n\n" + StoreTestSite.Body(1, 40);
+        "{name} found a " + StoryMarker + ". {He is|She is|They are} brave.\n\n" + StoreTestSite.Body(14, 35);
 
     private static string AddLantern(StoreTestSite site) =>
         site.AddTemplate("preschool", "lantern", "{name} and the Lantern", body: Body);
@@ -211,7 +211,7 @@ public class PersonaliseBookPageTests
     {
         using var site = new StoreTestSite { TemplateFolder = folder };
         AddLantern(site);
-        site.Add("preschool", "hen", "The Hen", body: "The hen found a " + StoryMarker + ". " + StoreTestSite.Body(1, 40));
+        site.Add("preschool", "hen", "The Hen", body: "The hen found a " + StoryMarker + ". " + StoreTestSite.Body(14, 35));
         var host = site.Open(english: true, environment: environment);
 
         var page = await Post(host.Client, Fields(storyId, Name));

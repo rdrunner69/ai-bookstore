@@ -22,11 +22,11 @@ Accounts off (no connection string) means orders are off. Every step is a server
 The wizard is one `Draft` order in the database, so no name sits in session or cookie. The current order travels in a hidden field. `My orders` lists orders by date and title.
 
 ## 2. Book size
-Sizes are 16, 32 or 64 interior pages (sv2 section 7).
+Sizes are 32 or 64 interior pages (sv2 section 7). Printed books are hardcover with at least 32 pages (owner decision, #83). The order flow takes sizes from `BookSizes` only and must refuse a document with `BookDocument.ScreenOnly` (the screen preview of a story too short to print); it never calls `ScreenPreview`.
 
 **Library story: automatic.** The size is the **smallest size the planner accepts** for that story version and language (`BookSizes.Fitting(...)` first entry; age limits of sv2 section 7 apply). It is computed from the template text, never from the personalised text, so every child gets the same size. German may come out larger than English. It is stored as `bookSize` in the edition's metadata and in the snapshot. No control to change it; a posted size is ignored, and no editor override exists. If no size fits, the edition cannot be published or ordered (sv2 section 7: volumes or a condensed edition as a new version).
 
-**Custom story: free choice of 16, 32 or 64.** The age group the parent picks only sets the words per page; it does not remove a size. "Free" cannot mean that any text fits any size. Each size that does not fit is shown disabled with its reason, and the server refuses it:
+**Custom story: free choice of 32 or 64.** The age group the parent picks only sets the words per page; it does not remove a size. "Free" cannot mean that any text fits any size. Each size that does not fit is shown disabled with its reason, and the server refuses it:
 
 | Case | What the parent sees | Way out |
 |---|---|---|
@@ -35,7 +35,7 @@ Sizes are 16, 32 or 64 interior pages (sv2 section 7).
 | Too short for this size | "Too short for N pages" | choose a smaller size or write more |
 | Fits no size (e.g. under 40 words) | not orderable | write more |
 
-Text is never cut, shrunk, condensed, repeated or padded with blank pages. Changing the text re-runs the check. A story the planner accepts only at 16 offers only 16.
+Text is never cut, shrunk, condensed, repeated or padded with blank pages. Changing the text re-runs the check. A story the planner accepts only at 32 offers only 32.
 
 ## 3. Pictures of a story, and parents' photos
 
@@ -193,7 +193,7 @@ Only one slice at a time edits a given `Program.cs`, csproj, DbContext or migrat
 3. (A) `{name:gen}` and `{name}` in an art line refused; art notes are identical for two names.
 
 **T2 Size and picture count** (`Application/Books/`, `BookSizes`)
-4. (A) Automatic size is the smallest fitting; boundary cases 16/32, 32/64; none gives null.
+4. (A) Automatic size is the smallest fitting; boundary case 32/64; none gives null.
 5. (A) Same size for all wordings and names; German may be larger than English.
 6. (A) Custom choice: all three sizes considered at every age; too long and too short give their reason; no words lost.
 7. (A) Picture count per age layout; override limits, even spread, dropped on new version.
@@ -215,7 +215,7 @@ Only one slice at a time edits a given `Program.cs`, csproj, DbContext or migrat
 31. (W) Anonymous is sent to login. 32. (W) Full flow without JavaScript, both languages; size shown, no size control. 33. (W) No upload without current consent, or with uploads disabled. 34. (W) Count, size, antiforgery and rate limits. 35. (W) Other parent's order or picture gives 404; Editor too. 36. (W) Names and ids never in URLs; `no-store`, `nosniff`. 37. (W) Strong low-resolution warning needs the tick.
 
 **T8 PDF**
-38. (I) Exactly 16, 32, 64 pages and cover 2, pictures in their slots. 39. (I) Renderer gets no catalog or localiser; output follows the snapshot. 40. (I) No name in metadata; no EXIF in embedded images. 41. (I) Missing or hash-mismatched asset, or blocked story version, fails; no partial PDF. 42. (W) Only the owner downloads; nothing left on disk.
+38. (I) Exactly 32 or 64 pages and cover 2, pictures in their slots. 39. (I) Renderer gets no catalog or localiser; output follows the snapshot. 40. (I) No name in metadata; no EXIF in embedded images. 41. (I) Missing or hash-mismatched asset, or blocked story version, fails; no partial PDF. 42. (W) Only the owner downloads; nothing left on disk.
 
 **T9 Retention, deletion, privacy**
 43. (I) Expiry times with a fake `TimeProvider`; orphans removed; referenced illustrations kept. 44. (I) Account deletion removes rows, snapshots and files; file failure is retried. 45. (I) Withdrawal deletes pictures and cancels. 46. (W) Export ZIP has only own data. 47. (W) Debug mode, success and failure: logs hold no name, story text, file name, key, id or base64. 48. (I) Blob request path is redacted. 49. (I) Order code has no reference to AI or image-generator interfaces.

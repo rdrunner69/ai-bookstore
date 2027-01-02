@@ -24,6 +24,11 @@
 @await Html.PartialAsync("_TranslationNotice", Model.Translation)
 @await Html.PartialAsync("_PartialNotice", Model.Untranslated)
 
+@if (Model.Document?.ScreenOnly == true)
+{
+    <p data-testid="book-screen-only">@T["TooShortForPrint"]</p>
+}
+
 @if (Model.Document is { } document)
 {
     @await Html.PartialAsync("_Book", document)

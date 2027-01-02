@@ -14,7 +14,7 @@ public static class BookSizes
             .Where(l => !StoryMarkers.IsArtLine(l) && !StoryMarkers.IsPageBreak(l))
             .Sum(l => l.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length);
 
-    internal static int[] Allowed(string ageGroup) => ageGroup == "preschool" ? [16, 32] : [16, 32, 64];
+    internal static int[] Allowed(string ageGroup) => ageGroup == "preschool" ? [32] : [32, 64];
 
     /// <summary>The most text pages any book for the age group holds.</summary>
     public static int MaxTextPages(string ageGroup) => Allowed(ageGroup)[^1] - FixedPages;
@@ -45,7 +45,6 @@ public static class BookSizes
     // Below this even a German story has too few words to half fill the larger book.
     private static int FewestTextPages(int size) => size switch
     {
-        16 => 1,
         32 => 9,
         _ => 18
     };

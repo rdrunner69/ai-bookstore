@@ -10,7 +10,7 @@ public class BookRegistrationTests
 {
     private static BookSource Source(string dedicationKey, StoryTranslation translation, string language) => new(
         StoryParser.Parse(
-            $"TITLE: The Fox\nTAGS: preschool\nAGE: preschool\nLANGUAGE: {language}\n---\nThe fox ran home.\n\n" + StoreTestSite.Body(2, 20)),
+            $"TITLE: The Fox\nTAGS: preschool\nAGE: preschool\nLANGUAGE: {language}\n---\nThe fox ran home.\n\n" + StoreTestSite.Body(14, 35)),
         "preschool/fox",
         IsDraft: false,
         Child: null,

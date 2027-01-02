@@ -4,11 +4,11 @@ using AIBookstore.Application.Writing;
 namespace AIBookstore.Application.Tests;
 
 // Fix 1 of the local-model diagnosis: safe, deterministic normalisation before validation.
-// preschool/en: target 300, two equal beats = 150 words each (135 to 165), one event 10 to 105.
+// preschool/en, 32 pages: target 700, first beat 3/14 = 150 words (135 to 165), one event 10 to 105.
 public class StoryWriterNormaliseTests
 {
     private static readonly GenreDefinition TwoBeats = new(
-        "test-genre", ["preschool"], [new("b1", 50, "Guidance one."), new("b2", 50, "Guidance two.")], "Genre.");
+        "test-genre", ["preschool"], [new("b1", 3, "Guidance one."), new("b2", 11, "Guidance two.")], "Genre.");
 
     private sealed class Catalog(GenreDefinition genre) : IStoryGenreCatalog
     {
@@ -45,7 +45,7 @@ public class StoryWriterNormaliseTests
 
     private static string Last(int words = 75) => JsonSerializer.Serialize(new
     {
-        events = new[] { Event("b2", words), Event("b2", words) with { Closes = ["t1"] } },
+        events = Enumerable.Range(1, 6).Select(n => Event("b2", words) with { Closes = n == 6 ? ["t1"] : [] }),
         facts = Array.Empty<Fact>()
     }, Writer.Json);
 
@@ -62,7 +62,7 @@ public class StoryWriterNormaliseTests
             new StoryWriterOptions { AttemptFinished = a => reasons.Add(a.Reason) });
         StoryOutline? outline = null;
         await Record.ExceptionAsync(async () => outline = (await writer.CreateOutlineAsync(
-            new StoryRequest(language, "preschool", "test-genre", 16, []))).Outline);
+            new StoryRequest(language, "preschool", "test-genre", 32, []))).Outline);
         return (outline, reasons, ai.Calls.Count);
     }
 
@@ -295,14 +295,14 @@ public class StoryWriterNormaliseTests
         Assert.Equal([70, 90], outline.Events.Take(2).Select(e => e.Words));
     }
 
-    // T25: shares 1 and 6 give a first budget of 42.86 words (39 to 47), as the validator counts it.
+    // T25: shares 3 and 46 give a first budget of 42.86 words (39 to 47), as the validator counts it.
     [Fact]
     public async Task CreateOutlineAsync_UnevenShareSumAtUpperLimit_IsUnchanged()
     {
-        var uneven = TwoBeats with { Beats = [new("b1", 1, "Guidance one."), new("b2", 6, "Guidance two.")] };
+        var uneven = TwoBeats with { Beats = [new("b1", 3, "Guidance one."), new("b2", 46, "Guidance two.")] };
         var last = JsonSerializer.Serialize(new
         {
-            events = new[] { Event("b2", 86), Event("b2", 86), Event("b2", 86) with { Closes = ["t1"] } },
+            events = Enumerable.Range(1, 7).Select(n => Event("b2", 94) with { Closes = n == 7 ? ["t1"] : [] }),
             facts = Array.Empty<Fact>()
         }, Writer.Json);
 

@@ -76,7 +76,6 @@ public class ProductPageTests
 
     // T4: design section 7. Sizes are N = text + title, dedication, imprint, with limited art pages.
     [Theory]
-    [InlineData("class1-4", 16, 45, new[] { "16" })]
     [InlineData("class1-4", 36, 45, new[] { "32" })]
     [InlineData("preschool", 20, 40, new[] { "32" })]
     public async Task GetProduct_StoryLength_OffersOnlyThePageSizesThatFit(
@@ -91,6 +90,23 @@ public class ProductPageTests
         Assert.Equal(expected, PageSizes(document));
         Assert.Equal(expected, Values(document.ById("option-page-count")));
         Assert.Empty(document.AllById("product-no-size"));
+    }
+
+    // T7: printed books have at least 32 pages; a shorter story is offered no size at all.
+    [Theory]
+    [InlineData("preschool", 6, 30)]
+    [InlineData("class1-4", 16, 45)]
+    public async Task GetProduct_StoryThatOnlyFilled16Pages_OffersNoPageCount(string age, int paragraphs, int words)
+    {
+        using var site = new StoreTestSite();
+        var id = site.Add(age, "short", "Short", body: StoreTestSite.Body(paragraphs, words));
+        var host = site.Open();
+
+        var document = await host.Page($"/stories/{id}");
+
+        Assert.Empty(PageSizes(document));
+        Assert.Equal(0, Offered(document, "page-count"));
+        Assert.Contains("zu kurz", document.ById("product-no-size").Text());
     }
 
     // T5

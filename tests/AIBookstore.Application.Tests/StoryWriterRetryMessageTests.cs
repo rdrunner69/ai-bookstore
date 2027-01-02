@@ -10,7 +10,7 @@ public class StoryWriterRetryMessageTests
     private const string Secret = "Secret";
 
     private static readonly GenreDefinition TwoBeats = new(
-        "test-genre", ["preschool"], [new("b1", 50, "Guidance one."), new("b2", 50, "Guidance two.")], "Genre.");
+        "test-genre", ["preschool"], [new("b1", 3, "Guidance one."), new("b2", 11, "Guidance two.")], "Genre.");
 
     private sealed class Catalog : IStoryGenreCatalog
     {
@@ -53,7 +53,7 @@ public class StoryWriterRetryMessageTests
             new StoryWriterOptions { AttemptFinished = a => reasons.Add(a.Reason) });
 
         var error = await Assert.ThrowsAsync<StoryWritingException>(() => writer.CreateOutlineAsync(
-            new StoryRequest("en", "preschool", "test-genre", 16, [])));
+            new StoryRequest("en", "preschool", "test-genre", 32, [])));
 
         var first = ai.Calls[^2].Instruction;
         var retry = ai.Calls[^1].Instruction;

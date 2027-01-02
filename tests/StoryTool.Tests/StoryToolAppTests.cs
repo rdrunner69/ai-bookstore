@@ -217,7 +217,7 @@ public sealed class StoryToolAppTests : IDisposable
     [Fact]
     public async Task Check_ReportsTooLongAndTooShortStoriesAndChangesNothing()
     {
-        Story("preschool/fits", "preschool", Paragraphs(8, 30));
+        Story("preschool/fits", "preschool", Paragraphs(16, 30));
         Story("preschool/long", "preschool", Paragraphs(30, 30));
         Story("preschool/short", "preschool", "Hi.");
         Story("class1-4/roomy", "class1-4", Paragraphs(30, 80));

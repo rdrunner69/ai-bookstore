@@ -37,11 +37,11 @@ public class BookPreviewPageTests
     }
 
     // A template long enough for a book; its first paragraph carries the name.
-    private static string TemplateBody => "{name} went out to play.\n\n" + StoreTestSite.Body(1, 35);
+    private static string TemplateBody => "{name} went out to play.\n\n" + StoreTestSite.Body(14, 35);
 
     // T15
     [Theory]
-    [InlineData("preschool", 6, 30)]
+    [InlineData("preschool", 16, 30)]
     [InlineData("class1-4", 24, 60)]
     public async Task Book_ListedStory_RendersAllSheetsInOrderWithSides(string age, int paragraphs, int words)
     {
@@ -81,9 +81,9 @@ public class BookPreviewPageTests
     public async Task Book_MachineTranslation_EndSheetShowsTheImprintOfTheBookLanguage()
     {
         using var site = new StoreTestSite();
-        var id = site.Add("preschool", "fox", "The Fox", body: StoreTestSite.Body(6, 30));
+        var id = site.Add("preschool", "fox", "The Fox", body: StoreTestSite.Body(14, 35));
         site.AddVariant(id, "Der Fuchs",
-            "Der Fuchs lief.\n\n" + StoreTestSite.Body(1, 20) + "\n[page]\n\nDer Fuchs schlief.\n\n" + StoreTestSite.Body(1, 20));
+            "Der Fuchs lief.\n\n" + StoreTestSite.Body(7, 30) + "\n[page]\n\nDer Fuchs schlief.\n\n" + StoreTestSite.Body(7, 30));
         var host = site.Open();
 
         var sheets = Sheets(await host.Page($"/stories/{id}/book"));
@@ -109,6 +109,36 @@ public class BookPreviewPageTests
         Assert.Equal(
             LibraryImprint("en", StoryTranslation.Original),
             Paragraphs(sheets[^1]));
+    }
+
+    // T6: too short to print keeps the short page-turn preview, on screen only.
+    [Theory]
+    [InlineData("preschool", 6, 30)]
+    [InlineData("class1-4", 12, 60)]
+    public async Task Book_StoryTooShortFor32Pages_ShowsScreenOnlyPreview(string age, int paragraphs, int words)
+    {
+        using var site = new StoreTestSite();
+        var id = site.Add(age, "short", "Short", body: StoreTestSite.Body(paragraphs, words));
+        var host = site.Open(english: true);
+
+        var document = await host.Page($"/stories/{id}/book");
+
+        Assert.Equal(16, Sheets(document).Length);
+        Assert.Contains("too short for a printed book", document.ById("book-screen-only").Text());
+    }
+
+    // Guard: the note belongs to short stories only.
+    [Fact]
+    public async Task Book_PrintableStory_HasNoScreenOnlyNote()
+    {
+        using var site = new StoreTestSite();
+        var id = site.Add("preschool", "fox", "The Fox");
+        var host = site.Open(english: true);
+
+        var document = await host.Page($"/stories/{id}/book");
+
+        Assert.NotEmpty(Sheets(document));
+        Assert.Empty(document.AllById("book-screen-only"));
     }
 
     // The test library tags its files public-domain and names no source, like the real one.
@@ -211,7 +241,7 @@ public class BookPreviewPageTests
     {
         const string text = "<script>alert('x')</script> & <img src=x onerror=alert(1)>";
         using var site = new StoreTestSite();
-        var id = site.Add("preschool", "fox", "The <b>Fox</b>", body: text + "\n\n" + StoreTestSite.Body(1, 40));
+        var id = site.Add("preschool", "fox", "The <b>Fox</b>", body: text + "\n\n" + StoreTestSite.Body(14, 35));
         var host = site.Open(english: true);
 
         var document = await host.Page($"/stories/{id}/book");

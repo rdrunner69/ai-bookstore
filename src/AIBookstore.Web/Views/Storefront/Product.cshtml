@@ -6,6 +6,7 @@
     var titleLanguage = Model.Untranslated.Contains(0) ? "en" : null;
     ViewData["TitleLanguage"] = titleLanguage;
     var options = Model.Options;
+    var noSizeKey = Model.TooShortForPrint ? "TooShortForPrint" : "NoSize";
 }
 <nav class="crumbs" aria-label="@T["Breadcrumbs"]" data-testid="breadcrumbs">
     <a href="/">@L["NavHome"]</a>
@@ -50,7 +51,7 @@
         }
         else
         {
-            <p data-testid="product-no-size">@T["NoSize"]</p>
+            <p data-testid="product-no-size">@T[noSizeKey]</p>
         }
     </div>
 </div>

@@ -1,4 +1,4 @@
-﻿using AIBookstore.Application.Books;
+using AIBookstore.Application.Books;
 using AIBookstore.Application.Stories;
 
 namespace AIBookstore.Application.Tests;
@@ -45,17 +45,17 @@ public class SceneStartTests
     public void Split_NumberedHeadingJoinedToALongParagraph_MarksThePageWithTheChapterText(string join) =>
         Assert.Equal([false, true, false], Starts(Sentences("a", 3), "2. Kapitel" + join + Sentences("b", 6)));
 
-    // Title, 4 picture pages, the first of 9 text pages and the 2 pages that start a scene.
+    // Title, the picture pages, the first text page and the 2 pages that start a scene.
     [Fact]
     public void PictureCount_Age15WithSceneBreaks_CountsEverySceneStart()
     {
-        var paragraphs = Enumerable.Range(1, 13)
+        var paragraphs = Enumerable.Range(1, 16)
             .Select(p => string.Join(' ', Enumerable.Range(1, 200).Select(w => $"p{p}w{w}")) + ".")
             .ToList();
         paragraphs.Insert(8, "Kapitel 2");
         paragraphs.Insert(4, "[page]");
 
-        var plan = BookPlanner.Plan(paragraphs, "age15-18", "en", 16);
+        var plan = BookPlanner.Plan(paragraphs, "age15-18", "en", 32);
 
         Assert.Null(plan.Rejection);
         var scenes = plan.Pages.Count(p => p.StartsScene);

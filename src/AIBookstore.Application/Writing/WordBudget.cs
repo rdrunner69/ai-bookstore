@@ -14,15 +14,11 @@ internal static class WordBudget
     {
         var (min, max) = (ageGroup, pageCount) switch
         {
-            ("preschool", 16) => (200, 400),
             ("preschool", 32) => (500, 900),
-            ("class1-4", 16) => (400, 900),
             ("class1-4", 32) => (1200, 2200),
             ("class1-4", 64) => (2500, 4500),
-            ("age11-14", 16) => (1200, 2200),
             ("age11-14", 32) => (3000, 5000),
             ("age11-14", 64) => (6000, 10000),
-            ("age15-18", 16) => (1800, 3200),
             ("age15-18", 32) => (4000, 7000),
             ("age15-18", 64) => (8000, 15000),
             _ => throw new ArgumentException("This page count is not offered for the age group.")

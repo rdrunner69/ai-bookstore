@@ -245,6 +245,7 @@ public sealed class StorefrontController : Controller
             {
                 Translation = translation,
                 Untranslated = story.Untranslated,
+                TooShortForPrint = ScreenPreview.For(paragraphs, story.AgeGroup, story.Language) is not null,
                 SampleOriginal = pages.Count == 0 ? [] : pages[0].OriginalBlocks
             };
         }

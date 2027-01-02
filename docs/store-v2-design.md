@@ -44,7 +44,7 @@ Date 2027-01-01. Based on `feat/issue-5-m1` (1bfc575). Design only. Keeps `loggi
 | Option | Offered when |
 |---|---|
 | Name, wording | template only |
-| Page count 16/32/64 | sizes that fit (section 7) |
+| Page count 32/64 | sizes that fit (section 7) |
 | Cover colour theme (Forest, Space, Ocean, Castle, Meadow) | always; never preselected by gender |
 | Companion animal / favourite colour | tag animals or adventure, **and** the template declares the token |
 | Dedication | preset sentences only (Q6) |
@@ -98,24 +98,26 @@ Header gains `LANG: de|en`; new token `{name:gen}` (German: "Lenas", but "Max’
 - English neutral "they" changes verb agreement.
 - The model misses mentions, mistakes another "er" for the hero, or misquotes the context. Death or violence reads far worse with one's own child: content check before templating.
 
-## 7. Every book is exactly 16, 32 or 64 pages
+## 7. Every book is exactly 32 or 64 pages
 > Updated by `order-design.md` section 2: the story's length decides the size; only custom stories let the customer choose.
 
-**Definition (Q4):** N = interior PDF pages. The cover is a separate 2-page file (front, back). Interior: page 1 title, page 2 dedication (classics: "This book belongs to" line), pages 3 to N-1 content, page N imprint (rights, source, AI-illustration notice). Content slots **S = N-3 = 13, 29 or 61**.
+**Definition (Q4):** N = interior PDF pages. The cover is a separate 2-page file (front, back). Interior: page 1 title, page 2 dedication (classics: "This book belongs to" line), pages 3 to N-1 content, page N imprint (rights, source, AI-illustration notice). Content slots **S = N-3 = 29 or 61**. The minimum is 32 because printed books are hardcover (#83).
+
+A story too short for 32 pages has no print size. It keeps a screen-only page-turn preview that cannot be printed or ordered (#83, `book-preview-design.md` D4a).
 
 | Age | Words per text page (en) | Allowed N | Layout |
 |---|---|---|---|
-| preschool | ≤40 | 16, 32 | picture on each page |
-| class1-4 | ≤90 | 16, 32, 64 | picture on each page |
-| age11-14 | ≤200 | 32, 64 (16 if short) | pictures at least every 2nd page |
-| age15-18 | ≤300 | 32, 64 (16 if short) | pictures at scene starts |
+| preschool | ≤40 | 32 | picture on each page |
+| class1-4 | ≤90 | 32, 64 | picture on each page |
+| age11-14 | ≤200 | 32, 64 | pictures at least every 2nd page |
+| age15-18 | ≤300 | 32, 64 | pictures at scene starts |
 
 German limits start 15% lower and are tuned by render tests. `BookPlanner.Plan(paragraphs, age, language, N)` is pure and returns a page list or a reason:
 - **Fits:** text pages T ≤ S. Fill S-T with full-page art pages, spread evenly, at most S/3 of the book.
 - **Too short** (cannot reach two thirds of S with text pages plus art): try the smaller N; otherwise reject. No blank or repeated pages.
 - **Too long for 64:** (a) split into volumes at chapter or `[page]` boundaries, each meeting these rules; or (b) an AI-assisted **condensed edition**, a new Draft version approved by an Editor and labelled "shortened"; or (c) reject. Never shrink type, cut silently or condense at order time.
 - Planning uses the longest token option and a 30-character name. The renderer uses fixed pages (no flow); a final check counts PDF pages and fails unless equal to N. This replaces the 60-page refusal and the overflow rule in `story-pipeline.md`.
-- Publishing requires a successful plan and test render for every offered size, wording and language. Library estimate by word count: class1-4 fits 99/73/24 in 16/32/64 (4 too long); age11-14 99 in 16 (2 too long); age15-18 14/3; preschool 0 of 16.
+- Publishing requires a successful plan and test render for every offered size, wording and language. Library measured with `StoryTool check` (#83): stories that fit a size are class1-4 124 of 200 (72 too short, 4 too long), age11-14 0 of 101 (99 too short, 2 too long), age15-18 3 of 17 (14 too short), preschool 0 of 16 (all too long). Whether stories without a print size keep an on-screen preview is not decided.
 
 ## 8. User-submitted stories
 - Signed-in, confirmed e-mail. Plain text only (no HTML, links or uploads), title + body ≤6,000 words, encrypted. **Private by default**; only the owner can read, print or delete it.
@@ -157,7 +159,7 @@ Test-first. A/I/W/S = Application, Infrastructure, Web, StoryTool tests. Each sl
 30. (A) Option policy by tags and age. 31. (W) Forged option refused. 32. (W) Both editions and length shown. 33. (W) Name only by POST, `no-store`. 34. (W) Works without JavaScript; labelled controls.
 
 **S8 PDF** (after S3, S4; parallel with S7: Infrastructure only).
-35. (I) Exactly N pages for 16/32/64 and cover of 2. 36. (I) Worst-case text does not overflow. 37. (I) German glyphs; no name in metadata. 38. (S) No partial file, no name logged.
+35. (I) Exactly N pages for 32/64 and cover of 2. 36. (I) Worst-case text does not overflow. 37. (I) German glyphs; no name in metadata. 38. (S) No partial file, no name logged.
 
 **S9 ComfyUI and image store** (after S8 contracts; parallel with S10).
 39. (I) Fake HTTP: submit, poll, fetch, timeout, cancel. 40. (I) Logs lack prompt and body. 41. (A) Cache key has no name. 42. (W) Unapproved images not served outside Development.

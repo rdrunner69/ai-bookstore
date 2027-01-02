@@ -58,6 +58,7 @@
   <data name="SeeAsBook" xml:space="preserve"><value>See as book</value></data>
   <data name="PersonalisedBookTitle" xml:space="preserve"><value>Your book</value></data>
   <data name="BookBack" xml:space="preserve"><value>Back to the story</value></data>
+  <data name="TooShortForPrint" xml:space="preserve"><value>This story is too short for a printed book. You can only leaf through it on screen.</value></data>
   <data name="BookUnavailable" xml:space="preserve"><value>This story does not fit any book size. You can read it page by page.</value></data>
   <data name="BookPrevious" xml:space="preserve"><value>Previous page</value></data>
   <data name="BookNext" xml:space="preserve"><value>Next page</value></data>
