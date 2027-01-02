@@ -9,12 +9,24 @@ public static partial class OutlineValidator
 
     private static string Safe(string? id) => id is not null && PlainId().IsMatch(id) ? id : "(unnamed)";
 
-    private static string List(IEnumerable<string> ids)
+    // When ids exist but none may be repeated, the model is pointed to its own list instead.
+    private static string List(IEnumerable<string> ids, string kind)
     {
-        var plain = ids.Where(id => id is not null && PlainId().IsMatch(id)).Distinct().Take(MaxListedIds);
+        var all = ids.ToArray();
+        var plain = all.Where(id => id is not null && PlainId().IsMatch(id)).Distinct().Take(MaxListedIds);
         var list = string.Join(", ", plain);
-        return list.Length == 0 ? "none" : list;
+        if (list.Length > 0)
+        {
+            return list;
+        }
+
+        return all.Length == 0 ? "none" : $"an id from your {kind}s list";
     }
+
+    private static string OneOf(IReadOnlyCollection<string> ids, string kind) =>
+        ids.Count > 0 && !ids.Any(id => id is not null && PlainId().IsMatch(id))
+            ? List(ids, kind)
+            : $"one of {List(ids, kind)}";
 
     [GeneratedRegex(@"\A[A-Za-z0-9_-]{1,24}\z")]
     private static partial Regex PlainId();

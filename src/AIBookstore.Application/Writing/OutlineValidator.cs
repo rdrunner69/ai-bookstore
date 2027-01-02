@@ -109,8 +109,8 @@ public static partial class OutlineValidator
             {
                 faults.Add(new OutlineFault("unknown_reference", null)
                 {
-                    Hint = $"Object {Safe(item.Id)}: ownerId is null or one of {List(characters)}; "
-                        + $"placeId is null or one of {List(places)}."
+                    Hint = $"Object {Safe(item.Id)}: ownerId is null or {OneOf(characters, "character")}; "
+                        + $"placeId is null or {OneOf(places, "place")}."
                 });
             }
         }
@@ -226,14 +226,14 @@ public static partial class OutlineValidator
                 if (wrong.Length > 0)
                 {
                     Fault("unknown_reference",
-                        $"{string.Join(" and ", wrong)}: use only {kind} ids. Allowed: {List(ids)}.");
+                        $"{string.Join(" and ", wrong)}: use only {kind} ids. Allowed: {List(ids, kind)}.");
                 }
             }
 
             // Writing a paragraph looks the place up, so an event cannot be without one.
             if (scene.PlaceId is null)
             {
-                Fault("unknown_reference", $"placeId: is missing. Allowed: {List(places)}.");
+                Fault("unknown_reference", $"placeId: is missing. Allowed: {List(places, "place")}.");
             }
 
             var uses = scene.Learns.Concat(scene.Uses).ToArray();
@@ -253,7 +253,7 @@ public static partial class OutlineValidator
             {
                 var absent = uses.Select(u => u.CharacterId)
                     .Where(id => characters.Contains(id) && !scene.PresentIds.Contains(id));
-                Fault("not_present", $"presentIds: add {List(absent)}, or do not let them learn or use a fact.");
+                Fault("not_present", $"presentIds: add {List(absent, "character")}, or do not let them learn or use a fact.");
             }
 
             foreach (var use in scene.Uses.Where(u => characters.Contains(u.CharacterId) && facts.Contains(u.FactId)))
@@ -316,7 +316,7 @@ public static partial class OutlineValidator
         {
             faults.Add(new OutlineFault("thread_open", null)
             {
-                Hint = $"closes: the last beat must close the threads {List(left.Select(t => t.Id))}."
+                Hint = $"closes: the last beat must close the threads {List(left.Select(t => t.Id), "thread")}."
             });
         }
     }
@@ -334,7 +334,7 @@ public static partial class OutlineValidator
         }
     }
 
-    // Each beat stays within 10 % of its share of the target. Whole numbers, so the edge is exact.
+    // Each beat stays within 10 % of its share of the target.
     private static void CheckBeatWords(
         StoryOutline outline, StoryRequest request, GenreDefinition genre, int beatsWritten,
         List<OutlineFault> faults)
@@ -345,11 +345,9 @@ public static partial class OutlineValidator
         foreach (var beat in genre.Beats.Take(beatsWritten))
         {
             long words = outline.Events.Where(e => e.BeatId == beat.Id).Sum(e => e.Words);
-            long budget = (long)outline.TargetWords * beat.Share;
-            if (Math.Abs(words * shares - budget) * 10 > budget)
+            var (lowest, highest) = WordBudget.BeatRange(outline.TargetWords, beat.Share, shares);
+            if (words < lowest || words > highest)
             {
-                var lowest = (budget * 9 + shares * 10 - 1) / (shares * 10);
-                var highest = budget * 11 / (shares * 10);
                 faults.Add(new OutlineFault("beat_words", null)
                 {
                     Hint = $"Beat {beat.Id}: the events have {words} words together; they must have "

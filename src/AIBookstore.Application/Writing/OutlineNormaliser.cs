@@ -15,6 +15,13 @@ internal static class OutlineNormaliser
             Objects = outline.Objects.Select(item =>
             {
                 var (owner, place) = Location(item.OwnerId, item.PlaceId, characters, places);
+
+                // Both valid: the object follows its owner.
+                if (owner is not null && place is not null && characters.Contains(owner) && places.Contains(place))
+                {
+                    place = null;
+                }
+
                 return item with { OwnerId = owner, PlaceId = place };
             }).ToArray()
         };
@@ -29,21 +36,38 @@ internal static class OutlineNormaliser
         var objects = outline.Objects.Select(o => o.Id).ToHashSet();
         var hero = request.Language == "de" ? "die Hauptfigur" : "the hero";
 
+        // Where each object is before the next change.
+        var current = KnowledgeState.Before(outline, firstNewEvent).Objects.ToDictionary();
+
+        ObjectChange Located(ObjectChange change)
+        {
+            var (owner, place) = Location(change.OwnerId, change.PlaceId, characters, places);
+
+            // Both valid: the side that differs is what changes. If that is not one side, the fault stays.
+            if (owner is not null && place is not null && characters.Contains(owner) && places.Contains(place)
+                && current.TryGetValue(change.ObjectId, out var before)
+                && owner != before.OwnerId != (place != before.PlaceId))
+            {
+                (owner, place) = owner != before.OwnerId ? (owner, (string?)null) : (null, place);
+            }
+
+            current[change.ObjectId] = new ObjectState(owner, place, change.Destroyed);
+            return change with { OwnerId = owner, PlaceId = place };
+        }
+
         var events = outline.Events.Skip(firstNewEvent).Select(scene => scene with
         {
             Art = scene.Art?.Replace(NameToken, hero)!,
             Shows = scene.Shows.Where(id => facts.Contains(id) || !objects.Contains(id)).ToArray(),
-            Changes = scene.Changes.Select(change =>
-            {
-                var (owner, place) = Location(change.OwnerId, change.PlaceId, characters, places);
-                return change with { OwnerId = owner, PlaceId = place };
-            }).ToArray()
+            Changes = scene.Changes.Select(Located).ToArray()
         }).ToArray();
 
-        var budget = (long)outline.TargetWords * beat.Share / genre.Beats.Sum(b => b.Share);
+        long shares = genre.Beats.Sum(b => b.Share);
+        var budget = (int)(outline.TargetWords * (long)beat.Share / shares);
+        var range = WordBudget.BeatRange(outline.TargetWords, beat.Share, shares);
         return outline with
         {
-            Events = [.. outline.Events.Take(firstNewEvent), .. FitWords(events, request, (int)budget)]
+            Events = [.. outline.Events.Take(firstNewEvent), .. FitWords(events, request, budget, range)]
         };
     }
 
@@ -66,26 +90,20 @@ internal static class OutlineNormaliser
             return (place, null);
         }
 
-        // Both valid: the object follows its owner.
-        if (owner is not null && place is not null && characters.Contains(owner) && places.Contains(place))
-        {
-            return (owner, null);
-        }
-
         return (owner, place);
     }
 
     // Scales the event lengths to the beat budget when a length or the sum is off,
     // unless this number of events cannot meet the budget at all.
-    private static StoryEvent[] FitWords(StoryEvent[] events, StoryRequest request, int budget)
+    private static StoryEvent[] FitWords(
+        StoryEvent[] events, StoryRequest request, int budget, (long Lowest, long Highest) range)
     {
         var (min, paragraphMax) = ParagraphBand.For(request.AgeGroup, request.Language);
         var max = 3 * paragraphMax;
         var sum = events.Sum(e => (long)e.Words);
 
-        var fits = events.All(e => e.Words >= min && e.Words <= max) && Math.Abs(sum - budget) * 10 <= budget;
-        var impossible = (long)events.Length * min * 10 > (long)budget * 11
-            || (long)events.Length * max * 10 < (long)budget * 9;
+        var fits = events.All(e => e.Words >= min && e.Words <= max) && sum >= range.Lowest && sum <= range.Highest;
+        var impossible = (long)events.Length * min > range.Highest || (long)events.Length * max < range.Lowest;
         if (events.Length == 0 || fits || impossible)
         {
             return events;
@@ -102,7 +120,8 @@ internal static class OutlineNormaliser
         words[largest] = Math.Clamp(words[largest] + budget - words.Sum(), min, max);
 
         // A reply too lopsided to repair this way keeps its numbers, and its faults.
-        if (Math.Abs(words.Sum(w => (long)w) - budget) * 10 > budget)
+        var fitted = words.Sum(w => (long)w);
+        if (fitted < range.Lowest || fitted > range.Highest)
         {
             return events;
         }

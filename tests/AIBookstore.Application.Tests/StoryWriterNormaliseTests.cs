@@ -10,9 +10,9 @@ public class StoryWriterNormaliseTests
     private static readonly GenreDefinition TwoBeats = new(
         "test-genre", ["preschool"], [new("b1", 50, "Guidance one."), new("b2", 50, "Guidance two.")], "Genre.");
 
-    private sealed class Catalog : IStoryGenreCatalog
+    private sealed class Catalog(GenreDefinition genre) : IStoryGenreCatalog
     {
-        public IReadOnlyList<GenreDefinition> Genres => [TwoBeats];
+        public IReadOnlyList<GenreDefinition> Genres => [genre];
         public IReadOnlyList<string> Interests => [];
     }
 
@@ -49,13 +49,16 @@ public class StoryWriterNormaliseTests
         facts = Array.Empty<Fact>()
     }, Writer.Json);
 
+    private static Task<(StoryOutline? Outline, List<string?> Reasons, int Calls)> Run(
+        string language, params string[] replies) => Run(TwoBeats, language, replies);
+
     private static async Task<(StoryOutline? Outline, List<string?> Reasons, int Calls)> Run(
-        string language, params string[] replies)
+        GenreDefinition genre, string language, params string[] replies)
     {
         var ai = new ScriptedAi();
         ai.Reply(replies);
         var reasons = new List<string?>();
-        var writer = new StoryWriter(ai, new Catalog(),
+        var writer = new StoryWriter(ai, new Catalog(genre),
             new StoryWriterOptions { AttemptFinished = a => reasons.Add(a.Reason) });
         StoryOutline? outline = null;
         await Record.ExceptionAsync(async () => outline = (await writer.CreateOutlineAsync(
@@ -155,6 +158,48 @@ public class StoryWriterNormaliseTests
         Assert.Equal(("friend", (string?)null), (change.OwnerId, change.PlaceId));
     }
 
+    // T22: the owner is unchanged, so the place is what the change is about.
+    [Fact]
+    public async Task CreateOutlineAsync_ChangeRepeatsOwnerWithNewPlace_KeepsPlace()
+    {
+        var beat = Beat(
+            Event("b1", 75) with { Opens = ["t1"], Changes = [new("o1", "friend", "p1", false)] },
+            Event("b1", 75));
+
+        var run = await Run("en", Skeleton(Item("o1", "friend", null)), beat, Last());
+
+        var change = Assert.Single(run.Outline!.Events[0].Changes);
+        Assert.Equal(((string?)null, "p1"), (change.OwnerId, change.PlaceId));
+    }
+
+    // T23 (guard): both sides differ, so the intent is unknown.
+    [Fact]
+    public async Task CreateOutlineAsync_ChangeWithNewOwnerAndNewPlace_IsRejected()
+    {
+        var bad = Beat(
+            Event("b1", 75) with { Opens = ["t1"], Changes = [new("o1", "hero", "p1", false)] },
+            Event("b1", 75));
+
+        var run = await Run("en", Skeleton(Item("o1", "friend", null)), bad, bad);
+
+        Assert.Null(run.Outline);
+        Assert.Equal("object_location (e1)", run.Reasons[^1]);
+    }
+
+    // T24 (guard): compared with the state after the earlier change, not with the declaration.
+    [Fact]
+    public async Task CreateOutlineAsync_EarlierChangeInBeat_IsTheStateComparedWith()
+    {
+        var beat = Beat(
+            Event("b1", 75) with { Opens = ["t1"], Changes = [new("o1", "friend", null, false)] },
+            Event("b1", 75) with { Changes = [new("o1", "friend", "p1", false)] });
+
+        var run = await Run("en", Skeleton(Item("o1", null, "p1")), beat, Last());
+
+        var change = Assert.Single(run.Outline!.Events[1].Changes);
+        Assert.Equal(((string?)null, "p1"), (change.OwnerId, change.PlaceId));
+    }
+
     // T7 (guard)
     [Fact]
     public async Task CreateOutlineAsync_UnknownLocationId_IsStillRejected()
@@ -248,6 +293,22 @@ public class StoryWriterNormaliseTests
         var outline = await FromBeat(Beat(Event("b1", 70) with { Opens = ["t1"] }, Event("b1", 90)));
 
         Assert.Equal([70, 90], outline.Events.Take(2).Select(e => e.Words));
+    }
+
+    // T25: shares 1 and 6 give a first budget of 42.86 words (39 to 47), as the validator counts it.
+    [Fact]
+    public async Task CreateOutlineAsync_UnevenShareSumAtUpperLimit_IsUnchanged()
+    {
+        var uneven = TwoBeats with { Beats = [new("b1", 1, "Guidance one."), new("b2", 6, "Guidance two.")] };
+        var last = JsonSerializer.Serialize(new
+        {
+            events = new[] { Event("b2", 86), Event("b2", 86), Event("b2", 86) with { Closes = ["t1"] } },
+            facts = Array.Empty<Fact>()
+        }, Writer.Json);
+
+        var run = await Run(uneven, "en", Skeleton(), Beat(Event("b1", 23) with { Opens = ["t1"] }, Event("b1", 24)), last);
+
+        Assert.Equal([23, 24], run.Outline!.Events.Take(2).Select(e => e.Words));
     }
 
     // T15 (guard): 17 events of at least 10 words cannot fit in 165.

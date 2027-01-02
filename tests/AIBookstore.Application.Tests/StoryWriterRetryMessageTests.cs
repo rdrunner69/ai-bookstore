@@ -18,7 +18,8 @@ public class StoryWriterRetryMessageTests
         public IReadOnlyList<string> Interests => [];
     }
 
-    private static string Skeleton(StoryObject? item = null, string friendWant = "Help.") =>
+    private static string Skeleton(StoryObject? item = null, string friendWant = "Help.", Place? extraPlace = null,
+        string placeId = "p1") =>
         JsonSerializer.Serialize(new
         {
             title = "Secret title",
@@ -29,7 +30,7 @@ public class StoryWriterRetryMessageTests
                 new Character("hero", "{name}", "hero", "Find it.", ["patient"], []),
                 new Character("c2", "Secretname", "friend", friendWant, ["kind"], [])
             },
-            places = new[] { new Place("p1", "Secret garden", ["wet grass"]) },
+            places = new[] { new Place(placeId, "Secret garden", ["wet grass"]), extraPlace }.OfType<Place>(),
             objects = item is null ? [] : new[] { item },
             threads = new[] { new StoryThread("t1", "Secret question?", false) }
         }, Writer.Json);
@@ -119,6 +120,36 @@ public class StoryWriterRetryMessageTests
         var run = await Rejected(Skeleton(), bad, bad);
 
         Names(run.Added, "words", "135", "165", "10", "105");
+    }
+
+    // T22 (guard): only short, plain ids are repeated, as the subject and in an allowed list.
+    [Theory]
+    [InlineData("zz id with spaces")]
+    [InlineData("zz-id-of-twenty-five-char")]
+    public async Task CreateOutlineAsync_IdNotPlain_NeverAppearsInRetry(string id)
+    {
+        var bad = Skeleton(
+            new StoryObject(id, "Secret thing", null, "nowhere"),
+            extraPlace: new Place(id, "Secret place", ["dark"]));
+
+        var run = await Rejected(bad, bad);
+
+        Assert.Contains("Object (unnamed)", run.Added);
+        Assert.Contains("p1", run.Added);
+        Assert.DoesNotContain("zz", run.Added);
+    }
+
+    // T23: ids exist but none may be repeated, so the list is named instead.
+    [Fact]
+    public async Task CreateOutlineAsync_AllAllowedIdsFiltered_RetryPointsToTheList()
+    {
+        var bad = Skeleton(new StoryObject("o1", "Secret thing", null, "nowhere"), placeId: "gärten");
+
+        var run = await Rejected(bad, bad);
+
+        Assert.Contains("placeId is null or an id from your places list", run.Added);
+        Assert.DoesNotContain("one of none", run.Added);
+        Assert.DoesNotContain("gärten", run.Added);
     }
 
     // T21 (guard): ids and fields go into the prompt only.
