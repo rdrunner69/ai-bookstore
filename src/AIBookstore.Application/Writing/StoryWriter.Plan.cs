@@ -8,11 +8,11 @@ public sealed partial class StoryWriter
     private sealed record ThreadPlan(IReadOnlyList<StoryThread> Open, IReadOnlyList<StoryThread> Close);
 
     // The first beat raises every thread and the last one answers them. The oldest group keeps
-    // the first thread marked for an open ending unanswered.
+    // the first thread marked for an open ending unanswered, if that still leaves one to answer.
     private static ThreadPlan PlanThreads(
         StoryOutline outline, StoryRequest request, GenreDefinition genre, int beatIndex)
     {
-        var left = request.AgeGroup == OutlineValidator.OpenEndingAgeGroup
+        var left = request.AgeGroup == OutlineValidator.OpenEndingAgeGroup && outline.Threads.Count > 1
             ? outline.Threads.FirstOrDefault(t => t.MayStayOpen)
             : null;
 

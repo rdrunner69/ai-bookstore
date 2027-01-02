@@ -80,6 +80,4 @@ public class StoryWriterBeatPromptTests
 
         Assert.Contains("Write 2 to 6 events. Their words add up to 150; each has 10 to 105 words.", instruction);
     }
-
-    // tests end
 }

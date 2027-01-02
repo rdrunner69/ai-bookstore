@@ -94,6 +94,12 @@ public static partial class OutlineValidator
             faults.Add(new OutlineFault("unknown_reference", null) { Hint = "Characters, knowsAtStart: must be empty." });
         }
 
+        // Every event takes place somewhere, so no beat could be written.
+        if (places.Count == 0)
+        {
+            faults.Add(new OutlineFault("no_places", null) { Hint = "Places: declare at least one place." });
+        }
+
         foreach (var item in outline.Objects)
         {
             if ((item.OwnerId is null) == (item.PlaceId is null))

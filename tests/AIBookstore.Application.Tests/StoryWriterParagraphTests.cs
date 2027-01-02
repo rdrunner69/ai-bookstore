@@ -321,6 +321,51 @@ public class StoryWriterParagraphTests
         Assert.Contains("tooLongParagraph", ai.Calls[1].Data);
     }
 
+    // #82: only a text that is sound apart from its length goes back to the model.
+    [Fact]
+    public async Task WriteNextParagraphAsync_TooLongWithAnotherFault_IsNotResent()
+    {
+        var ai = new ScriptedAi();
+        var bad = "{Anna} waits by the gate. " + Long(6);
+        ai.Reply(Reply(bad), Reply(Good(1)));
+
+        await Writer.WriteNext(Create(ai), Draft(Event("e1")));
+
+        var retry = ai.Calls[1];
+        Assert.Contains("too_long", retry.Instruction);
+        Assert.DoesNotContain("{Anna} waits", retry.Data);
+        Assert.DoesNotContain("tooLongParagraph", retry.Instruction);
+    }
+
+    // #82: the rejected paragraph must not push the request over the 12,000 character limit.
+    [Fact]
+    public async Task WriteNextParagraphAsync_RejectedParagraphOverPromptLimit_IsNotResent()
+    {
+        var ai = new ScriptedAi();
+        ai.Reply(Reply(Long(300)), Reply(Good(1)));
+
+        await Writer.WriteNext(Create(ai), Draft(Event("e1")));
+
+        var retry = ai.Calls[1];
+        Assert.InRange(retry.Instruction.Length + retry.Data.Length, 1, 12_000);
+        Assert.Contains("Shorten it", retry.Instruction);
+        Assert.DoesNotContain("tooLongParagraph", retry.Instruction);
+        Assert.DoesNotContain("The small garden", retry.Data);
+    }
+
+    // #82: dropping what comes last would cut the ending of the event.
+    [Fact]
+    public async Task WriteNextParagraphAsync_OverPageLimit_RetryKeepsTheEnding()
+    {
+        var ai = new ScriptedAi();
+        ai.Reply(Reply(Long(6)), Reply(Good(1)));
+
+        await Writer.WriteNext(Create(ai), Draft(Event("e1")));
+
+        Assert.Contains("Keep how it starts and how it ends, and drop details.", ai.Calls[1].Instruction);
+        Assert.DoesNotContain("only what happens first", ai.Calls[1].Instruction);
+    }
+
     private static async Task AssertRejectedThenAccepted(StoryDraft draft, string bad, string good)
     {
         var ai = new ScriptedAi();

@@ -154,7 +154,11 @@ Validate the request: known language and age group, genre exists and fits the ag
 
 ### 7.2 Outline
 1. **Skeleton** call: title, premise, theme, characters, places, objects, threads. Input: age rules, themes and avoid list, genre guidance, interest ids, language.
-2. **One call per beat**: the events of that beat and any new facts. Input: skeleton, state after the earlier beats, summaries of earlier events, the beat's guidance and word budget. The last beat is told which threads are still open.
+2. **One call per beat**: the events of that beat and any new facts. Input: skeleton, state after the earlier beats (with the usable objects listed by place and by carrier; destroyed ones are left out), summaries of earlier events, the beat's guidance and word budget. The prompt states how many events to write and their lengths.
+
+Code plans the threads; the model sends no `opens` or `closes`. The first beat gets every thread as `threadsToOpen` and code opens them in its first event. The last beat gets `threadsToClose` and code closes them in its last event. For `age15-18` the first thread with `MayStayOpen` is left open, but only if another thread is closed.
+
+The reply schema limits every place, character and object reference to the declared ids. With no objects, `usedObjectIds` and `changes` must be empty.
 
 One call per beat keeps each reply well under `num_predict` (8192), also for 64 pages. Ids of new facts and events are assigned by code if the reply repeats one.
 
@@ -167,6 +171,10 @@ The word target of the next slot is the words still open in the event divided by
 `data` (JSON): title, premise, theme; present characters with fixed traits; the place (and "move here from X" if it changed); what each present character knows now and learns in this event; objects in use; open threads; this event's summary; "paragraph i of n"; word target; one line for the next event; the last 2 paragraphs verbatim; one-line summaries of earlier events.
 
 Facts that nobody present knows and this event does not reveal are **left out**, not listed as forbidden.
+
+The instruction states the word target and the page limit.
+
+A retry for a paragraph over the page limit asks to shorten it, keeping how it starts and how it ends. The rejected text is sent back as `tooLongParagraph` only if length was its sole fault and the request stays within 12,000 characters with it.
 
 Reply schema: `{"paragraph": "..."}`. The model is not asked for new facts or changes (they could not be verified).
 
@@ -190,6 +198,7 @@ The rules after normalisation:
 
 - JSON parses and matches the schema; required text is not empty; ids unique; all references exist.
 - Exactly one hero; code sets the hero's name to `{name}`.
+- At least one place; a skeleton without one is rejected at the skeleton stage (`no_places`).
 - No braces anywhere except the literal `{name}`; none at all in `Art`.
 - A learner, user or object user is present in that event.
 - A used fact was known before the event or is learned in it.

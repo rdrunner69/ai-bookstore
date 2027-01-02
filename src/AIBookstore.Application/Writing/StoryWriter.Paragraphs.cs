@@ -7,6 +7,7 @@ public sealed partial class StoryWriter
 {
     // Instruction plus data; the model runs with a small context (design 7.4).
     private const int MaxPromptLength = 12_000;
+    private const string TooLongPointer = " The text to shorten is tooLongParagraph in the data.";
 
     public async Task<StoryDraft> WriteNextParagraphAsync(StoryDraft draft, CancellationToken ct = default)
     {
@@ -41,10 +42,24 @@ public sealed partial class StoryWriter
 
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
+            var data = ParagraphData.For(draft, slot, MaxPromptLength - prompt.Length, tooLong);
+            if (tooLong is not null)
+            {
+                // The rejected text is resent only if the request stays within the limit with it.
+                if (prompt.Length + TooLongPointer.Length + data.Length <= MaxPromptLength)
+                {
+                    prompt += TooLongPointer;
+                }
+                else
+                {
+                    data = ParagraphData.For(draft, slot, MaxPromptLength - prompt.Length);
+                }
+            }
+
             var timer = Stopwatch.StartNew();
             var reply = await _ai.CompleteJsonAtAsync(
                 prompt,
-                ParagraphData.For(draft, slot, MaxPromptLength - prompt.Length, tooLong),
+                data,
                 StoryPrompts.ParagraphSchema,
                 _options.CreativeTemperature,
                 ct);
@@ -69,8 +84,8 @@ public sealed partial class StoryWriter
                     // Only a text that is sound apart from its length goes back to the model.
                     tooLong = found.Count == 1 ? text : null;
                     var limit = BookPlanner.WordLimit(draft.Request.AgeGroup, draft.Request.Language);
-                    shorten = $"\nShorten it: write at most {limit} words. Keep only what happens first and drop details."
-                        + (tooLong is null ? string.Empty : " The text to shorten is tooLongParagraph in the data.");
+                    shorten = $"\nShorten it: write at most {limit} words. "
+                        + "Keep how it starts and how it ends, and drop details.";
                 }
             }
 

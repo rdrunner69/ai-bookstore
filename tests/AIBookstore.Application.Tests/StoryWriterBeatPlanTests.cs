@@ -13,26 +13,28 @@ public class StoryWriterBeatPlanTests
         public IReadOnlyList<string> Interests => [];
     }
 
-    private static string Skeleton(params StoryThread[] threads) => JsonSerializer.Serialize(new
+    private static string Skeleton(StoryThread[] threads, Place[]? places = null, StoryObject[]? objects = null) =>
+        JsonSerializer.Serialize(new
     {
         title = "A title",
         premise = "A premise.",
         theme = "Curiosity",
         characters = new[] { new Character("hero", "{name}", "hero", "Find it.", ["patient"], []) },
-        places = new[] { new Place("p1", "Garden", ["wet grass"]), new Place("p2", "Shed", ["dusty"]) },
-        objects = new[] { new StoryObject("o1", "Lamp", "hero", null), new StoryObject("o2", "Key", null, "p2") },
+        places = places ?? [new Place("p1", "Garden", ["wet grass"]), new Place("p2", "Shed", ["dusty"])],
+        objects = objects ?? [new StoryObject("o1", "Lamp", "hero", null), new StoryObject("o2", "Key", null, "p2")],
         threads
     }, Writer.Json);
 
     // opens and closes are left out unless given.
-    private static string Beat(string[]? opens = null, string[]? closes = null, int count = 2)
+    private static string Beat(
+        string[]? opens = null, string[]? closes = null, int count = 2, ObjectChange[]? changes = null)
     {
         object Event(string id) => new Dictionary<string, object>
         {
             ["id"] = id, ["beatId"] = "b1", ["summary"] = "Something happens.", ["placeId"] = "p1",
             ["presentIds"] = new[] { "hero" }, ["words"] = 75, ["art"] = "A garden.",
             ["learns"] = Array.Empty<object>(), ["uses"] = Array.Empty<object>(), ["shows"] = Array.Empty<string>(),
-            ["usedObjectIds"] = Array.Empty<string>(), ["changes"] = Array.Empty<object>()
+            ["usedObjectIds"] = Array.Empty<string>(), ["changes"] = changes ?? []
         };
 
         var events = Enumerable.Range(1, count).Select(n => Event($"x{n}")).ToArray();
@@ -88,6 +90,67 @@ public class StoryWriterBeatPlanTests
             new StoryThread("t3", "Will it last?", true));
 
         Assert.Equal(["", "", "", "", "", "", "", "t1,t3"], Closes(outline));
+    }
+
+    [Fact]
+    public async Task CreateOutlineAsync_OnlyThreadMayStayOpen_ClosesIt()
+    {
+        var (outline, _) = await Outline(Beat(count: 4), "age15-18", new StoryThread("t1", "Will they meet?", true));
+
+        Assert.Equal(["", "", "", "", "", "", "", "t1"], Closes(outline));
+    }
+
+    [Fact]
+    public async Task CreateOutlineAsync_SkeletonWithoutPlaces_FailsAtSkeletonStage()
+    {
+        var skeleton = Skeleton([new StoryThread("t1", "Where is it?", false)], places: [], objects: []);
+        var ai = new ScriptedAi();
+        ai.Reply(skeleton, skeleton);
+        var writer = new StoryWriter(ai, new Catalog("preschool"));
+
+        var failure = await Assert.ThrowsAsync<StoryWritingException>(
+            () => writer.CreateOutlineAsync(new StoryRequest("en", "preschool", "test-genre", 16, [])));
+
+        Assert.Equal("skeleton", failure.Stage);
+        Assert.Equal(2, ai.Calls.Count);
+        Assert.Contains("no_places", ai.Calls[1].Instruction);
+    }
+
+    [Theory]
+    [InlineData("preschool")]
+    [InlineData("class1-4")]
+    [InlineData("age11-14")]
+    public async Task CreateOutlineAsync_YoungerGroupWithOpenEndingThread_ClosesEveryThread(string age)
+    {
+        var (outline, _) = await Outline(Beat(count: 4), age,
+            new StoryThread("t1", "Where is it?", false), new StoryThread("t2", "Will they meet?", true));
+
+        Assert.Equal("t1,t2", Closes(outline)[^1]);
+    }
+
+    [Fact]
+    public async Task CreateOutlineAsync_NoObjects_BeatSchemaAllowsNoUseAndNoChange()
+    {
+        var ai = new ScriptedAi();
+        ai.Reply(Skeleton([new StoryThread("t1", "Where is it?", false)], objects: []), Beat(), Beat());
+
+        await new StoryWriter(ai, new Catalog("preschool"))
+            .CreateOutlineAsync(new StoryRequest("en", "preschool", "test-genre", 16, []));
+
+        var scene = JsonDocument.Parse(ai.Calls[1].Schema).RootElement
+            .GetProperty("properties").GetProperty("events").GetProperty("items").GetProperty("properties");
+        Assert.Equal(0, scene.GetProperty("usedObjectIds").GetProperty("maxItems").GetInt32());
+        Assert.Equal(0, scene.GetProperty("changes").GetProperty("maxItems").GetInt32());
+        Assert.False(scene.GetProperty("usedObjectIds").GetProperty("items").TryGetProperty("enum", out _));
+    }
+
+    [Fact]
+    public async Task CreateOutlineAsync_DestroyedObject_IsNotListedAsUsable()
+    {
+        var (_, ai) = await Outline(Beat(changes: [new ObjectChange("o2", null, "p2", true)]));
+
+        var data = JsonDocument.Parse(ai.Calls[2].Data).RootElement;
+        Assert.Equal("{}", data.GetProperty("objectsAtPlace").GetRawText());
     }
 
     private static string[] Ids(JsonElement data, string name) =>
