@@ -135,6 +135,54 @@ public class StoryWriterParagraphTests
         Assert.DoesNotContain("Fact-learned-later", prompt);
     }
 
+    // T33 (PR #70 review, design 7.4): a fact this event only shows is revealed here, so the model needs it.
+    [Fact]
+    public async Task WriteNextParagraphAsync_Prompt_HasFactsThisEventShows()
+    {
+        var draft = Draft(
+            Event("e1") with { Shows = ["f1"] },
+            Event("e2") with { Shows = ["f2"] });
+        draft = draft with
+        {
+            Outline = draft.Outline with
+            {
+                Facts =
+                [
+                    new Fact("f1", "Fact-shown-here", true, true),
+                    new Fact("f2", "Fact-shown-later", true, true)
+                ]
+            }
+        };
+        var ai = new ScriptedAi();
+
+        await Write(Create(ai), ai, draft, Good(1));
+
+        var data = Assert.Single(ai.Calls).Data;
+        Assert.Contains("Fact-shown-here", data);
+        Assert.DoesNotContain("Fact-shown-later", data);
+    }
+
+    // T39 (PR #70 review): German cannot take a suffix or apostrophe on {name}.
+    [Theory]
+    [InlineData("{name}s Laterne ist weg. Robin sucht im Garten.")]
+    [InlineData("{name}'s Laterne ist weg. Robin sucht im Garten.")]
+    public Task WriteNextParagraphAsync_GermanNameMisused_Retries(string bad)
+        => AssertRejectedThenAccepted(
+            Draft("de", Event("e1")), bad, "{name} sucht die Laterne. Robin wartet im Garten.");
+
+    // T39: the English genitive is correct and is kept without a retry.
+    [Fact]
+    public async Task WriteNextParagraphAsync_EnglishNameGenitive_IsAccepted()
+    {
+        const string text = "{name}'s lantern is gone. Robin looks in the garden.";
+        var ai = new ScriptedAi();
+
+        var draft = await Write(Create(ai), ai, Draft(Event("e1")), text);
+
+        Assert.Single(ai.Calls);
+        Assert.Equal(text, Assert.Single(draft.Paragraphs).Text);
+    }
+
     // T34
     [Fact]
     public async Task WriteNextParagraphAsync_Prompt_HasPresentCharactersAndLastTwoParagraphs()

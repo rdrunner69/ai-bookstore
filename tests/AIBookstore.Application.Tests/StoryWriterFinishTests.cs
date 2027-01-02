@@ -69,7 +69,7 @@ public class StoryWriterFinishTests
     {
         var ai = new ScriptedAi();
         var writer = Create(ai);
-        var draft = await Complete(writer, ai, [Event("e1"), Event("e2")]);
+        var draft = await Complete(writer, ai, [Event("e1"), Event("e2")], Named);
 
         var story = Story(await Writer.Finish(writer, draft));
 
@@ -119,7 +119,7 @@ public class StoryWriterFinishTests
         var writer = Create(ai);
         // Braces and brackets in an art note must not reach the rendered line.
         var draft = await Complete(
-            writer, ai, [Event("e1"), Event("e2") with { Art = "a {garden} [path]" }, Event("e3")]);
+            writer, ai, [Event("e1"), Event("e2") with { Art = "a {garden} [path]" }, Event("e3")], Named);
 
         var story = Story(await Writer.Finish(writer, draft));
 
@@ -129,9 +129,23 @@ public class StoryWriterFinishTests
         Assert.Equal(3, artLines.Length);
         Assert.All(artLines, line => Assert.Equal("[art: a garden path]", line));
 
-        // No leftover template braces anywhere in the rendered text.
-        Assert.DoesNotContain("{", story.FileText);
+        // No braces anywhere in the rendered text except the name token.
+        Assert.DoesNotContain("{", story.FileText.Replace("{name}", string.Empty));
         Assert.Contains("Paragraph 1 is here.", story.FileText);
+    }
+
+    // T45 (PR #70 review): a story that never names the child is not personalised, so it must not finish.
+    [Fact]
+    public async Task Finish_DraftNeverUsesName_ThrowsWithNameReason()
+    {
+        var ai = new ScriptedAi();
+        var writer = Create(ai);
+        var draft = await Complete(writer, ai, [Event("e1"), Event("e2")]);
+
+        var thrown = (StoryWritingException)await Writer.Fails(() => Writer.Finish(writer, draft));
+
+        Assert.Contains("name", thrown.Reason, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("finish", thrown.Stage);
     }
 
     // T47: An incomplete draft throws before anything is rendered.
@@ -153,7 +167,7 @@ public class StoryWriterFinishTests
         var ai = new ScriptedAi();
         var writer = Create(ai);
         // One short paragraph against a 16-page plan is far too short: TooShort.
-        var draft = await Complete(writer, ai, [Event("e1")]);
+        var draft = await Complete(writer, ai, [Event("e1")], Named);
 
         var thrown = (StoryWritingException)await Writer.Fails(() => Writer.Finish(writer, draft));
         Assert.Contains("TooShort", thrown.Reason, StringComparison.OrdinalIgnoreCase);

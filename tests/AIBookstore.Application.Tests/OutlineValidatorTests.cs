@@ -39,6 +39,36 @@ public class OutlineValidatorTests
         AssertFaults(fact, ("unknown_reference", "e4"));
     }
 
+    // T11 (PR #70 review): a null or missing placeId must be a fault, not a crash while writing.
+    [Fact]
+    public void Validate_EventWithoutPlaceId_FaultsThatEvent()
+    {
+        var sample = new Sample();
+        sample.Edit("e4", e => e with { PlaceId = null! });
+
+        Assert.Contains(sample.Faults(), f => f.EventId == "e4");
+    }
+
+    // T18 (PR #70 review): German cannot take a suffix or apostrophe on {name}, in the title either.
+    [Theory]
+    [InlineData("{name}s Laterne")]
+    [InlineData("{name}'s Laterne")]
+    public void Validate_GermanTitleMisusesName_Faults(string title)
+    {
+        var sample = new Sample { Language = "de", Title = title };
+
+        Assert.Contains(sample.Faults(), f => f.EventId is null);
+    }
+
+    // T18: the English genitive and a plain German name token stay valid.
+    [Theory]
+    [InlineData("en", "{name}'s Lantern")]
+    [InlineData("de", "{name} und die Laterne")]
+    public void Validate_TitleUsesNameCorrectly_HasNoFaults(string language, string title)
+    {
+        AssertFaults(new Sample { Language = language, Title = title });
+    }
+
     // T11: exactly one hero.
     [Theory]
     [InlineData("friend", "friend")]
