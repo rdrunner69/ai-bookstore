@@ -125,6 +125,7 @@ public sealed partial class WriteCommandTests : IDisposable
                 (IReadOnlyList<string>)[Library, Variants], new FixedClock())
             : null;
         if (_move is not null && setup is WriteSetup real) setup = real with { Move = _move };
+        if (setup is WriteSetup chosen) setup = chosen with { Claude = _claude };
         var factory = Expression.Lambda(
             typeof(Func<>).MakeGenericType(setupType!), Expression.Constant(setup, setupType!)).Compile();
 

@@ -117,6 +117,35 @@ public class PersonaliseBookPageTests
         Assert.NotNull(page.Document.QuerySelector("script[src^='/js/book.js']"));
     }
 
+    // #81: the title ends up in the tab and in browser history.
+    [Fact]
+    public async Task PersonaliseBook_ValidPost_LeavesNameOutOfPageTitle()
+    {
+        using var site = new StoreTestSite();
+        var id = AddLantern(site);
+        var host = site.Open(english: true);
+
+        var page = await Post(host.Client, Fields(id, Name));
+
+        Assert.Contains($"{Name} and the Lantern", Sheets(page.Document)[0].TextContent);
+        Assert.DoesNotContain(Name, page.Document.Title, StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith("Your book - ", page.Document.Title);
+    }
+
+    // #81: the preview is the other page that shows the name.
+    [Fact]
+    public async Task Personalise_Preview_LeavesNameOutOfPageTitle()
+    {
+        using var site = new StoreTestSite();
+        var id = AddLantern(site);
+        var host = site.Open(english: true);
+
+        var preview = await Post(host.Client, Fields(id, Name), "/personalise");
+
+        Assert.Contains(Name, preview.Document.ById("preview-title").TextContent);
+        Assert.DoesNotContain(Name, preview.Document.Title, StringComparison.OrdinalIgnoreCase);
+    }
+
     // T28
     [Fact]
     public async Task PersonaliseBook_MissingAntiforgery_IsRejected()

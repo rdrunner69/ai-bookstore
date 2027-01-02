@@ -116,7 +116,7 @@ public sealed partial class StoryWriter : IStoryWriter
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             var timer = Stopwatch.StartNew();
-            var text = await _ai.CompleteJsonAtAsync(prompt, json, schema, _options.CreativeTemperature, ct);
+            var text = await _ai.CompleteJsonAtAsync(prompt, json, schema, Temperature, ct);
             var duration = timer.Elapsed;
 
             faults = "unreadable_reply";
@@ -146,6 +146,8 @@ public sealed partial class StoryWriter : IStoryWriter
 
         throw new StoryWritingException(faults, stage);
     }
+
+    private double Temperature => _ai.AcceptsTemperature ? _options.CreativeTemperature : 0;
 
     private void Report(string stage, int attempt, string? reason, TimeSpan duration) =>
         _options.AttemptFinished?.Invoke(new StoryAttempt(stage, attempt, reason, duration));
