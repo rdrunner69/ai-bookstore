@@ -362,6 +362,13 @@ public sealed class StoryTranslator
                 : null;
     }
 
+    // More than one everyday word of the other language, and more of those than of the wanted one.
+    internal static bool IsWrongLanguage(string text, string language)
+    {
+        var (wanted, other) = language == "de" ? (GermanWords, EnglishWords) : (EnglishWords, GermanWords);
+        return IsForeign(Words(WithoutTokens(text)), wanted, other);
+    }
+
     private static bool IsForeign(IReadOnlyList<string> words, HashSet<string> wanted, HashSet<string> other) =>
         words.Count(other.Contains) is var foreign and > 1 && foreign > words.Count(wanted.Contains);
 
@@ -422,7 +429,7 @@ public sealed class StoryTranslator
         Regex.Matches(text, @"\p{L}+").Select(m => m.Value).ToList();
 
     // Letters beyond Latin, such as Chinese or Cyrillic, that some local models slip in.
-    private static bool HasForeignScript(string text) =>
+    internal static bool HasForeignScript(string text) =>
         text.Any(c => c > '\u024F' && char.IsLetter(c));
 
     private static bool IsMarker(string paragraph) =>
