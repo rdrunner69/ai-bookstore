@@ -3,6 +3,13 @@ namespace AIBookstore.Application.Writing;
 // Word targets of story-structure.md section 2. English middle of the range.
 internal static class WordBudget
 {
+    // The words a beat may have: its share of the target, within 10 %. Whole numbers, so the edge is exact.
+    public static (long Lowest, long Highest) BeatRange(int targetWords, int share, long shares)
+    {
+        var budget = (long)targetWords * share;
+        return ((budget * 9 + shares * 10 - 1) / (shares * 10), budget * 11 / (shares * 10));
+    }
+
     public static int Target(string ageGroup, int pageCount, string language)
     {
         var (min, max) = (ageGroup, pageCount) switch

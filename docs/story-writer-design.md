@@ -175,6 +175,19 @@ Older summaries are dropped oldest-first so that instruction plus data stay unde
 ## 8. Validation
 
 ### 8.1 Skeleton and events (hard)
+
+Each parsed skeleton and beat reply is first normalised by code (no model call). Only these slips are repaired; anything else stays a fault:
+
+- A blank `ownerId` / `placeId` becomes null.
+- A known place id in `ownerId` moves to `placeId`, and a known character id in `placeId` moves to `ownerId`, when the other field is empty.
+- A declared object with a valid owner and a valid place keeps the owner.
+- An object change with both keeps the side that differs from the object's state just before it (earlier changes of the same beat included). If both or neither differ, the fault stays.
+- `{name}` in `Art` becomes "the hero" / "die Hauptfigur".
+- Object ids are removed from `shows`.
+- Event `Words` of the new beat are rescaled to its budget when a length or the sum is out of range and this number of events can meet it.
+
+The rules after normalisation:
+
 - JSON parses and matches the schema; required text is not empty; ids unique; all references exist.
 - Exactly one hero; code sets the hero's name to `{name}`.
 - No braces anywhere except the literal `{name}`; none at all in `Art`.
@@ -207,6 +220,7 @@ Throws if the draft is not complete. Renders `TITLE`, `TAGS` (genre and interest
 ## 9. Retry and errors
 
 - Every model call has **at most 2 attempts** (skeleton, each beat, each paragraph, each review part). The second carries the concrete fault codes, for example `too_long: 52 words, limit 34`.
+- A skeleton or beat retry also carries one hint per fault: the object, event or character, the field, and the allowed values or range. Hints contain no model-written free text. An id is repeated only if it is plain (1 to 24 of `A-Z a-z 0-9 _ -`), else it reads `(unnamed)`; allowed lists leave such ids out, and if none remain the hint says to use an id from that list. Hints go into the prompt only: `StoryAttempt.Reason`, the exception and the logs keep codes.
 - Temperature: `StoryWriterOptions.CreativeTemperature` (default 0.7) for outline and paragraphs, on both attempts; 0 for review.
 - Second failure: `StoryWritingException(reason, stage, eventId?, paragraphIndex?)`. It carries no story text or model output, like `TemplateProposalException`.
 - An empty reply (unreadable or cut off) counts as a failed attempt.
