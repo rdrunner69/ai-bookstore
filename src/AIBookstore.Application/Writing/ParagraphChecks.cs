@@ -16,6 +16,13 @@ internal static class ParagraphChecks
         @"\b(er|sie|ihm|ihn|ihr(e|em|en|er|es)?|sein(e|em|en|er|es)?|junge[n]?|mädchen|bub|sohn|tochter|bruder|schwester)\b",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+    // {name}s or {name}'s, not followed by further letters.
+    private static readonly Regex SuffixedName = new(@"\{name\}['’´`]?s(?!\p{L})", RegexOptions.Compiled);
+
+    // German cannot take a suffix or apostrophe on the name token; English genitives are correct.
+    public static bool MisusesName(string text, string language) =>
+        language == "de" && SuffixedName.IsMatch(text);
+
     public static IReadOnlyList<string> Faults(StoryDraft draft, string text)
     {
         if (text.Length == 0)
@@ -39,6 +46,11 @@ internal static class ParagraphChecks
         if (text.Replace("{name}", string.Empty).IndexOfAny(['{', '}']) >= 0)
         {
             faults.Add("other_braces");
+        }
+
+        if (MisusesName(text, request.Language))
+        {
+            faults.Add("name_form: write von {name}");
         }
 
         var words = PageSplitter.CountWords(text);

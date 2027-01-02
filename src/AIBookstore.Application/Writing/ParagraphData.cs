@@ -54,6 +54,7 @@ internal static class ParagraphData
                 openThreads = outline.Threads.Where(t => threadIds.Contains(t.Id)).Select(t => t.Question),
                 earlierEvents = earlier,
                 thisEvent = scene.Summary,
+                shownNow = Texts(scene.Shows),
                 nextEvent = outline.Events.ElementAtOrDefault(slot.EventIndex + 1)?.Summary,
                 previousParagraphs = draft.Paragraphs.TakeLast(VerbatimParagraphs).Select(p => p.Text),
                 paragraph = $"{slot.Number} of {slot.Count}",

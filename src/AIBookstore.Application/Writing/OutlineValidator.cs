@@ -24,6 +24,11 @@ public static class OutlineValidator
         CheckIds(outline, faults);
         CheckDeclarations(outline, faults);
         CheckText(outline, faults);
+        if (ParagraphChecks.MisusesName(outline.Title ?? string.Empty, request.Language))
+        {
+            faults.Add(new OutlineFault("name_form", null));
+        }
+
         CheckEvents(outline, genre, faults);
         if (beatsWritten == genre.Beats.Count)
         {
@@ -175,6 +180,12 @@ public static class OutlineValidator
                 {
                     Fault("unknown_reference");
                 }
+            }
+
+            // Writing a paragraph looks the place up, so an event cannot be without one.
+            if (scene.PlaceId is null)
+            {
+                Fault("unknown_reference");
             }
 
             var uses = scene.Learns.Concat(scene.Uses).ToArray();

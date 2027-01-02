@@ -16,6 +16,12 @@ public sealed partial class StoryWriter
             throw new StoryWritingException("incomplete", FinishStage);
         }
 
+        // A story that never names the child is not personalised.
+        if (!draft.Paragraphs.Any(p => p.Text.Contains("{name}", StringComparison.Ordinal)))
+        {
+            throw new StoryWritingException("name_missing", FinishStage);
+        }
+
         var request = draft.Request;
         var fileText = Render(draft);
         var body = Checked(fileText).Body.Split('\n', StringSplitOptions.RemoveEmptyEntries);

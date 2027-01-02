@@ -11,6 +11,7 @@ internal static class StoryPrompts
         Each object has either an ownerId (a character id) or a placeId (a place id), never both.
         A thread is an open question of the plot. mayStayOpen is true only for an open ending for ages 15 to 18.
         The interests in the data are optional ideas for the setting or plot.
+        {{GenitiveRule(request)}}
         """;
 
     public static string Beat(StoryRequest request) => $$"""
@@ -34,11 +35,16 @@ internal static class StoryPrompts
         Tell only what happens in thisEvent; nextEvent comes later. Do not repeat previousParagraphs.
         Add no new named character. Write {name} literally and use no other braces.
         {{NameRule(request)}}
+        {{GenitiveRule(request)}}
         """;
 
     // The child's gender is unknown, and one German text has to serve every wording (design A2).
     private static string NameRule(StoryRequest request) => request.Language == "de"
         ? "Never use a pronoun or a gendered noun for {name}: repeat {name} or restructure the sentence."
+        : string.Empty;
+
+    private static string GenitiveRule(StoryRequest request) => request.Language == "de"
+        ? "Never add a suffix or apostrophe to {name}: write \"von {name}\" for the genitive."
         : string.Empty;
 
     // story-structure.md section 3.1: mean and longest sentence.
