@@ -8,6 +8,7 @@ public sealed partial class StoryWriter : IStoryWriter
 {
     private const int MaxAttempts = 2;
     private const int MaxInterests = 3;
+    private const int MaxHints = 20;
     private const string HeroRole = "hero";
 
     private readonly IAiClient _ai;
@@ -71,7 +72,7 @@ public sealed partial class StoryWriter : IStoryWriter
             StoryPrompts.SkeletonSchema,
             skeleton =>
             {
-                var outline = skeleton.ToOutline(target);
+                var outline = OutlineNormaliser.Declarations(skeleton.ToOutline(target));
                 return (outline, OutlineValidator.ValidatePartial(outline, request, genre, beatsWritten: 0));
             },
             ct);
@@ -89,7 +90,8 @@ public sealed partial class StoryWriter : IStoryWriter
             StoryPrompts.BeatSchema,
             reply =>
             {
-                var extended = Append(outline, beat, reply);
+                var extended = OutlineNormaliser.Beat(
+                    Append(outline, beat, reply), request, genre, beat, outline.Events.Count);
                 return (extended, OutlineValidator.ValidatePartial(extended, request, genre, index + 1));
             },
             ct);
@@ -115,6 +117,7 @@ public sealed partial class StoryWriter : IStoryWriter
             var duration = timer.Elapsed;
 
             faults = "unreadable_reply";
+            var hints = string.Empty;
             if (ReplyReader.Read<TReply>(text) is { } reply)
             {
                 var result = apply(reply);
@@ -127,10 +130,15 @@ public sealed partial class StoryWriter : IStoryWriter
                 faults = string.Join(", ", result.Faults
                     .Select(f => f.EventId is null ? f.Code : $"{f.Code} ({f.EventId})")
                     .Distinct());
+                hints = string.Concat(result.Faults
+                    .Where(f => f.Hint is not null)
+                    .Select(f => $"\n{f.Hint}")
+                    .Distinct()
+                    .Take(MaxHints));
             }
 
             Report(stage, attempt, faults, duration);
-            prompt = $"{instruction}\nThe previous reply was rejected. Correct these faults: {faults}";
+            prompt = $"{instruction}\nThe previous reply was rejected. Correct these faults: {faults}{hints}";
         }
 
         throw new StoryWritingException(faults, stage);
