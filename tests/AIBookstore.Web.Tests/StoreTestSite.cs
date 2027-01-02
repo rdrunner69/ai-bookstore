@@ -20,13 +20,16 @@ public sealed class StoreTestSite : IDisposable
     // Change before Open to "templates-draft" to make every template unapproved.
     public string TemplateFolder { get; set; } = "templates";
 
+    // 40 words: the shortest story a book accepts, and still one preschool reading page.
+    private static readonly string DefaultBody = "Once upon a time. " + Body(1, 36);
+
     /// <summary>Adds a library story. The id is "age/name", as the file catalog builds it.</summary>
     public string Add(string age, string name, string title, string tags = "", string? body = null) =>
-        Write(Library, age, name, $"TITLE: {title}\nTAGS: {Tags(age, tags)}\nAGE: {age}\n---\n{body ?? "Once upon a time.\n"}");
+        Write(Library, age, name, $"TITLE: {title}\nTAGS: {Tags(age, tags)}\nAGE: {age}\n---\n{body ?? DefaultBody}");
 
-    public string AddTemplate(string age, string name, string title, string tags = "") =>
+    public string AddTemplate(string age, string name, string title, string tags = "", string? body = null) =>
         Write(Path.Combine(_root.FullName, TemplateFolder), age, name,
-            $"TITLE: {title}\nTAGS: {Tags(age, tags)}\nAGE: {age}\nKIND: template\n---\n{{name}} went out to play.\n");
+            $"TITLE: {title}\nTAGS: {Tags(age, tags)}\nAGE: {age}\nKIND: template\n---\n{body ?? "{name} went out to play.\n"}");
 
     public void AddVariant(string id, string title, string body, string extra = "", string language = "de") =>
         WriteVariant(Library, id, title, body, extra, language);

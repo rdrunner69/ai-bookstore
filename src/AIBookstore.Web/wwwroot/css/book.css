@@ -1,0 +1,51 @@
+/* A story as an open book. ol.book overrides the .book cards of the library. */
+.book-heading{text-align:center}
+ol.book{
+    --page-ratio:1/1;          /* trim 210 x 210 mm */
+    --margin-block:7.1%;       /* 15 mm */
+    --margin-outer:7.1%;       /* 15 mm */
+    --margin-inner:8.6%;       /* 18 mm */
+    --type:4.03cqi;            /* 24 pt on a 210 mm page */
+    --paper:#FFFDF6;--edge:#D8C79F;
+    display:grid;grid-template-columns:minmax(0,1fr);row-gap:28px;
+    list-style:none;max-width:34rem;margin:24px auto;padding:0}
+ol.book.age-class1-4{--type:3.02cqi}
+ol.book.age-age11-14{--type:2.18cqi}
+ol.book.age-age15-18{--type:1.93cqi}
+
+ol.book>li.sheet{display:flex;container-type:inline-size;min-width:0}
+
+/* The page keeps the shape of the print page and grows only if readable type needs it. */
+ol.book .leaf{
+    position:relative;display:flex;flex-direction:column;justify-content:center;gap:4cqi;
+    width:100%;aspect-ratio:var(--page-ratio);
+    padding:var(--margin-block) var(--margin-outer) calc(var(--margin-block) + 4cqi);
+    background:var(--paper);border:1px solid var(--edge);box-shadow:var(--shadow);
+    font-family:var(--story);overflow-wrap:break-word;hyphens:auto}
+ol.book .words{font-size:max(1rem,var(--type));line-height:1.35}
+ol.book .words p{margin:0 0 .7em}
+ol.book .words p:last-child{margin-bottom:0}
+ol.book h2{margin:0;font-family:var(--story);font-size:max(1.4rem,7cqi);text-align:center}
+ol.book .cover{flex:none;aspect-ratio:10/7;border-radius:6px}
+ol.book .kind-text .cover{aspect-ratio:2/1}
+ol.book .kind-picture .cover{aspect-ratio:1/1}
+ol.book .kind-dedication .words{text-align:center;font-style:italic}
+ol.book .kind-end .words{font-size:max(.85rem,2.4cqi);text-align:center}
+ol.book .folio{position:absolute;bottom:3cqi;font-size:max(.8rem,2.4cqi);color:#6B5E3C}
+ol.book [data-side=left] .folio{left:var(--margin-outer)}
+ol.book [data-side=right] .folio{right:var(--margin-outer)}
+
+/* Two facing pages: odd numbers right, even numbers left, with a shadow into the gutter. */
+@media(min-width:800px){
+    ol.book{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:0;max-width:68rem}
+    ol.book>li.sheet[data-side=left]{grid-column:1}
+    ol.book>li.sheet[data-side=right]{grid-column:2}
+    ol.book [data-side=left] .leaf{
+        padding-right:var(--margin-inner);border-right:0;border-radius:10px 0 0 10px;
+        background:linear-gradient(to left,rgba(31,36,64,.22),rgba(31,36,64,.06) 4%,transparent 12%),var(--paper);
+        box-shadow:-4px 4px 0 #EADBB5,var(--shadow)}
+    ol.book [data-side=right] .leaf{
+        padding-left:var(--margin-inner);border-radius:0 10px 10px 0;
+        background:linear-gradient(to right,rgba(31,36,64,.22),rgba(31,36,64,.06) 4%,transparent 12%),var(--paper);
+        box-shadow:4px 4px 0 #EADBB5,var(--shadow)}
+}

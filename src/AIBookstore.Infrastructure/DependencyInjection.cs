@@ -1,3 +1,5 @@
+using AIBookstore.Infrastructure.Books;
+using AIBookstore.Application.Books;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -101,6 +103,14 @@ namespace AIBookstore.Infrastructure
         }
 
         /// <summary>File-based story catalog. Needs no database.</summary>
+        /// <summary>Book pages and their printed sentences; both are stateless.</summary>
+        public static IServiceCollection AddBooks(this IServiceCollection services)
+        {
+            services.AddSingleton<IBookTextSource, ResxBookTextSource>();
+            services.AddSingleton<IBookDocumentBuilder, BookDocumentBuilder>();
+            return services;
+        }
+
         public static IServiceCollection AddStoryCatalog(
             this IServiceCollection services,
             string libraryPath,
