@@ -26,7 +26,7 @@ public class BookPageTurnTests
     }
 
     private static async Task<string> Asset(WebTestHost host, string url) =>
-        Regex.Replace(await host.Client.GetStringAsync(url), @"/\*.*?\*/|(?m:^\s*//.*$)", "", RegexOptions.Singleline);
+        Regex.Replace(await host.Client.GetStringAsync(url), @"/\*.*?\*/|(?m:^\s*//[^\r\n]*)", "", RegexOptions.Singleline);
 
     // Splits CSS into its top-level blocks: plain rules and whole at-rules.
     private static IEnumerable<Rule> Blocks(string css)
@@ -116,6 +116,47 @@ public class BookPageTurnTests
         }
 
         Assert.Equal("polite", german.ById("book-status").GetAttribute("aria-live"));
+    }
+
+    // The script names a scrollable page with this template, so it has to be served and translated.
+    [Fact]
+    public async Task Book_RegionLabelTemplate_NamesThePageInBothLanguages()
+    {
+        var (site, host, url) = await Open();
+        using var _ = site;
+
+        var german = (await host.Page(url)).ById("book-status").GetAttribute("data-region");
+        host.Client.UseEnglish();
+        var english = (await host.Page(url)).ById("book-status").GetAttribute("data-region");
+
+        Assert.Contains("{0}", german);
+        Assert.Contains("{0}", english);
+        Assert.NotEqual("BookPageRegion", english);
+        Assert.NotEqual(german, english);
+    }
+
+    // Paper gets every sheet in full, without the pager.
+    [Fact]
+    public async Task BookCss_Print_ShowsAllSheetsUnclippedWithoutControls()
+    {
+        var (site, host, url) = await Open();
+        using var _ = site;
+        var document = await host.Page(url);
+        var print = Blocks(await Asset(host, "/css/book.css"))
+            .Where(b => Regex.IsMatch(b.Selector, @"^@media\s+print$"))
+            .SelectMany(b => Blocks(b.Body))
+            .ToList();
+        var controls = document.QuerySelector(".book-controls")!;
+        controls.RemoveAttribute("hidden");
+        document.QuerySelector("ol.book")!.ClassList.Add("is-paged");
+        var sheet = document.QuerySelector("ol.book > li.sheet")!;
+        sheet.SetAttribute("hidden", "");
+        var leaf = sheet.QuerySelector(".leaf")!;
+
+        Assert.Equal("none", Effective(print, controls, "display"));
+        Assert.Equal("flex", Effective(print, sheet, "display"));
+        Assert.Equal("visible", Effective(print, leaf, "overflow-y"));
+        Assert.Equal("auto", Effective(print, leaf, "aspect-ratio"));
     }
 
     // T27: without script the list stays complete and no dead buttons are shown.
