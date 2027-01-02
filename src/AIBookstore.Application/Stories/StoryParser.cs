@@ -18,6 +18,8 @@ public sealed record ParsedStory(string Title, IReadOnlyList<string> Tags, strin
     /// <summary>Where the story came from, empty if the file names nobody. A variant takes its original's.</summary>
     public string Source { get; init; } = string.Empty;
 
+    public bool IsPublicDomain => Tags.Contains("public-domain", StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
     /// What a variant leaves in the original language: paragraph numbers from 1, and 0 for the title.
     /// </summary>
@@ -26,6 +28,7 @@ public sealed record ParsedStory(string Title, IReadOnlyList<string> Tags, strin
 
 public static class StoryParser
 {
+    private const int MaxSourceLength = 120;
     private static readonly string[] AgeGroups = ["preschool", "class1-4", "age11-14", "age15-18"];
     private static readonly string[] HeaderKeys =
         ["TITLE:", "TAGS:", "AGE:", "KIND:", "LANGUAGE:", "LANG:", "TRANSLATION:", "SOURCE:", "PARTIAL:"];
@@ -96,9 +99,32 @@ public static class StoryParser
             Language = language,
             IsReviewed = SaysReviewed(header),
             SourceHash = isVariant ? source : string.Empty,
-            Source = isVariant ? string.Empty : source,
+            Source = isVariant ? string.Empty : Credit(source),
             Untranslated = ReadNumbers(header, "PARTIAL:")
         };
+    }
+
+    // The credit is printed as written, never personalised: one with a token is dropped.
+    private static string Credit(string source)
+    {
+        if (source.AsSpan().IndexOfAny('{', '}') >= 0)
+        {
+            return string.Empty;
+        }
+
+        if (source.Length <= MaxSourceLength)
+        {
+            return source;
+        }
+
+        // Room for the ellipsis, and never half of a surrogate pair.
+        var end = MaxSourceLength - 1;
+        if (char.IsHighSurrogate(source[end - 1]))
+        {
+            end--;
+        }
+
+        return source[..end].TrimEnd() + "\u2026";
     }
 
     // What a variant names as left in English follows the English rules, such as "{name}'s".

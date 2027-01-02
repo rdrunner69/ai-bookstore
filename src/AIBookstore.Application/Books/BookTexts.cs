@@ -16,6 +16,8 @@ public interface IBookTextSource
     BookTexts For(string language, string dedicationKey, StoryTranslation translation);
 
     /// <inheritdoc cref="For(string, string, StoryTranslation)"/>
-    /// <param name="source">Where the story came from, empty for the shop's own library.</param>
-    BookTexts For(string language, string dedicationKey, StoryTranslation translation, string source);
+    /// <param name="source">The credit the story names, empty if it names none.</param>
+    /// <param name="isPublicDomain">Without a credit, such a story is not the shop's own.</param>
+    BookTexts For(string language, string dedicationKey, StoryTranslation translation,
+        string source, bool isPublicDomain);
 }

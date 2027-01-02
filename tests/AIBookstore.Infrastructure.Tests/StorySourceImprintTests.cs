@@ -14,8 +14,9 @@ public class StorySourceImprintTests
         "The fox ran home.\n\n" + string.Join("\n\n", Enumerable.Repeat(
             string.Join(' ', Enumerable.Repeat("word", 19)) + " end.", 2)) + "\n";
 
-    private static ParsedStory Story(string extraHeader, string language = "en", string? body = null) => StoryParser.Parse(
-        $"TITLE: The Fox\nTAGS: preschool\nAGE: preschool\nLANGUAGE: {language}\n{extraHeader}---\n{body ?? Text}");
+    private static ParsedStory Story(
+        string extraHeader, string language = "en", string? body = null, string tags = "preschool") => StoryParser.Parse(
+        $"TITLE: The Fox\nTAGS: {tags}\nAGE: preschool\nLANGUAGE: {language}\n{extraHeader}---\n{body ?? Text}");
 
     private static IReadOnlyList<string> EndSheet(
         ParsedStory story, StoryTranslation translation = StoryTranslation.Original)
@@ -113,5 +114,47 @@ public class StorySourceImprintTests
 
         Assert.Null(result.Failure);
         Assert.Contains("Source: Brothers Grimm", result.Document!.Pages[^1].Paragraphs);
+    }
+
+    // T12: the imprint is not personalised, so a credit with a token is no credit.
+    [Theory]
+    [InlineData("Told by {name}", "preschool", "Source: AI Bookstore")]
+    [InlineData("{name}", "preschool,public-domain", "Source: public-domain text, origin not recorded")]
+    [InlineData("Grimm {his|her|their}", "preschool", "Source: AI Bookstore")]
+    public void Build_SourceWithToken_NeverPrintsItOrTheChildsName(string source, string tags, string expected)
+    {
+        var story = Story($"KIND: template\nSOURCE: {source}\n", body: "{name} ran home.\n\n" + Text, tags: tags);
+        Assert.True(ChildName.TryCreate("Mira", out var name));
+
+        var result = new BookDocumentBuilder(new ResxBookTextSource()).Build(new BookSource(
+            story, "preschool/fox", IsDraft: false, (name!, ChildWording.Girl), string.Empty, StoryTranslation.Original));
+
+        Assert.Null(result.Failure);
+        Assert.Equal([Rights("en"), expected], result.Document!.Pages[^1].Paragraphs);
+    }
+
+    // T13: one end sheet line, so a long credit is cut at 120 characters, never inside a character.
+    [Theory]
+    [InlineData("a", 120, "", 120, "")]
+    [InlineData("a", 121, "", 119, "\u2026")]
+    [InlineData("a", 118, "\U0001F98A\U0001F98A", 118, "\u2026")]
+    public void Build_LongSource_ImprintCutsItAtTheLimit(string letter, int count, string tail, int kept, string mark)
+    {
+        var source = string.Concat(Enumerable.Repeat(letter, count)) + tail;
+
+        var end = EndSheet(Story($"SOURCE: {source}\n"));
+
+        Assert.Equal("Source: " + source[..kept] + mark, end[^1]);
+    }
+
+    // T10: a public-domain text without a credit is not the shop's own story.
+    [Theory]
+    [InlineData("en", "Source: public-domain text, origin not recorded")]
+    [InlineData("de", "Quelle: gemeinfreier Text, Herkunft nicht erfasst")]
+    public void Build_PublicDomainWithoutSource_ImprintSaysOriginNotRecorded(string language, string expected)
+    {
+        var end = EndSheet(Story(string.Empty, language, tags: "preschool,public-domain"));
+
+        Assert.Equal([Rights(language), expected], end);
     }
 }

@@ -17,9 +17,10 @@ public sealed class ResxBookTextSource : IBookTextSource
     private const string OwnSource = "AI Bookstore";
 
     public BookTexts For(string language, string dedicationKey, StoryTranslation translation) =>
-        For(language, dedicationKey, translation, string.Empty);
+        For(language, dedicationKey, translation, string.Empty, isPublicDomain: false);
 
-    public BookTexts For(string language, string dedicationKey, StoryTranslation translation, string source)
+    public BookTexts For(string language, string dedicationKey, StoryTranslation translation,
+        string source, bool isPublicDomain)
     {
         if (dedicationKey.Length > 0 && !BookOptions.Dedications.Contains(dedicationKey))
         {
@@ -27,7 +28,7 @@ public sealed class ResxBookTextSource : IBookTextSource
         }
 
         var culture = CultureInfo.GetCultureInfo(language);
-        var imprint = new List<string> { Text("ImprintRights", culture), SourceLine(source, culture) };
+        var imprint = new List<string> { Text("ImprintRights", culture), SourceLine(source, isPublicDomain, culture) };
         if (translation == StoryTranslation.Machine)
         {
             imprint.Add(Text("ImprintMachineTranslation", culture));
@@ -38,8 +39,17 @@ public sealed class ResxBookTextSource : IBookTextSource
             imprint);
     }
 
-    private static string SourceLine(string source, CultureInfo culture) =>
-        string.Format(culture, Text("ImprintSource", culture), string.IsNullOrWhiteSpace(source) ? OwnSource : source);
+    // Without a credit, only a story that is not public-domain is the shop's own.
+    private static string SourceLine(string source, bool isPublicDomain, CultureInfo culture)
+    {
+        if (string.IsNullOrWhiteSpace(source) && isPublicDomain)
+        {
+            return Text("ImprintSourceUnknown", culture);
+        }
+
+        return string.Format(
+            culture, Text("ImprintSource", culture), string.IsNullOrWhiteSpace(source) ? OwnSource : source);
+    }
 
     private static string Text(string key, CultureInfo culture) =>
         Resources.GetString(key, culture)

@@ -9,5 +9,6 @@
   <data name="Dedication_dream" xml:space="preserve"><value>Dream big and keep reading.</value></data>
   <data name="ImprintRights" xml:space="preserve"><value>Rights to text and pictures remain with their respective owners.</value></data>
   <data name="ImprintSource" xml:space="preserve"><value>Source: {0}</value></data>
+  <data name="ImprintSourceUnknown" xml:space="preserve"><value>Source: public-domain text, origin not recorded</value></data>
   <data name="ImprintMachineTranslation" xml:space="preserve"><value>Machine translated, not yet reviewed.</value></data>
 </root>
