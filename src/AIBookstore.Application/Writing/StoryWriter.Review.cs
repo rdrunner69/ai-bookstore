@@ -6,6 +6,9 @@ namespace AIBookstore.Application.Writing;
 public sealed partial class StoryWriter
 {
     private const string ReviewUnavailable = "review_unavailable";
+    private const int MaxSummaryLength = 200;
+    private const string ReviewRetry =
+        "\nThe previous reply was rejected. Correct these faults: unreadable_reply";
 
     private const string ReviewInstruction = """
         Check the numbered paragraphs of a children's story for contradictions, people or things that appear
@@ -26,9 +29,11 @@ public sealed partial class StoryWriter
         var findings = new List<ReviewFinding>();
         var unavailable = false;
 
-        foreach (var data in ReviewParts(draft))
+        var parts = ReviewParts(draft);
+        for (var index = 0; index < parts.Count; index++)
         {
-            if (await AskReviewAsync(data, ct) is { } found)
+            var instruction = PartInstruction(index + 1, parts.Count);
+            if (await AskReviewAsync(instruction, parts[index], ct) is { } found)
             {
                 // A number that names no paragraph is kept as a finding about the whole story (0).
                 findings.AddRange(found.Select(f =>
@@ -49,11 +54,13 @@ public sealed partial class StoryWriter
     }
 
     // Null when both replies are unreadable. Transport errors and cancellation propagate.
-    private async Task<IReadOnlyList<ReviewFinding>?> AskReviewAsync(string data, CancellationToken ct)
+    private async Task<IReadOnlyList<ReviewFinding>?> AskReviewAsync(
+        string instruction, string data, CancellationToken ct)
     {
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
-            var reply = await _ai.CompleteJsonAtAsync(ReviewInstruction, data, ReviewSchema, 0, ct);
+            var prompt = attempt == 1 ? instruction : instruction + ReviewRetry;
+            var reply = await _ai.CompleteJsonAtAsync(prompt, data, ReviewSchema, 0, ct);
             if (ReplyReader.Read<ReviewReply>(reply) is { } read)
             {
                 return read.Findings;
@@ -63,11 +70,44 @@ public sealed partial class StoryWriter
         return null;
     }
 
-    private static IEnumerable<string> ReviewParts(StoryDraft draft)
+    // A story that fits in one call keeps the plain instruction.
+    private static string PartInstruction(int number, int total)
+    {
+        if (total == 1)
+        {
+            return ReviewInstruction;
+        }
+
+        var instruction = $"{ReviewInstruction}\nThis is part {number} of {total} of the story.";
+        if (number > 1)
+        {
+            instruction += " earlierEvents summarises what happened before this part.";
+        }
+
+        // A thread may close in a later part.
+        return number < total ? instruction + " Do not report open threads or loose ends." : instruction;
+    }
+
+    private static List<string> ReviewParts(StoryDraft draft)
     {
         var outline = draft.Outline;
 
-        string Data(IEnumerable<object> paragraphs) => JsonSerializer.Serialize(
+        // The first event and the one just before the part, shortened; never one still to come.
+        string[] Earlier(int start)
+        {
+            if (start == 0)
+            {
+                return [];
+            }
+
+            var previous = outline.Events.First(e => e.Id == draft.Paragraphs[start - 1].EventId);
+            return new[] { outline.Events[0], previous }
+                .Distinct()
+                .Select(e => e.Summary.Length <= MaxSummaryLength ? e.Summary : e.Summary[..MaxSummaryLength])
+                .ToArray();
+        }
+
+        string Data(int start, IEnumerable<object> paragraphs) => JsonSerializer.Serialize(
             new
             {
                 draft.Request.Language,
@@ -75,29 +115,38 @@ public sealed partial class StoryWriter
                 outline.Premise,
                 characters = outline.Characters.Select(c => new { c.Name, c.Role, c.FixedTraits }),
                 places = outline.Places.Select(p => new { p.Name, p.FixedFeatures }),
+                earlierEvents = Earlier(start),
                 paragraphs
             },
             ReplyReader.Json);
 
-        var limit = MaxPromptLength - ReviewInstruction.Length;
-        var part = new List<object>();
-
-        for (var index = 0; index < draft.Paragraphs.Count; index++)
+        var all = draft.Paragraphs.Select((p, i) => (object)new { paragraph = i + 1, text = p.Text }).ToArray();
+        var whole = Data(0, all);
+        if (whole.Length <= MaxPromptLength - ReviewInstruction.Length - ReviewRetry.Length)
         {
-            var next = new { paragraph = index + 1, text = draft.Paragraphs[index].Text };
-            if (part.Count > 0 && Data(part.Append(next)).Length > limit)
+            return [whole];
+        }
+
+        // Room for the longest part instruction (a middle part) and the retry.
+        var limit = MaxPromptLength - PartInstruction(9_998, 9_999).Length - ReviewRetry.Length;
+        var parts = new List<string>();
+        var part = new List<object>();
+        var start = 0;
+
+        for (var index = 0; index < all.Length; index++)
+        {
+            if (part.Count > 0 && Data(start, part.Append(all[index])).Length > limit)
             {
-                yield return Data(part);
+                parts.Add(Data(start, part));
                 part.Clear();
+                start = index;
             }
 
-            part.Add(next);
+            part.Add(all[index]);
         }
 
-        if (part.Count > 0)
-        {
-            yield return Data(part);
-        }
+        parts.Add(Data(start, part));
+        return parts;
     }
 
     private sealed record ReviewReply(IReadOnlyList<ReviewFinding> Findings);
