@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using AIBookstore.Application.Books;
 using AIBookstore.Application.Stories;
 using AIBookstore.Web.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +15,7 @@ public sealed class StorefrontController : Controller
     private static readonly Regex PagePath = new("^(?<id>.+)/pages/(?<n>[^/]+)$", RegexOptions.Compiled);
 
     // Stands in for the child in sample pages: reads well in a story of any language.
-    private const string SampleName = "Kim";
+    private const string SampleName = BookDocumentBuilder.SampleName;
 
     private readonly IStoryCatalog _catalog;
     private readonly IStorySearch _search;
