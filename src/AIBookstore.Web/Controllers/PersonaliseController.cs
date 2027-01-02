@@ -1,4 +1,5 @@
 using System.Globalization;
+using AIBookstore.Application.Books;
 using AIBookstore.Application.Stories;
 using AIBookstore.Web.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -17,10 +18,13 @@ public sealed class PersonaliseController : Controller
 
     private readonly IStringLocalizer<Product> _text;
 
-    public PersonaliseController(IStoryCatalog catalog, IStringLocalizer<Product> text)
+    private readonly IBookDocumentBuilder _books;
+
+    public PersonaliseController(IStoryCatalog catalog, IStringLocalizer<Product> text, IBookDocumentBuilder books)
     {
         _catalog = catalog;
         _text = text;
+        _books = books;
     }
 
     // Takes no parameters, so nothing in the address is ever picked up.
@@ -31,6 +35,62 @@ public sealed class PersonaliseController : Controller
     [HttpPost("/personalise")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Preview(CancellationToken ct)
+    {
+        var (model, story, name) = await ReadChoicesAsync(ct);
+        if (story is null || name is null)
+        {
+            return View("Index", model);
+        }
+
+        var (shown, translation) = await _catalog.LocaliseAsync(model.StoryId!, story, SiteLanguage, ct);
+        var cleaned = StoryCleaner.Clean(shown.Body, shown.Title);
+        var pages = PageSplitter.Split(cleaned.Paragraphs, shown.AgeGroup);
+        var preview = new BookPreview(
+            Personaliser.Personalise(shown.Title, name, model.Wording),
+            model.Stories.First(s => s.Id == model.StoryId).IsDraft,
+            shown.AgeGroup,
+            Personaliser.Personalise(shown, pages, name, model.Wording),
+            name)
+        {
+            Translation = translation
+        };
+
+        return View("Index", model with { Preview = preview });
+    }
+
+    [HttpPost("/personalise/book")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Book(CancellationToken ct)
+    {
+        var (model, story, name) = await ReadChoicesAsync(ct);
+        if (story is null || name is null)
+        {
+            return View("Index", model);
+        }
+
+        var id = model.StoryId!;
+        var isDraft = model.Stories.First(s => s.Id == id).IsDraft;
+        var (shown, translation) = await _catalog.LocaliseAsync(id, story, SiteLanguage, ct);
+        var result = _books.Build(new BookSource(
+            shown, id, isDraft, (name, model.Wording), DedicationKey: string.Empty, translation));
+        if (result.Failure is BookFailure.InvalidStory or BookFailure.NameRequired)
+        {
+            Response.StatusCode = StatusCodes.Status404NotFound;
+            return View("Index", model with { StoryNotFound = true });
+        }
+
+        // This address only answers a POST, so the language switch returns to the form.
+        ViewData["ReturnUrl"] = Request.PathBase + "/personalise";
+        var title = result.Document?.Title ?? Personaliser.Personalise(shown.Title, name, model.Wording);
+        return View("Book", new BookViewModel(id, title, isDraft, result.Document)
+        {
+            Translation = translation
+        });
+    }
+
+    // Story and name are only given when both are usable; otherwise the model says why not.
+    private async Task<(PersonaliseViewModel Model, ParsedStory? Story, ChildName? Name)> ReadChoicesAsync(
+        CancellationToken ct)
     {
         // Read straight from the body: no model binding, so no binding logs or model state.
         var form = await Request.ReadFormAsync(ct);
@@ -50,28 +110,12 @@ public sealed class PersonaliseController : Controller
         if (choice is null || story is null || !story.IsTemplate)
         {
             Response.StatusCode = StatusCodes.Status404NotFound;
-            return View("Index", model with { StoryNotFound = true });
+            return (model with { StoryNotFound = true }, null, null);
         }
 
-        if (!ChildName.TryCreate(form["childName"].ToString(), out var name))
-        {
-            return View("Index", model with { NameError = true });
-        }
-
-        var (shown, translation) = await _catalog.LocaliseAsync(choice.Id, story, SiteLanguage, ct);
-        story = shown;
-        var cleaned = StoryCleaner.Clean(story.Body, story.Title);
-        var pages = PageSplitter.Split(cleaned.Paragraphs, story.AgeGroup);
-        var preview = new BookPreview(
-            Personaliser.Personalise(story.Title, name, wording),
-            choice.IsDraft,
-            story.AgeGroup,
-            Personaliser.Personalise(story, pages, name, wording))
-        {
-            Translation = translation
-        };
-
-        return View("Index", model with { Preview = preview });
+        return ChildName.TryCreate(form["childName"].ToString(), out var name)
+            ? (model, story, name)
+            : (model with { NameError = true }, null, null);
     }
 
     private static string SiteLanguage => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
