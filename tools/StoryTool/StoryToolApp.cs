@@ -59,7 +59,11 @@ public static partial class StoryToolApp
           write --lang de|en --age group --genre id --pages n [--interest id]... [--out folder]
                                              Write a new story with Ollama: outline, paragraphs,
                                              review. At most three --interest. Nothing is published.
-          write --resume draft.json          Continue a draft of the output folder.
+                                             --provider claude --model <id> writes with the paid
+                                             Anthropic API instead, for example claude-sonnet-5-6;
+                                             needs ANTHROPIC_API_KEY or the user secret Anthropic:ApiKey.
+          write --resume draft.json          Continue a draft of the output folder. Takes the same
+                                             --provider and --model.
           --help                             Show this text.
 
         A story key is the path in the library without .txt, for example preschool/story-1.
@@ -115,6 +119,10 @@ public static partial class StoryToolApp
                 try
                 {
                     writer = writing?.Invoke();
+                    if (writer is not null && story.ClaudeModel is { } paid)
+                    {
+                        writer = writer.Claude is { } claude ? writer with { Writer = claude(paid) } : null;
+                    }
                 }
                 catch (ArgumentException ex)
                 {

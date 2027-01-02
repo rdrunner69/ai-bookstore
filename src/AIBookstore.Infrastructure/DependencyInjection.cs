@@ -1,5 +1,6 @@
 using AIBookstore.Infrastructure.Books;
 using AIBookstore.Application.Books;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -101,6 +102,40 @@ namespace AIBookstore.Infrastructure
         {
             services.TryAddSingleton<IStoryGenreCatalog, DefaultStoryGenreCatalog>();
             services.AddTransient<IStoryWriter, StoryWriter>();
+
+            return services;
+        }
+
+        /// <summary>
+        /// The story writer on the paid Anthropic API. Only for a run that asks for it; do not combine with
+        /// AddAiClient.
+        /// </summary>
+        public static IServiceCollection AddClaudeStoryWriter(
+            this IServiceCollection services, IConfiguration configuration, string model,
+            Action<StoryAttempt>? attemptFinished = null)
+        {
+            var key = configuration["Anthropic:ApiKey"] is { Length: > 0 } chosen
+                ? chosen
+                : configuration["ANTHROPIC_API_KEY"];
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                throw new ArgumentException(
+                    "No Anthropic API key. Set ANTHROPIC_API_KEY or the user secret Anthropic:ApiKey.");
+            }
+
+            if (!Regex.IsMatch(model, @"\Aclaude-[a-z0-9-]+\z"))
+            {
+                throw new ArgumentException("Use a Claude API model id, such as claude-sonnet-5-6.");
+            }
+
+            // Outbound logging keeps method, host, path and status: no headers (the key) and no bodies.
+            services.AddOutboundLogging();
+            services.AddHttpClient(nameof(AnthropicAiClient), client => client.Timeout = TimeSpan.FromMinutes(10))
+                .ConfigurePrimaryHttpMessageHandler(AnthropicAiClient.CreateHandler);
+            services.AddTransient<IAiClient>(sp => new AnthropicAiClient(
+                sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(AnthropicAiClient)), key.Trim(), model));
+            services.AddStoryWriter(configuration);
+            services.AddSingleton(new StoryWriterOptions { AttemptFinished = attemptFinished });
 
             return services;
         }

@@ -340,6 +340,8 @@ StoryTool write --lang de|en --age group --genre id --pages n [--interest id]...
 StoryTool write --resume draft.json
 ```
 
+Both forms also take `--provider` and `--model` (section 14).
+
 - The first form needs all of `--lang`, `--age`, `--genre`, `--pages`. `--interest` may be given 0 to 3 times. No free text and no name argument.
 - `--resume` takes no other option; the request comes from the file.
 - Genre, interests and page count are checked by `StoryWriter` (7.1). Its `ArgumentException` is exit 2 with its message; no model call.
@@ -431,3 +433,44 @@ Application (`StoryWriter` with the fake client):
 18. `Write_Output_ContainsNoParagraphText`
 
 Manual run: one German and one English story per model; read the German for A2 and the genitive risk (section 12).
+
+## 14. Writing with Claude (#90)
+
+The local model stays the default. `write` uses the paid Anthropic API only when asked:
+
+```
+StoryTool write ... --provider claude --model claude-sonnet-5-6
+StoryTool write --resume draft.json --provider claude --model claude-sonnet-5-6
+```
+
+- `--model` is required with `--provider claude`, must be an API model id (`claude-...`; aliases such as `sonnet` are refused) and is not allowed otherwise. `--resume` does not remember the provider: the resume line repeats both options.
+- Only `write` is affected. `translate`, template proposals and the web app stay as they were.
+- No subscription sign-in or CLI is used: a consumer subscription is not meant for commercial use, and the stories are for sale (decision on #90).
+
+### Key
+
+`ANTHROPIC_API_KEY`, or `Anthropic:ApiKey` from user secrets (`dotnet user-secrets set Anthropic:ApiKey <key> --project tools/StoryTool`) or `Anthropic__ApiKey`. A missing key is exit 2, before any request. The key is sent only in the `x-api-key` header and is never logged, saved or printed.
+
+### Request
+
+`AnthropicAiClient` implements `IAiClient`. Fixed address `https://api.anthropic.com/v1/messages`, no redirects, `anthropic-version: 2026-10-21`. The instruction is the system prompt and the data is the one user message; as with the local model, only the literal `{name}` stands for the child. `max_tokens` is 16000 (thinking counts towards it). The timeout is 10 minutes. The outbound log records method, host, path, status and duration only.
+
+- **Temperature.** Sonnet 5.6 answers 400 to `temperature`, so none is sent. The client sets `IAiClient.AcceptsTemperature` to false and `StoryWriter` then asks for 0 in every stage. `CreativeTemperature` has no effect on Claude.
+- **Schema.** Strict output takes a subset of JSON Schema. The client adds `additionalProperties: false`, removes `maxItems`, `minItems` above 1 and numeric limits, and writes a nullable enum as `anyOf`. An array limited to 0 items gets that as its description. The code validation of the reply is unchanged and still applies.
+
+### Errors
+
+Every error ends the run with exit 1 and keeps the draft.
+
+| Case | Behaviour |
+|---|---|
+| 429 or 529 | Waits `retry-after` (without it 2 s, then 4 s), at most 2 retries |
+| `retry-after` over 60 s, `x-should-retry: false`, spend limit | No retry |
+| 401, 403 | Key refused |
+| 402, 429 after retries | Usage or billing limit |
+| `stop_reason` other than `end_turn` (`max_tokens`, `refusal`, ...) | Failed, not retried |
+| Other status | Failed with the status and the API's message |
+
+The writer's own single retry of a rejected reply (section 9) still applies and is paid for.
+
+Sources, read 2027-01-02: platform.claude.com pages on structured outputs (schema rules), API errors, the 2026-10-21 version and the Sonnet 5.6 migration guide. No real request has been made, so neither the request shape nor the story quality is confirmed against the live API.
