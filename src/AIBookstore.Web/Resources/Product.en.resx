@@ -55,4 +55,8 @@
   <data name="SeeAsBook" xml:space="preserve"><value>See as book</value></data>
   <data name="BookBack" xml:space="preserve"><value>Back to the story</value></data>
   <data name="BookUnavailable" xml:space="preserve"><value>This story does not fit any book size. You can read it page by page.</value></data>
+  <data name="BookPrevious" xml:space="preserve"><value>Previous page</value></data>
+  <data name="BookNext" xml:space="preserve"><value>Next page</value></data>
+  <data name="BookStatusOne" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="BookStatusTwo" xml:space="preserve"><value>Pages {0} to {1} of {2}</value></data>
 </root>
