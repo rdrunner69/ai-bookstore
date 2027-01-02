@@ -46,8 +46,9 @@ public class PartialBookTests
     public async Task PersonaliseBook_PartialStory_MarksTheEnglishParagraphs()
     {
         using var site = new StoreTestSite();
-        var id = site.AddTemplate("preschool", "play", "{name} Plays", body: $"{English}\n\n{{name}}'s {English}\n");
-        site.AddTemplateVariant(id, "{name} spielt\nPARTIAL: 2", $"{German}\n\n{{name}}'s {English}\n");
+        var id = site.AddTemplate("preschool", "play", "{name} Plays", body: string.Join("\n\n", new[] { English, $"{{name}}'s {English}" }.Concat(Enumerable.Repeat(English, 12))) + "\n");
+        site.AddTemplateVariant(id, "{name} spielt\nPARTIAL: 2",
+            string.Join("\n\n", new[] { German, $"{{name}}'s {English}" }.Concat(Enumerable.Repeat(German, 12))) + "\n");
         var host = site.Open();
 
         var form = (await host.Page("/personalise")).ById("personalise-form");
