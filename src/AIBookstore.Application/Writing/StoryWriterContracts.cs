@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace AIBookstore.Application.Writing;
 
 // Design section 5.
@@ -25,7 +27,13 @@ public interface IStoryGenreCatalog
 public sealed record StoryWriterOptions
 {
     public double CreativeTemperature { get; init; } = 0.7;
+
+    // Called once per model reply; a transport error or cancellation reports nothing.
+    public Action<StoryAttempt>? AttemptFinished { get; init; }
 }
+
+// Reason is the fault codes, null when the reply was accepted. No prompt, story or reply text.
+public sealed record StoryAttempt(string Stage, int Attempt, string? Reason, TimeSpan Duration);
 
 public sealed record StoryDraft(
     StoryRequest Request,
@@ -33,7 +41,11 @@ public sealed record StoryDraft(
     IReadOnlyList<WrittenParagraph> Paragraphs,
     IReadOnlyList<StoryWarning> Warnings)
 {
-    public bool IsComplete => Paragraphs.Count >= ParagraphSlots.For(Request, Outline).Count;
+    public bool IsComplete => Paragraphs.Count >= ParagraphCount;
+
+    // How many paragraphs the finished story has.
+    [JsonIgnore]
+    public int ParagraphCount => ParagraphSlots.For(Request, Outline).Count;
 }
 
 public sealed record WrittenParagraph(string EventId, int Index, string Text);

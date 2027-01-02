@@ -11,7 +11,7 @@ public sealed record TranslationSetup(IAiClient Ai, StoryVariantWriter Writer);
 /// <summary>
 /// The command line of StoryTool. Exit codes: 0 done, 1 the command failed, 2 wrong usage or setup.
 /// </summary>
-public static class StoryToolApp
+public static partial class StoryToolApp
 {
     private const int Ok = 0;
     private const int Failed = 1;
@@ -51,16 +51,22 @@ public static class StoryToolApp
                                              Reviewed files are never touched.
           check                              Report stories that fit no book size for their age
                                              label. Changes nothing.
+          write --lang de|en --age group --genre id --pages n [--interest id]... [--out folder]
+                                             Write a new story with Ollama: outline, paragraphs,
+                                             review. At most three --interest. Nothing is published.
+          write --resume draft.json          Continue a draft of the output folder.
           --help                             Show this text.
 
         A story key is the path in the library without .txt, for example preschool/story-1.
         Age groups: preschool, class1-4, age11-14, age15-18.
         Run from inside the repository. Overrides: StoryLibrary__Path, StoryLibrary__VariantPath
         (default: the library path plus -variants), Ollama__BaseUrl, Ollama__Model,
-        Ollama__ContextSize (translate: 8192).
+        Ollama__ContextSize (translate and write: 8192), StoryWriter__OutputPath (write;
+        default: story-drafts beside the library; never inside the library or variant folder).
 
         Exit codes: 0 done (also when check has findings), 1 the command failed
-        (story not found or broken, no such page, a translation failed), 2 wrong usage or setup.
+        (story not found or broken, no such page, a translation or writing failed), 2 wrong usage,
+        request refused or setup.
         """;
 
     public static async Task<int> RunAsync(
@@ -69,7 +75,9 @@ public static class StoryToolApp
         TextWriter error,
         Func<IStoryCatalog?> catalog,
         Func<string, string, Task<int>> propose,
-        Func<TranslationSetup?>? translation = null)
+        Func<TranslationSetup?>? translation = null,
+        Func<WriteSetup?>? writing = null,
+        CancellationToken cancellation = default)
     {
         switch (args)
         {
@@ -92,6 +100,31 @@ public static class StoryToolApp
                 return ReadTranslateOptions(rest) is { } wanted
                     ? await WithCatalog(Translate(wanted))
                     : Wrong();
+            case ["write", .. var rest]:
+                if (ReadWriteOptions(rest) is not { } story)
+                {
+                    return Wrong();
+                }
+
+                WriteSetup? writer;
+                try
+                {
+                    writer = writing?.Invoke();
+                }
+                catch (ArgumentException ex)
+                {
+                    // A refused setting, such as a model address that is not local.
+                    error.WriteLine(ex.Message);
+                    return Usage;
+                }
+
+                if (writer is not null)
+                {
+                    return await WriteAsync(writer, story, output, error, cancellation);
+                }
+
+                error.WriteLine("Writing is not set up. Run StoryTool from inside the repository.");
+                return Usage;
             default:
                 return Wrong();
         }

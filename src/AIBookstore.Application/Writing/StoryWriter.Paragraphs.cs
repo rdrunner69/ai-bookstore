@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace AIBookstore.Application.Writing;
 
 public sealed partial class StoryWriter
@@ -37,12 +39,14 @@ public sealed partial class StoryWriter
 
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
+            var timer = Stopwatch.StartNew();
             var reply = await _ai.CompleteJsonAtAsync(
                 prompt,
                 ParagraphData.For(draft, slot, MaxPromptLength - prompt.Length),
                 StoryPrompts.ParagraphSchema,
                 _options.CreativeTemperature,
                 ct);
+            var duration = timer.Elapsed;
 
             faults = "unreadable_reply";
             if (ReplyReader.Read<ParagraphReply>(reply) is { } read)
@@ -51,12 +55,14 @@ public sealed partial class StoryWriter
                 var found = ParagraphChecks.Faults(draft, text);
                 if (found.Count == 0)
                 {
+                    Report("paragraph", attempt, null, duration);
                     return text;
                 }
 
                 faults = string.Join("; ", found);
             }
 
+            Report("paragraph", attempt, faults, duration);
             prompt = $"{instruction}\nThe previous reply was rejected. Correct these faults: {faults}";
         }
 

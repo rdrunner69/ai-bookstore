@@ -16,6 +16,9 @@ namespace AIBookstore.Infrastructure
 {
     public static class DependencyInjection
     {
+        /// <summary>The Ollama model used unless Ollama:Model names another.</summary>
+        public const string DefaultAiModel = "qwen3:14b";
+
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
         {
             services.AddOutboundLogging();
@@ -42,7 +45,7 @@ namespace AIBookstore.Infrastructure
                 throw new ArgumentException("Ollama:BaseUrl must be a local http address.", nameof(configuration));
             }
 
-            var model = configuration["Ollama:Model"] is { Length: > 0 } name ? name : "qwen3:14b";
+            var model = configuration["Ollama:Model"] is { Length: > 0 } name ? name : DefaultAiModel;
 
             var contextSize = int.TryParse(configuration["Ollama:ContextSize"], out var size) && size > 0 ? size : 16384;
 

@@ -346,4 +346,44 @@ public class StoryWriterOutlineTests
         Assert.Same(failure, thrown);
         Assert.Equal(2, ai.Calls.Count);
     }
+
+    private sealed class Catalog(GenreDefinition genre) : IStoryGenreCatalog
+    {
+        public IReadOnlyList<GenreDefinition> Genres => [genre];
+        public IReadOnlyList<string> Interests => [];
+    }
+
+    // PR #76 review, R4: an event id is printed in warning and failure lines, so code assigns it.
+    [Fact]
+    public async Task CreateOutlineAsync_ModelChosenEventIds_AreReplacedByCodeAssignedIds()
+    {
+        var ai = Ai(
+            Skeleton(),
+            Beat(
+                [new Fact("f1", "The lantern is gone.", true, false)],
+                Event("LEAK-one", "b1", 75) with { Learns = [new("hero", "f1")], Shows = ["f1"], Opens = ["t1"] },
+                Event("e9", "b1", 75)),
+            Beat(Event("LEAK-one", "b2", 75), Event("LEAK-two", "b2", 75) with { Closes = ["t1"] }));
+
+        var outline = await Create(ai, Request(), TwoBeats);
+
+        Assert.Equal(["e1", "e2", "e3", "e4"], outline.Events.Select(e => e.Id));
+    }
+
+    // PR #76 review, R4
+    [Fact]
+    public async Task CreateOutlineAsync_RejectedBeat_FaultLinesNameCodeAssignedIdsOnly()
+    {
+        var bad = Beat(Event("LEAK-one", "b1", 1), Event("LEAK-two", "b1", 149));
+        var ai = Ai(Skeleton(), bad, bad);
+        var reasons = new List<string?>();
+        var writer = new StoryWriter(ai, new Catalog(TwoBeats),
+            new StoryWriterOptions { AttemptFinished = attempt => reasons.Add(attempt.Reason) });
+
+        var error = await Assert.ThrowsAsync<StoryWritingException>(() => writer.CreateOutlineAsync(Request()));
+
+        var lines = string.Join("\n", reasons.Append(error.Reason).Append(error.EventId));
+        Assert.DoesNotContain("LEAK", lines);
+        Assert.Contains("(e1)", error.Reason);
+    }
 }

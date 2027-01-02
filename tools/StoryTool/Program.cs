@@ -1,4 +1,5 @@
 using AIBookstore.Application.Stories;
+using AIBookstore.Application.Writing;
 using AIBookstore.Infrastructure;
 using AIBookstore.Infrastructure.Logging;
 using AIBookstore.Infrastructure.Stories;
@@ -24,9 +25,11 @@ var variants = config["StoryLibrary:VariantPath"] is { Length: > 0 } chosen
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 var providers = new List<ServiceProvider>();
+using var cancellation = new CancellationTokenSource();
 try
 {
-    return await StoryToolApp.RunAsync(args, Console.Out, Console.Error, Catalog, ProposeAsync, Translation);
+    return await StoryToolApp.RunAsync(
+        args, Console.Out, Console.Error, Catalog, ProposeAsync, Translation, Writing, cancellation.Token);
 }
 finally
 {
@@ -68,6 +71,48 @@ TranslationSetup? Translation()
     providers.Add(provider);
     return new TranslationSetup(
         provider.GetRequiredService<IAiClient>(), new StoryVariantWriter(library, variants));
+}
+
+WriteSetup? Writing()
+{
+    if (library is null || variants is null)
+    {
+        return null;
+    }
+
+    // Ctrl+C stops a write cleanly, so that the resume line is still printed.
+    Console.CancelKeyPress += (_, pressed) =>
+    {
+        pressed.Cancel = true;
+        cancellation.Cancel();
+    };
+
+    var settings = new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?> { ["Ollama:ContextSize"] = "8192" })
+        .AddEnvironmentVariables()
+        .Build();
+    var services = new ServiceCollection().AddAppLogging(settings);
+    services.AddAiClient(settings);
+    services.AddStoryWriter(settings);
+    services.AddSingleton(new StoryWriterOptions
+    {
+        AttemptFinished = attempt => Console.Error.WriteLine(StoryToolApp.AttemptLine(attempt))
+    });
+
+    var provider = services.BuildServiceProvider();
+    providers.Add(provider);
+
+    var model = settings["Ollama:Model"] is { Length: > 0 } name ? name : DependencyInjection.DefaultAiModel;
+    Console.WriteLine($"Model: {model}");
+
+    var output = settings["StoryWriter:OutputPath"] is { Length: > 0 } folder
+        ? folder
+        : Path.Combine(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(library)))!,
+            "story-drafts");
+
+    return new WriteSetup(
+        provider.GetRequiredService<IStoryWriter>(), provider.GetRequiredService<IStoryGenreCatalog>(),
+        output, [library, variants], TimeProvider.System);
 }
 
 async Task<int> ProposeAsync(string storyKey, string protagonist)

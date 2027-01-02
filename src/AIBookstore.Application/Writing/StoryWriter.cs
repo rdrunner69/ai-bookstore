@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using AIBookstore.Application.Stories;
 
@@ -109,7 +110,9 @@ public sealed partial class StoryWriter : IStoryWriter
 
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
+            var timer = Stopwatch.StartNew();
             var text = await _ai.CompleteJsonAtAsync(prompt, json, schema, _options.CreativeTemperature, ct);
+            var duration = timer.Elapsed;
 
             faults = "unreadable_reply";
             if (ReplyReader.Read<TReply>(text) is { } reply)
@@ -117,6 +120,7 @@ public sealed partial class StoryWriter : IStoryWriter
                 var result = apply(reply);
                 if (result.Faults.Count == 0)
                 {
+                    Report(stage, attempt, null, duration);
                     return result.Outline;
                 }
 
@@ -125,11 +129,15 @@ public sealed partial class StoryWriter : IStoryWriter
                     .Distinct());
             }
 
+            Report(stage, attempt, faults, duration);
             prompt = $"{instruction}\nThe previous reply was rejected. Correct these faults: {faults}";
         }
 
         throw new StoryWritingException(faults, stage);
     }
+
+    private void Report(string stage, int attempt, string? reason, TimeSpan duration) =>
+        _options.AttemptFinished?.Invoke(new StoryAttempt(stage, attempt, reason, duration));
 
     // The state comes from the outline so far, never from what the model says.
     private static object BeatData(StoryOutline outline, GenreDefinition genre, GenreBeat beat)
@@ -158,7 +166,7 @@ public sealed partial class StoryWriter : IStoryWriter
         };
     }
 
-    // Code assigns the beat id, and a new id wherever the reply repeats one.
+    // Code assigns the beat id and the event ids, which are printed, and a new fact id wherever the reply repeats one.
     private static StoryOutline Append(StoryOutline outline, GenreBeat beat, BeatReply reply)
     {
         var factIds = outline.Facts.Select(f => f.Id).ToHashSet();
@@ -180,10 +188,9 @@ public sealed partial class StoryWriter : IStoryWriter
         KnowledgeUse[] Remap(IEnumerable<KnowledgeUse> uses) =>
             uses.Select(u => u with { FactId = Renamed(u.FactId) }).ToArray();
 
-        var eventIds = outline.Events.Select(e => e.Id).ToHashSet();
-        var events = reply.Events.Select(e => e with
+        var events = reply.Events.Select((e, index) => e with
         {
-            Id = Unused(eventIds, e.Id, "e"),
+            Id = $"e{outline.Events.Count + index + 1}",
             BeatId = beat.Id,
             Learns = Remap(e.Learns),
             Uses = Remap(e.Uses),
