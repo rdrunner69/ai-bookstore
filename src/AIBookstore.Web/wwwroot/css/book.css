@@ -17,6 +17,7 @@ ol.book.age-age15-18{--type:1.93cqi}
 ol.book>li.sheet{display:flex;container-type:inline-size;min-width:0}
 
 ol.book>li.sheet[hidden]{display:none}
+ol.book>li.sheet.arriving{visibility:hidden}   /* until the turning leaf lands */
 
 /* Every page keeps the shape of the print page; long text scrolls inside it. */
 ol.book .leaf{
@@ -87,4 +88,12 @@ ol.book>li.sheet.slide-previous{animation:slide-previous .25s ease-out}
 @media(prefers-reduced-motion:reduce){
     ol.book>li.sheet,ol.book>li.turn,ol.book .face{animation:none;transition:none;transform:none}
     ol.book>li.turn,ol.book>li.under{display:none}
+}
+
+/* Paper gets the whole book: every sheet, as tall as its text. */
+@media print{
+    .book-controls:not([hidden]),ol.book>li.turn,ol.book>li.under{display:none}
+    ol.book{display:block;max-width:34rem}
+    ol.book>li.sheet,ol.book>li.sheet[hidden]{display:flex;visibility:visible;animation:none;margin-bottom:16px;break-inside:avoid}
+    ol.book .leaf{aspect-ratio:auto;overflow:visible;box-shadow:none}
 }

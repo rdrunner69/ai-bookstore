@@ -26,7 +26,7 @@
         clearTimeout(timer);
         overlays.forEach(element => element.remove());
         overlays = [];
-        sheets.forEach(sheet => sheet.classList.remove("slide-next", "slide-previous"));
+        sheets.forEach(sheet => sheet.classList.remove("slide-next", "slide-previous", "arriving"));
     }
 
     function render() {
@@ -35,13 +35,19 @@
         shown.forEach(index => {
             const leaf = sheets[index].querySelector(".leaf");
             /* A page with more text than fits can be reached and scrolled with the keyboard. */
-            if (leaf.scrollHeight > leaf.clientHeight + 1) leaf.tabIndex = 0;
-            else leaf.removeAttribute("tabindex");
+            if (leaf.scrollHeight > leaf.clientHeight + 1) {
+                leaf.tabIndex = 0;
+                leaf.setAttribute("role", "region");
+                leaf.setAttribute("aria-label", status.dataset.region.replace("{0}", index + 1));
+            }
+            else unfocusable(leaf);
         });
 
         const template = shown.length === 2 ? status.dataset.two : status.dataset.one;
         const values = shown.map(index => index + 1).concat(sheets.length);
-        status.textContent = template.replace(/\{(\d)\}/g, (_, place) => values[place]);
+        const text = template.replace(/\{(\d)\}/g, (_, place) => values[place]);
+        /* Writing the same text again would be announced again. */
+        if (status.textContent !== text) status.textContent = text;
 
         const first = spreadOf(page) === 0;
         const last = spreadOf(page) === spreadCount() - 1;
@@ -53,9 +59,13 @@
         if (focused === next && last) previous.focus();
     }
 
+    function unfocusable(leaf) {
+        ["tabindex", "role", "aria-label"].forEach(name => leaf.removeAttribute(name));
+    }
+
     function copy(index) {
         const leaf = sheets[index].querySelector(".leaf").cloneNode(true);
-        leaf.removeAttribute("tabindex");
+        unfocusable(leaf);
         return leaf;
     }
 
@@ -88,7 +98,9 @@
         const on = (pages, wanted) => pages.find(index => sheets[index].dataset.side === wanted);
         const box = { top: sheets[to[0]].offsetTop, height: sheets[to[0]].offsetHeight };
 
-        /* The other half keeps its old page until the leaf lands on it. */
+        /* The other half keeps its old page, or stays empty, until the leaf lands on it. */
+        const arriving = on(to, other);
+        if (arriving !== undefined) sheets[arriving].classList.add("arriving");
         const kept = on(from, other);
         if (kept !== undefined) {
             const under = overlay("under", other, box);
@@ -139,6 +151,8 @@
             End: () => go(sheets.length - 1)
         };
         if (!Object.hasOwn(actions, event.key)) return;
+        /* On a focused long page these keys scroll it; the arrows still turn. */
+        if (!event.key.startsWith("Arrow") && event.target.closest(".leaf")) return;
         event.preventDefault();
         actions[event.key]();
     });
