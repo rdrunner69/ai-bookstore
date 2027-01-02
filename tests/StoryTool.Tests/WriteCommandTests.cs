@@ -10,7 +10,7 @@ namespace StoryTool.Tests;
 /// #65 slice 3f, design section 13: StoryTool write. The writer is a fake and every folder is a temp folder.
 /// WriteSetup and the "writing" parameter of RunAsync do not exist yet, so they are reached by reflection.
 /// </summary>
-public sealed class WriteCommandTests : IDisposable
+public sealed partial class WriteCommandTests : IDisposable
 {
     private const string Marker = "PARAGRAPHMARKER";
     private const string Stem = "20270102-030405-adventure-preschool-de";
@@ -103,6 +103,7 @@ public sealed class WriteCommandTests : IDisposable
     {
         _out.Dispose();
         _err.Dispose();
+        RemoveLinks();
         Directory.Delete(_root, true);
     }
 
