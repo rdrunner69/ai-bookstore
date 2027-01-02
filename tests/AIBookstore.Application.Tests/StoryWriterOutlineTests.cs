@@ -284,7 +284,7 @@ public class StoryWriterOutlineTests
     [InlineData("", "facts", false)]
     [InlineData("events/0", "summary", true)]
     [InlineData("events/0", "words", false)]
-    [InlineData("events/1", "closes", false)]
+    [InlineData("events/1", "usedObjectIds", false)]
     [InlineData("events/0/learns/0", "factId", true)]
     [InlineData("facts/0", "isClue", false)]
     public async Task CreateOutlineAsync_BeatWithNullOrMissingField_IsRejected(

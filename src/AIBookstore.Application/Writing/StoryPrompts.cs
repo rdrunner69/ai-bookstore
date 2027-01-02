@@ -21,16 +21,17 @@ internal static class StoryPrompts
         {{AgeRules(request)}}
         Write {name} literally and use no other braces.
         art describes the picture. Call the hero "{{(request.Language == "de" ? "die Hauptfigur" : "the hero")}}" in art; never write {name} or braces in art.
-        Use only the character, place, object and thread ids of the data. Give new events and facts new ids.
+        Use only the character, place and object ids of the data. Give new events and facts new ids.
+        Across this beat's events, raise the questions in threadsToOpen and answer those in threadsToClose.
+        Leave every other question of openThreads unanswered.
         shows lists fact ids only, never object ids.
         Only a character listed in presentIds may learn or use a fact or use an object.
         A character may use a fact only if known lists it for that character in the data. Otherwise put it in learns first,
         in the same event or an earlier one. A clue must be in shows of an earlier event before it is used.
-        usedObjectIds lists only objects at this event's place or owned by a character in presentIds.
+        usedObjectIds lists only objects that objectsAtPlace lists for this event's place or that objectsCarried lists
+        for a character in presentIds; an earlier change in this beat moves an object.
         changes is empty unless an object moves. In a change set ownerId or placeId and set the other to null;
         both are null only when destroyed is true.
-        closes lists only threads that are in openThreads or in opens of this or an earlier event; close each once.
-        Unless lastBeat is true, close a thread only when it is answered. If lastBeat is true, close every open thread.
         {{EventRule(request, budget)}}
         """;
 
@@ -135,7 +136,7 @@ internal static class StoryPrompts
          "properties":{
           "events":{"type":"array","items":{"type":"object",
             "required":["id","beatId","summary","placeId","presentIds","words","art","learns","uses","shows",
-              "usedObjectIds","changes","opens","closes"],
+              "usedObjectIds","changes"],
             "properties":{"id":{"type":"string"},"beatId":{"type":"string"},"summary":{"type":"string"},
               "placeId":{"type":"string"},"presentIds":{"type":"array","items":{"type":"string"}},
               "words":{"type":"integer"},"art":{"type":"string"},
@@ -148,9 +149,7 @@ internal static class StoryPrompts
               "changes":{"type":"array","items":{"type":"object",
                 "required":["objectId","ownerId","placeId","destroyed"],
                 "properties":{"objectId":{"type":"string"},"ownerId":{"type":["string","null"]},
-                  "placeId":{"type":["string","null"]},"destroyed":{"type":"boolean"}}}},
-              "opens":{"type":"array","items":{"type":"string"}},
-              "closes":{"type":"array","items":{"type":"string"}}}}},
+                  "placeId":{"type":["string","null"]},"destroyed":{"type":"boolean"}}}}}}},
           "facts":{"type":"array","items":{"type":"object","required":["id","text","isTrue","isClue"],
             "properties":{"id":{"type":"string"},"text":{"type":"string"},
               "isTrue":{"type":"boolean"},"isClue":{"type":"boolean"}}}}}}

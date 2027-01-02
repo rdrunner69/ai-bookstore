@@ -45,15 +45,6 @@ public class StoryWriterBeatPromptTests
         Assert.Contains("put it in learns first", instruction);
     }
 
-    [Fact]
-    public async Task CreateOutlineAsync_BeatPrompt_ClosesOnlyOpenedThreads()
-    {
-        var instruction = await BeatInstruction();
-
-        Assert.Contains("closes lists only threads that are in openThreads or in opens", instruction);
-        Assert.Contains("Unless lastBeat is true, close a thread only when it is answered", instruction);
-    }
-
     [Theory]
     [InlineData("en", "the hero")]
     [InlineData("de", "die Hauptfigur")]

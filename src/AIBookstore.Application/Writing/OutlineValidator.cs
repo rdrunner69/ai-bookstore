@@ -13,7 +13,7 @@ public static partial class OutlineValidator
 {
     private const string NameToken = "{name}";
     private const string HeroRole = "hero";
-    private const string OpenEndingAgeGroup = "age15-18";
+    internal const string OpenEndingAgeGroup = "age15-18";
 
     public static IReadOnlyList<OutlineFault> Validate(
         StoryOutline outline, StoryRequest request, GenreDefinition genre) =>
