@@ -253,15 +253,16 @@ public sealed partial class WriteCommandTests : IDisposable
     [Theory]
     [InlineData("story-library", false)]
     [InlineData("STORY-LIBRARY", false)]
-    [InlineData("story-library\\", false)]
-    [InlineData("story-library\\preschool", false)]
+    [InlineData("story-library/", false)]
+    [InlineData("story-library/preschool", false)]
     [InlineData("story-library-variants", false)]
-    [InlineData("story-library-variants\\de", false)]
-    [InlineData("story-drafts\\..\\story-library", false)]
+    [InlineData("story-library-variants/de", false)]
+    [InlineData("story-drafts/../story-library", false)]
     [InlineData("story-library", true)]
     public async Task Write_OutputInsideLibraryOrVariants_ExitsTwo(string relative, bool fromSetup)
     {
-        var folder = _root + "\\" + relative;
+        // The data uses '/'; each system gets its own separator, and a trailing one is kept.
+        var folder = Path.Combine(_root, relative.Replace('/', Path.DirectorySeparatorChar));
         string[] args = ["write", "--lang", "de", "--age", "preschool", "--genre", "adventure", "--pages", "24"];
 
         var code = fromSetup
@@ -345,7 +346,8 @@ public sealed partial class WriteCommandTests : IDisposable
 
         var code = await Write();
 
-        Assert.Equal(0, code);
+        // The console names the cause if the run fails.
+        Assert.True(code == 0, $"Exit code {code}: {Console}");
         var saved = File.ReadAllText(Path.Combine(Drafts, Stem + ".review.txt"));
         foreach (var text in new[] { _out.ToString(), saved })
         {

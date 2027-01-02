@@ -62,20 +62,32 @@ public sealed partial class WriteCommandTests
 
     // R1: the link leads to the library, to the variants, or above them.
     [Theory]
-    [InlineData("junction", "story-library", "", false)]
-    [InlineData("junction", "story-library", "", true)]
-    [InlineData("junction", "story-library", "new\\deeper", false)]
-    [InlineData("junction", "story-library-variants", "", false)]
-    [InlineData("junction", "story-library-variants", "de", false)]
-    [InlineData("junction", "", "story-library", false)]
-    [InlineData("symlink", "story-library", "", false)]
-    [InlineData("symlink", "story-library-variants", "de", false)]
+    [MemberData(nameof(LinkCases))]
     public async Task Write_OutputThroughLinkIntoLibraryOrVariants_ExitsTwo(
         string kind, string target, string below, bool fromSetup)
     {
         var link = Link(kind, "shortcut", Path.Combine(_root, target));
 
-        await AssertRefused(below.Length == 0 ? link : Path.Combine(link, below), fromSetup);
+        await AssertRefused(
+            below.Length == 0 ? link : Path.Combine(link, below.Replace('/', Path.DirectorySeparatorChar)), fromSetup);
+    }
+
+    // Symbolic links run everywhere. Junctions exist on Windows only.
+    public static TheoryData<string, string, string, bool> LinkCases()
+    {
+        string[] kinds = OperatingSystem.IsWindows() ? ["symlink", "junction"] : ["symlink"];
+        var cases = new TheoryData<string, string, string, bool>();
+        foreach (var kind in kinds)
+        {
+            cases.Add(kind, "story-library", "", false);
+            cases.Add(kind, "story-library", "", true);
+            cases.Add(kind, "story-library", "new/deeper", false);
+            cases.Add(kind, "story-library-variants", "", false);
+            cases.Add(kind, "story-library-variants", "de", false);
+            cases.Add(kind, "", "story-library", false);
+        }
+
+        return cases;
     }
 
     // R1: device and network forms are refused, wherever they lead.
