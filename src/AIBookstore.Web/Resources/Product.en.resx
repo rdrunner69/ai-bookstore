@@ -52,6 +52,9 @@
   <data name="ReadStory" xml:space="preserve"><value>Read page by page</value></data>
   <data name="TranslationFallback" xml:space="preserve"><value>This story has not been translated yet. You are reading the original.</value></data>
   <data name="TranslationMachine" xml:space="preserve"><value>Machine translated, not yet reviewed.</value></data>
+  <data name="TranslationPartial" xml:space="preserve"><value>Parts of this story are still in English. Those parts are marked.</value></data>
+  <data name="TitleStillEnglish" xml:space="preserve"><value>The title of this story is still in English.</value></data>
+  <data name="EnglishMark" xml:space="preserve"><value>English</value></data>
   <data name="SeeAsBook" xml:space="preserve"><value>See as book</value></data>
   <data name="BookBack" xml:space="preserve"><value>Back to the story</value></data>
   <data name="BookUnavailable" xml:space="preserve"><value>This story does not fit any book size. You can read it page by page.</value></data>

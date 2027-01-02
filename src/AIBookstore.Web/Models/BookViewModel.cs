@@ -8,4 +8,6 @@ namespace AIBookstore.Web.Models;
 public sealed record BookViewModel(string Id, string Title, bool IsDraft, BookDocument? Document)
 {
     public StoryTranslation Translation { get; init; }
+
+    public IReadOnlyList<int> Untranslated { get; init; } = [];
 }

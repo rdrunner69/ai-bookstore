@@ -68,9 +68,10 @@
         }
         <div class="jacket">
             @await Html.PartialAsync("_Cover", art)
-            <h2 data-testid="preview-title">@preview.Title</h2>
+            <h2 lang="@(preview.Untranslated.Contains(0) ? "en" : null)" data-testid="preview-title">@preview.Title</h2>
         </div>
         @await Html.PartialAsync("_TranslationNotice", preview.Translation)
+        @await Html.PartialAsync("_PartialNotice", preview.Untranslated)
         <form method="post" action="/personalise/book" data-testid="personalise-book-form">
             @Html.AntiForgeryToken()
             <input type="hidden" name="storyId" value="@Model.StoryId" />
@@ -83,7 +84,7 @@
             {
                 <li class="page">
                     @await Html.PartialAsync("_Cover", art.ForPage(sheet.Number))
-                    @await Html.PartialAsync("_StoryText", new StoryText(sheet.Text, preview.AgeGroup, "preview-page"))
+                    @await Html.PartialAsync("_StoryText", new StoryText(sheet.Text, preview.AgeGroup, "preview-page") { Original = sheet.OriginalBlocks })
                     <small>@T["PageNumber", sheet.Number]</small>
                 </li>
             }

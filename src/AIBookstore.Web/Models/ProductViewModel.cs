@@ -15,4 +15,10 @@ public sealed record ProductViewModel(
     BookOptions Options)
 {
     public StoryTranslation Translation { get; init; }
+
+    /// <summary>What of the shown translation is still in English; 0 is the title.</summary>
+    public IReadOnlyList<int> Untranslated { get; init; } = [];
+
+    /// <summary>The text blocks of the sample that are in English.</summary>
+    public IReadOnlyList<int> SampleOriginal { get; init; } = [];
 }

@@ -44,7 +44,7 @@ public sealed class PersonaliseController : Controller
 
         var (shown, translation) = await _catalog.LocaliseAsync(model.StoryId!, story, SiteLanguage, ct);
         var cleaned = StoryCleaner.Clean(shown.Body, shown.Title);
-        var pages = PageSplitter.Split(cleaned.Paragraphs, shown.AgeGroup);
+        var pages = PageSplitter.Split(cleaned.Paragraphs, shown.AgeGroup, shown.Untranslated);
         var preview = new BookPreview(
             Personaliser.Personalise(shown.Title, name, model.Wording),
             model.Stories.First(s => s.Id == model.StoryId).IsDraft,
@@ -52,7 +52,8 @@ public sealed class PersonaliseController : Controller
             Personaliser.Personalise(shown, pages, name, model.Wording),
             name)
         {
-            Translation = translation
+            Translation = translation,
+            Untranslated = shown.Untranslated
         };
 
         return View("Index", model with { Preview = preview });
@@ -84,7 +85,8 @@ public sealed class PersonaliseController : Controller
         var title = result.Document?.Title ?? Personaliser.Personalise(shown.Title, name, model.Wording);
         return View("Book", new BookViewModel(id, title, isDraft, result.Document)
         {
-            Translation = translation
+            Translation = translation,
+            Untranslated = shown.Untranslated
         });
     }
 

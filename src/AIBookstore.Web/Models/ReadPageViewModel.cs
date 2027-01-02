@@ -13,5 +13,8 @@ public sealed record ReadPageViewModel(
 {
     public StoryTranslation Translation { get; init; }
 
+    /// <summary>What of the shown translation is still in English; 0 is the title.</summary>
+    public IReadOnlyList<int> Untranslated { get; init; } = [];
+
     public string PageUrl(int number) => $"{StoryLibraryViewModel.ProductUrl(Id)}/pages/{number}";
 }

@@ -18,7 +18,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@ViewData["Title"] - @L["Brand"]</title>
+    <title lang="@ViewData["TitleLanguage"]">@ViewData["Title"] - @L["Brand"]</title>
     @await Html.PartialAsync("_Styles")
     @await RenderSectionAsync("Head", required: false)
 </head>

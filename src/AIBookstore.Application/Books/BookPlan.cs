@@ -24,6 +24,9 @@ public sealed record BookPage(BookPageKind Kind, string Text, string ArtNote)
 
     /// <summary>The page needs a story illustration.</summary>
     public bool HasPicture { get; init; }
+
+    /// <summary>The paragraphs (from 0) of the page left in the original language.</summary>
+    public IReadOnlyList<int> OriginalBlocks { get; init; } = [];
 }
 
 /// <summary>Either all interior pages of a book, or no page and the reason.</summary>

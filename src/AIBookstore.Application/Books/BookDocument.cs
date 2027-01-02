@@ -29,6 +29,9 @@ public sealed record BookSheet(int Number, BookPageKind Kind, IReadOnlyList<stri
 {
     /// <summary>Odd pages are on the right, even pages on the left.</summary>
     public BookSide Side => Number % 2 == 0 ? BookSide.Left : BookSide.Right;
+
+    /// <summary>The paragraphs (from 0) left in English within a translated story.</summary>
+    public IReadOnlyList<int> Original { get; init; } = [];
 }
 
 /// <summary>The interior of a book, the same for every output.</summary>
@@ -38,4 +41,8 @@ public sealed record BookDocument(
     string AgeGroup,
     bool IsDraft,
     CoverArt Cover,
-    IReadOnlyList<BookSheet> Pages);
+    IReadOnlyList<BookSheet> Pages)
+{
+    /// <summary>What the translation leaves in English, as <see cref="Stories.ParsedStory.Untranslated"/>.</summary>
+    public IReadOnlyList<int> Untranslated { get; init; } = [];
+}

@@ -23,8 +23,16 @@ public sealed class StoryVariantWriter
     public bool IsReviewed(string storyId, string language)
     {
         var path = PathOf(storyId, language);
-        return File.Exists(path)
-            && File.ReadLines(path).TakeWhile(l => l.Trim() != "---").Any(l => l.Trim() == "TRANSLATION: reviewed");
+        if (!File.Exists(path))
+        {
+            return false;
+        }
+
+        // What the shop calls reviewed, and also an indented or repeated line a person wrote.
+        var text = File.ReadAllText(path);
+        return StoryParser.IsReviewed(text)
+            || text.ReplaceLineEndings("\n").Split('\n')
+                .TakeWhile(l => l.Trim() != "---").Any(l => l.Trim() == "TRANSLATION: reviewed");
     }
 
     /// <summary>The stored file as written, or null if there is none.</summary>

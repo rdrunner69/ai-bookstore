@@ -18,7 +18,10 @@ public static class BookPlanner
     // No half of a divided page is smaller than this.
     private const int MinPartWords = 4;
 
-    public static BookPlan Plan(IReadOnlyList<string> paragraphs, string ageGroup, string language, int pageCount)
+    // original names, from 1, the paragraphs left in the original language. It does not change the layout.
+    public static BookPlan Plan(
+        IReadOnlyList<string> paragraphs, string ageGroup, string language, int pageCount,
+        IReadOnlyCollection<int>? original = null)
     {
         if (pageCount is not (16 or 32 or 64))
         {
@@ -26,7 +29,7 @@ public static class BookPlanner
         }
 
         var limit = WordLimit(ageGroup, language);
-        var natural = PageSplitter.Split(paragraphs, limit);
+        var natural = PageSplitter.Split(paragraphs, limit, original);
         var words = natural.Sum(p => PageSplitter.CountWords(p.Text));
         var slots = pageCount - BookSizes.FixedPages;
 
@@ -145,10 +148,27 @@ public static class BookPlanner
 
         // A note the author wrote stays with the first part; other notes follow their own text.
         var authored = page.ArtNote != ArtNote.Extract(page.Text).ArtNote;
+
+        // A cut inside a paragraph leaves a part of it on both pages.
+        var headBlocks = Blocks(head);
+        var tailStart = page.Text[head.Length..words[cut].Index].Contains("\n\n") ? headBlocks : headBlocks - 1;
         return (
-            page with { Text = head, ArtNote = authored ? page.ArtNote : ArtNote.Extract(head).ArtNote },
-            page with { Text = tail, ArtNote = ArtNote.Extract(tail).ArtNote, StartsScene = false });
+            page with
+            {
+                Text = head,
+                ArtNote = authored ? page.ArtNote : ArtNote.Extract(head).ArtNote,
+                OriginalBlocks = page.OriginalBlocks.Where(b => b < headBlocks).ToArray()
+            },
+            page with
+            {
+                Text = tail,
+                ArtNote = ArtNote.Extract(tail).ArtNote,
+                StartsScene = false,
+                OriginalBlocks = page.OriginalBlocks.Where(b => b >= tailStart).Select(b => b - tailStart).ToArray()
+            });
     }
+
+    private static int Blocks(string text) => text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries).Length;
 
     private static int Rank(string wordBefore, int cut, int count)
     {
@@ -182,7 +202,8 @@ public static class BookPlanner
             {
                 pages.Add(new BookPage(BookPageKind.Text, text[next].Text, text[next].ArtNote)
                 {
-                    StartsScene = text[next].StartsScene
+                    StartsScene = text[next].StartsScene,
+                    OriginalBlocks = text[next].OriginalBlocks
                 });
                 next++;
             }

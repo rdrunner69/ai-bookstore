@@ -87,7 +87,12 @@ public sealed class StoryTranslator
 
     public StoryTranslator(IAiClient ai) => _ai = ai;
 
-    public async Task<string> TranslateAsync(string storyText, string language, CancellationToken ct = default)
+    /// <summary>
+    /// With allowPartial, what the model cannot translate acceptably stays as written and is
+    /// recorded in the header. A story of which no paragraph could be translated is still refused.
+    /// </summary>
+    public async Task<string> TranslateAsync(
+        string storyText, string language, bool allowPartial = false, CancellationToken ct = default)
     {
         var story = StoryParser.Parse(storyText);
         var paragraphs = StoryCleaner.Clean(story.Body, story.Title).Paragraphs;
@@ -104,32 +109,66 @@ public sealed class StoryTranslator
             }
         }
 
-        var translated = new List<string>(pieces.Count);
+        // Only English originals can be left as they are: the shop marks those parts as English.
+        var refused = allowPartial && story.Language == "en" ? new List<TranslationFailure>() : null;
+        var translated = new List<string?>(pieces.Count);
         foreach (var chunk in Chunks(pieces.Select(p => p.Text)))
         {
-            translated.AddRange(await ChunkAsync(instruction, chunk, language, translated.Count == 0, ct));
+            translated.AddRange(await ChunkAsync(instruction, chunk, language, translated.Count == 0, refused, ct));
         }
 
         var body = paragraphs.ToArray();
+        var original = new List<int>();
+        var title = translated[0] ?? story.Title;
+        if (translated[0] is null)
+        {
+            original.Add(0);
+        }
+
+        var done = 0;
         foreach (var group in pieces.Zip(translated).Skip(1).GroupBy(p => p.First.Paragraph, p => p.Second))
         {
-            body[group.Key] = string.Join(' ', group);
+            // One refused piece keeps the whole paragraph: half a paragraph in each language reads badly.
+            var joined = group.Any(p => p is null) ? null : string.Join(' ', group);
 
             // Parts that passed one by one can still be wrong together.
-            if (Check(paragraphs[group.Key], body[group.Key], language, false) is { } failure)
+            var failure = joined is null
+                ? TranslationFailure.Untranslated
+                : Check(paragraphs[group.Key], joined, language, false);
+            if (failure is null)
             {
-                throw new StoryTranslationException(failure);
+                body[group.Key] = joined!;
+                done++;
+            }
+            else if (refused is not null)
+            {
+                original.Add(group.Key + 1);
+                if (joined is not null)
+                {
+                    refused.Add(failure.Value);
+                }
+            }
+            else
+            {
+                throw new StoryTranslationException(failure.Value);
             }
         }
 
+        if (done == 0 && original.Any(n => n > 0))
+        {
+            throw new StoryTranslationException(refused![^1]);
+        }
+
         var variant = new StringBuilder()
-            .Append("TITLE: ").Append(translated[0]).Append('\n')
+            .Append("TITLE: ").Append(title).Append('\n')
             .Append("TAGS: ").Append(string.Join(", ", story.Tags)).Append('\n')
             .Append("AGE: ").Append(story.AgeGroup).Append('\n')
             .Append(story.IsTemplate ? "KIND: template\n" : string.Empty)
             .Append("LANGUAGE: ").Append(language).Append('\n')
             .Append("TRANSLATION: machine\n")
-            .Append("SOURCE: ").Append(StoryVariants.SourceHash(story)).Append("\n---\n")
+            .Append("SOURCE: ").Append(StoryVariants.SourceHash(story)).Append('\n')
+            .Append(original.Count > 0 ? $"PARTIAL: {string.Join(',', original)}\n" : string.Empty)
+            .Append("---\n")
             .Append(string.Join("\n\n", body)).Append('\n')
             .ToString();
 
@@ -154,18 +193,26 @@ public sealed class StoryTranslator
         var paragraphs = StoryCleaner.Clean(source.Body, source.Title).Paragraphs;
         var translated = variant.Body.ReplaceLineEndings("\n")
             .Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (Check(source.Title, variant.Title, language, true) is { } title)
-        {
-            return title;
-        }
-
-        if (paragraphs.Count != translated.Length)
+        var original = variant.Untranslated.ToHashSet();
+        if (paragraphs.Count != translated.Length
+            || original.Any(n => n < 0 || n > paragraphs.Count || (n > 0 && IsMarker(paragraphs[n - 1])))
+            // A story of which nothing was translated is no translation.
+            || (original.Any(n => n > 0) && Enumerable.Range(1, paragraphs.Count)
+                .All(n => original.Contains(n) || IsMarker(paragraphs[n - 1]))))
         {
             return TranslationFailure.BadAnswer;
         }
 
+        // What the header names may have been translated by hand since: then it has to pass as a translation.
+        if (!(original.Contains(0) && variant.Title == source.Title)
+            && Check(source.Title, variant.Title, language, true) is { } title)
+        {
+            return original.Contains(0) ? TranslationFailure.BadAnswer : title;
+        }
+
         for (var i = 0; i < translated.Length; i++)
         {
+            var marked = original.Contains(i + 1);
             if (IsMarker(paragraphs[i]))
             {
                 if (paragraphs[i] != translated[i])
@@ -173,9 +220,11 @@ public sealed class StoryTranslator
                     return TranslationFailure.BadAnswer;
                 }
             }
-            else if (Check(paragraphs[i], translated[i], language, false) is { } failure)
+            else if (!(marked && paragraphs[i] == translated[i])
+                && Check(paragraphs[i], translated[i], language, false) is { } failure)
             {
-                return failure;
+                // Marked, yet neither the original nor an acceptable translation.
+                return marked ? TranslationFailure.BadAnswer : failure;
             }
         }
 
@@ -184,8 +233,25 @@ public sealed class StoryTranslator
 
     // The model answers the same input the same way, so what is refused is asked for in
     // smaller parts: a group one paragraph at a time, a paragraph one sentence at a time.
-    private async Task<IReadOnlyList<string>> ChunkAsync(
-        string instruction, IReadOnlyList<string> chunk, string language, bool hasTitle, CancellationToken ct)
+    // With a list of refusals, a piece refused even on its own is noted there and comes back as null.
+    private async Task<IReadOnlyList<string?>> ChunkAsync(
+        string instruction, IReadOnlyList<string> chunk, string language, bool hasTitle, List<TranslationFailure>? refused,
+        CancellationToken ct)
+    {
+        try
+        {
+            return await SplitAsync(instruction, chunk, language, hasTitle, refused, ct);
+        }
+        catch (StoryTranslationException ex) when (refused is not null && chunk.Count == 1)
+        {
+            refused.Add(ex.Reason);
+            return [null];
+        }
+    }
+
+    private async Task<IReadOnlyList<string?>> SplitAsync(
+        string instruction, IReadOnlyList<string> chunk, string language, bool hasTitle, List<TranslationFailure>? refused,
+        CancellationToken ct)
     {
         try
         {
@@ -193,10 +259,10 @@ public sealed class StoryTranslator
         }
         catch (StoryTranslationException) when (chunk.Count > 1)
         {
-            var result = new List<string>(chunk.Count);
+            var result = new List<string?>(chunk.Count);
             for (var i = 0; i < chunk.Count; i++)
             {
-                result.AddRange(await ChunkAsync(instruction, [chunk[i]], language, hasTitle && i == 0, ct));
+                result.AddRange(await ChunkAsync(instruction, [chunk[i]], language, hasTitle && i == 0, refused, ct));
             }
 
             return result;

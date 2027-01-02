@@ -5,6 +5,9 @@ public sealed record StoryInfo(string Id, string Title, string AgeGroup, bool Is
     /// <summary>A template that nobody has approved yet.</summary>
     public bool IsDraft { get; init; }
 
+    /// <summary>A translation left the title as written.</summary>
+    public bool IsTitleUntranslated { get; init; }
+
     /// <summary>All tags of the story file, in file order.</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
 
@@ -17,6 +20,9 @@ public sealed record StoryInfo(string Id, string Title, string AgeGroup, bool Is
 
 public sealed record StoryPage(int Number, string Text, string ArtNote)
 {
+    /// <summary>The text blocks of this page (from 0) that are still in the original language.</summary>
+    public IReadOnlyList<int> OriginalBlocks { get; init; } = [];
+
     /// <summary>The page follows a page break or holds a chapter heading.</summary>
     public bool StartsScene { get; init; }
 }

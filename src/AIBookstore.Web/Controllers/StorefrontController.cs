@@ -90,7 +90,8 @@ public sealed class StorefrontController : Controller
         try
         {
             var (story, translation) = await _catalog.LocaliseAsync(info.Id, StoryParser.Parse(text), SiteLanguage, ct);
-            var pages = PageSplitter.Split(StoryCleaner.Clean(story.Body, story.Title).Paragraphs, story.AgeGroup);
+            var pages = PageSplitter.Split(
+                StoryCleaner.Clean(story.Body, story.Title).Paragraphs, story.AgeGroup, story.Untranslated);
             if (n < 1 || n > pages.Count)
             {
                 return StoryNotFound();
@@ -100,7 +101,8 @@ public sealed class StorefrontController : Controller
             return View("Read", new ReadPageViewModel(
                 info.Id, Title(story.Title, story.IsTemplate), story.AgeGroup, info.IsDraft, page, pages.Count)
             {
-                Translation = translation
+                Translation = translation,
+                Untranslated = story.Untranslated
             });
         }
         catch (StoryFormatException)
@@ -131,7 +133,8 @@ public sealed class StorefrontController : Controller
             var title = result.Document?.Title ?? Title(story.Title, story.IsTemplate);
             return View("Book", new BookViewModel(info.Id, title, info.IsDraft, result.Document)
             {
-                Translation = translation
+                Translation = translation,
+                Untranslated = story.Untranslated
             });
         }
         catch (StoryFormatException)
@@ -182,7 +185,11 @@ public sealed class StorefrontController : Controller
         var cards = hits
             .Skip((number - 1) * StoryLibraryViewModel.PageSize)
             .Take(StoryLibraryViewModel.PageSize)
-            .Select(s => new StoryCard(s.Id, Title(s), s.AgeGroup) { Translation = translations[s.Id] })
+            .Select(s => new StoryCard(s.Id, Title(s), s.AgeGroup)
+            {
+                Translation = translations[s.Id],
+                TitleIsEnglish = s.IsTitleUntranslated
+            })
             .ToList();
 
         return View("Stories", model with { Stories = cards, Page = number });
@@ -223,7 +230,7 @@ public sealed class StorefrontController : Controller
         {
             var (story, translation) = await _catalog.LocaliseAsync(info.Id, StoryParser.Parse(text), SiteLanguage, ct);
             var paragraphs = StoryCleaner.Clean(story.Body, story.Title).Paragraphs;
-            var pages = PageSplitter.Split(paragraphs, story.AgeGroup);
+            var pages = PageSplitter.Split(paragraphs, story.AgeGroup, story.Untranslated);
             var sample = pages.Count == 0 ? string.Empty : WithoutName(story, pages[0].Text);
 
             return new ProductViewModel(
@@ -236,7 +243,9 @@ public sealed class StorefrontController : Controller
                 sample,
                 BookOptions.For(story.AgeGroup, story.IsTemplate, BookSizes.Fitting(paragraphs, story.AgeGroup, story.Language)))
             {
-                Translation = translation
+                Translation = translation,
+                Untranslated = story.Untranslated,
+                SampleOriginal = pages.Count == 0 ? [] : pages[0].OriginalBlocks
             };
         }
         catch (StoryFormatException)

@@ -3,6 +3,8 @@
 @inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider Versions
 @{
     ViewData["Title"] = Model.Title;
+    var titleLanguage = Model.Untranslated.Contains(0) ? "en" : null;
+    ViewData["TitleLanguage"] = titleLanguage;
     var productUrl = StoryLibraryViewModel.ProductUrl(Model.Id);
 }
 @section Head {
@@ -13,12 +15,13 @@
 }
 
 <p><a href="@productUrl" data-testid="book-back">@T["BookBack"]</a></p>
-<h1 class="book-heading">@Model.Title</h1>
+<h1 class="book-heading" lang="@titleLanguage">@Model.Title</h1>
 @if (Model.IsDraft)
 {
     <p><span class="tag">@T["DraftMark"]</span></p>
 }
 @await Html.PartialAsync("_TranslationNotice", Model.Translation)
+@await Html.PartialAsync("_PartialNotice", Model.Untranslated)
 
 @if (Model.Document is { } document)
 {

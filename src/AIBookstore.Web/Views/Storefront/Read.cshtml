@@ -2,24 +2,27 @@
 @inject IStringLocalizer<Product> T
 @{
     ViewData["Title"] = Model.Title;
+    var titleLanguage = Model.Untranslated.Contains(0) ? "en" : null;
+    ViewData["TitleLanguage"] = titleLanguage;
     var number = Model.Page.Number;
 }
 <nav class="crumbs" aria-label="@T["Breadcrumbs"]" data-testid="breadcrumbs">
     <a href="/">@L["NavHome"]</a>
     <a href="/stories">@L["NavStories"]</a>
-    <a href="@StoryLibraryViewModel.ProductUrl(Model.Id)" data-testid="read-back">@Model.Title</a>
+    <a href="@StoryLibraryViewModel.ProductUrl(Model.Id)" data-testid="read-back" lang="@titleLanguage">@Model.Title</a>
 </nav>
 
 <section class="reader">
-    <h1 data-testid="read-title">@Model.Title</h1>
+    <h1 lang="@titleLanguage" data-testid="read-title">@Model.Title</h1>
     @if (Model.IsDraft)
     {
         <p><span class="tag" data-testid="read-draft">@T["DraftMark"]</span></p>
     }
     @await Html.PartialAsync("_TranslationNotice", Model.Translation)
+    @await Html.PartialAsync("_PartialNotice", Model.Untranslated)
     <div class="page">
         @await Html.PartialAsync("_Cover", CoverArt.For(Model.Id).ForPage(number))
-        @await Html.PartialAsync("_StoryText", new StoryText(Model.Page.Text, Model.AgeGroup, "read-page-text"))
+        @await Html.PartialAsync("_StoryText", new StoryText(Model.Page.Text, Model.AgeGroup, "read-page-text") { Original = Model.Page.OriginalBlocks })
         <small data-testid="read-page-number">@T["PageOf", number, Model.PageCount]</small>
     </div>
     <div class="pager">

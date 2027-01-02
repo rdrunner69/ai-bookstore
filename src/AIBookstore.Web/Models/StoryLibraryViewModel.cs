@@ -6,6 +6,9 @@ namespace AIBookstore.Web.Models;
 public sealed record StoryCard(string Id, string Title, string AgeGroup)
 {
     public StoryTranslation Translation { get; init; }
+
+    /// <summary>The translation left the title in English.</summary>
+    public bool TitleIsEnglish { get; init; }
 }
 
 /// <param name="Stories">The stories of the current page.</param>

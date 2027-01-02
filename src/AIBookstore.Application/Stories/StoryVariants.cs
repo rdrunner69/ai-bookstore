@@ -57,8 +57,25 @@ public static class StoryVariants
         }
 
         return new(
-            variant with { Tags = original.Tags },
+            variant with { Tags = original.Tags, Untranslated = StillOriginal(original, variant) },
             variant.IsReviewed ? StoryTranslation.Reviewed : StoryTranslation.Machine);
+    }
+
+    // What the header names and the text still shows as written: a reviewer may have translated it since.
+    private static IReadOnlyList<int> StillOriginal(ParsedStory original, ParsedStory variant)
+    {
+        if (variant.Untranslated.Count == 0)
+        {
+            return [];
+        }
+
+        var source = StoryCleaner.Clean(original.Body, original.Title).Paragraphs;
+        var shown = StoryCleaner.Clean(variant.Body, variant.Title).Paragraphs;
+        return variant.Untranslated
+            .Where(n => n == 0
+                ? variant.Title == original.Title
+                : n > 0 && n <= source.Count && n <= shown.Count && shown[n - 1] == source[n - 1])
+            .ToArray();
     }
 
     /// <summary>The story as a reader of the language gets it, with the stored variant if there is one.</summary>
@@ -79,7 +96,9 @@ public static class StoryVariants
             Language = info.Language
         };
         var (story, translation) = await catalog.LocaliseAsync(info.Id, original, language, ct);
-        return (info with { Title = story.Title, Body = story.Body }, translation);
+        return (
+            info with { Title = story.Title, Body = story.Body, IsTitleUntranslated = story.Untranslated.Contains(0) },
+            translation);
     }
 
     // A reviewer may reword, so only the presence of each kind of token is required here.

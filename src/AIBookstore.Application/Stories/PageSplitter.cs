@@ -8,10 +8,13 @@ public static class PageSplitter
     private static readonly Regex OrdinalBeforeChapter = new(
         @"\G(?<=\b\d+)\.(?=\s+kapitel\b)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    public static IReadOnlyList<StoryPage> Split(IReadOnlyList<string> paragraphs, string ageGroup) =>
-        Split(paragraphs, WordLimit(ageGroup));
+    public static IReadOnlyList<StoryPage> Split(
+        IReadOnlyList<string> paragraphs, string ageGroup, IReadOnlyCollection<int>? original = null) =>
+        Split(paragraphs, WordLimit(ageGroup), original);
 
-    internal static IReadOnlyList<StoryPage> Split(IReadOnlyList<string> paragraphs, int limit)
+    // original names, from 1, the paragraphs left in the original language.
+    internal static IReadOnlyList<StoryPage> Split(
+        IReadOnlyList<string> paragraphs, int limit, IReadOnlyCollection<int>? original = null)
     {
         var pages = new List<StoryPage>();
         var text = new StringBuilder();
@@ -21,6 +24,11 @@ public static class PageSplitter
         var pendingScene = false;
         var startsScene = false;
 
+        // The page is built from blocks separated by blank lines; each belongs to one paragraph.
+        var originalBlocks = new List<int>();
+        var blocks = 0;
+        var number = 0;
+
         void ClosePage()
         {
             if (text.Length == 0)
@@ -29,7 +37,13 @@ public static class PageSplitter
             }
 
             var result = ArtNote.Extract(string.Join('\n', art.Append(text.ToString())));
-            pages.Add(new StoryPage(pages.Count + 1, result.Text, result.ArtNote) { StartsScene = startsScene });
+            pages.Add(new StoryPage(pages.Count + 1, result.Text, result.ArtNote)
+            {
+                OriginalBlocks = originalBlocks.ToArray(),
+                StartsScene = startsScene
+            });
+            originalBlocks.Clear();
+            blocks = 0;
             text.Clear();
             art.Clear();
             words = 0;
@@ -42,6 +56,16 @@ public static class PageSplitter
             if (words + count > limit)
             {
                 ClosePage();
+            }
+
+            if (text.Length == 0 || joiner == "\n\n")
+            {
+                if (original?.Contains(number) == true)
+                {
+                    originalBlocks.Add(blocks);
+                }
+
+                blocks++;
             }
 
             if (text.Length > 0)
@@ -63,6 +87,7 @@ public static class PageSplitter
 
         foreach (var paragraph in paragraphs)
         {
+            number++;
             if (StoryMarkers.IsArtLine(paragraph))
             {
                 pendingArt.Add(paragraph);
