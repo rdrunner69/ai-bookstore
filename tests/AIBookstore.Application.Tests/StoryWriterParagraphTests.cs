@@ -13,7 +13,7 @@ public class StoryWriterParagraphTests
         [], [], [], [], [], [], []);
 
     private static StoryDraft Draft(string language, params StoryEvent[] events) => new(
-        new StoryRequest(language, "preschool", "test-genre", 16, []),
+        new StoryRequest(language, "preschool", "test-genre", 32, []),
         new StoryOutline(
             "The Lantern", "A lantern goes missing.", "Curiosity", 300,
             [

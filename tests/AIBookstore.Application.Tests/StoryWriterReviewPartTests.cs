@@ -22,7 +22,7 @@ public class StoryWriterReviewPartTests
         $"Marker-{number}. " + string.Concat(Enumerable.Repeat("The small light moves by the gate. ", 25));
 
     private static StoryDraft Draft(int count, string summaryTail = "") => new(
-        new StoryRequest("en", "preschool", "test-genre", 16, []),
+        new StoryRequest("en", "preschool", "test-genre", 32, []),
         new StoryOutline(
             "The Lantern", "A lantern goes missing.", "Curiosity", 300,
             [new Character("hero", "{name}", "hero", "Find it.", ["Trait-hero"], [])],

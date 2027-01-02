@@ -5,7 +5,7 @@ public class StoryLanguageTests
 {
     private static string AddFox(StoreTestSite site, string extra = "")
     {
-        var id = site.Add("preschool", "fox", "The Fox", body: StoreTestSite.Body(6, 30));
+        var id = site.Add("preschool", "fox", "The Fox", body: StoreTestSite.Body(14, 35));
         site.AddVariant(id, "Der Fuchs", "Der Fuchs lief.\n\n[page]\n\nDer Fuchs schlief.\n", extra);
         return id;
     }
@@ -105,7 +105,7 @@ public class StoryLanguageTests
     public async Task ProductPage_OffersBookSizesForTheShownText()
     {
         using var site = new StoreTestSite();
-        var id = AddFox(site); // the original has 180 words, the variant six
+        var id = AddFox(site); // the original fills a book, the variant has six words
         var german = site.Open();
 
         Assert.Empty((await german.Page($"/stories/{id}")).AllById("product-page-size"));

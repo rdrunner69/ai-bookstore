@@ -22,7 +22,7 @@ public class StoryWriterReviewTests
     private static async Task<StoryDraft> WrittenDraft(object writer, ScriptedAi ai)
     {
         var draft = new StoryDraft(
-            new StoryRequest("en", "preschool", "test-genre", 16, []),
+            new StoryRequest("en", "preschool", "test-genre", 32, []),
             new StoryOutline(
                 "The Lantern", "A lantern goes missing.", "Curiosity", 300,
                 [new Character("hero", "{name}", "hero", "Find it.", ["Trait-hero"], [])],

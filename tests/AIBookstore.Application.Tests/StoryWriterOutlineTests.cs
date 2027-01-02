@@ -15,7 +15,7 @@ public class StoryWriterOutlineTests
         "Genre-guidance.");
 
     private static StoryRequest Request(string language = "en", string age = "preschool",
-        string genre = "test-genre", int pages = 16, params string[] interests)
+        string genre = "test-genre", int pages = 32, params string[] interests)
         => new(language, age, genre, pages, interests);
 
     private static string Skeleton(string heroName = "{name}") => JsonSerializer.Serialize(new
@@ -45,20 +45,24 @@ public class StoryWriterOutlineTests
     private static string Beat(Fact[] facts, params StoryEvent[] events)
         => JsonSerializer.Serialize(new { events, facts }, Writer.Json);
 
-    private static string First(int words = 75) => Beat(
-        [new Fact("f1", "The lantern is gone.", true, false)],
-        Event("e1", "b1", words) with { Learns = [new("hero", "f1")], Shows = ["f1"], Opens = ["t1"] },
-        Event("e2", "b1", words));
+    // A 32 page preschool book has 700 words and one event holds at most 105, so a beat has four events.
+    private static StoryEvent[] Fill(string beat, int words, string prefix) =>
+        [Event(prefix + "a", beat, words), Event(prefix + "b", beat, words)];
 
-    private static string Last(int words = 75) => Beat(
-        Event("e3", "b2", words), Event("e4", "b2", words) with { Closes = ["t1"] });
+    private static string First(int words = 88) => Beat(
+        [new Fact("f1", "The lantern is gone.", true, false)],
+        [Event("e1", "b1", words) with { Learns = [new("hero", "f1")], Shows = ["f1"], Opens = ["t1"] },
+         Event("e2", "b1", words), .. Fill("b1", words, "first")]);
+
+    private static string Last(int words = 88) => Beat(
+        [Event("e3", "b2", words), Event("e4", "b2", words), .. Fill("b2", words, "last")[..1],
+         Event("lastend", "b2", words) with { Closes = ["t1"] }]);
 
     // Beat 1 in which a character who is absent learns something.
     private static string AbsentLearner() => Beat(
         [new Fact("f1", "The lantern is gone.", true, false)],
-        Event("e1", "b1", 75) with { PresentIds = ["hero"], Learns = [new("friend", "f1")], Opens = ["t1"] },
-        Event("e2", "b1", 75));
-
+        [Event("e1", "b1", 88) with { PresentIds = ["hero"], Learns = [new("friend", "f1")], Opens = ["t1"] },
+         Event("e2", "b1", 88), .. Fill("b1", 88, "absent")]);
     private static ScriptedAi Ai(params string[] replies)
     {
         var ai = new ScriptedAi();
@@ -86,9 +90,9 @@ public class StoryWriterOutlineTests
         Assert.Contains("Summary-of-e2.", ai.Calls[2].Text);
         Assert.Contains("Where-is-the-lantern?", ai.Calls[2].Text);
         Assert.Equal("The Lantern", outline.Title);
-        Assert.Equal(300, outline.TargetWords);
-        Assert.Equal(["e1", "e2", "e3", "e4"], outline.Events.Select(e => e.Id));
-        Assert.Equal(["b1", "b1", "b2", "b2"], outline.Events.Select(e => e.BeatId));
+        Assert.Equal(700, outline.TargetWords);
+        Assert.Equal(["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"], outline.Events.Select(e => e.Id));
+        Assert.Equal(["b1", "b1", "b1", "b1", "b2", "b2", "b2", "b2"], outline.Events.Select(e => e.BeatId));
         Assert.Equal("f1", Assert.Single(outline.Facts).Id);
         Assert.Equal("key", Assert.Single(outline.Objects).Id);
         Assert.Empty((IEnumerable)WritingSeam.Get(draft, "Paragraphs")!);
@@ -97,13 +101,13 @@ public class StoryWriterOutlineTests
 
     // T21
     [Theory]
-    [InlineData("en", "preschool", "no-such-genre", 16, "")]
+    [InlineData("en", "preschool", "no-such-genre", 32, "")]
     [InlineData("en", "preschool", "test-genre", 64, "")]
     [InlineData("en", "preschool", "test-genre", 20, "")]
-    [InlineData("fr", "preschool", "test-genre", 16, "")]
-    [InlineData("en", "adults", "test-genre", 16, "")]
-    [InlineData("en", "preschool", "test-genre", 16, "dragons")]
-    [InlineData("en", "preschool", "test-genre", 16, "animals,space,music,sport")]
+    [InlineData("fr", "preschool", "test-genre", 32, "")]
+    [InlineData("en", "adults", "test-genre", 32, "")]
+    [InlineData("en", "preschool", "test-genre", 32, "dragons")]
+    [InlineData("en", "preschool", "test-genre", 32, "animals,space,music,sport")]
     public async Task CreateOutlineAsync_UnknownGenreOrPageCount_ThrowsWithoutCall(
         string language, string age, string genre, int pages, string interests)
     {
@@ -113,6 +117,20 @@ public class StoryWriterOutlineTests
             interests.Split(',', StringSplitOptions.RemoveEmptyEntries));
 
         await Assert.ThrowsAnyAsync<ArgumentException>(() => Writer.Outline(writer, request));
+
+        Assert.Empty(ai.Calls);
+    }
+
+    // T5: a 16 page story could never be printed, so it is not written.
+    [Theory]
+    [InlineData("en")]
+    [InlineData("de")]
+    public async Task CreateOutlineAsync_16Pages_ThrowsWithoutCall(string language)
+    {
+        var ai = new ScriptedAi();
+        var writer = Writer.Create(ai, TwoBeats);
+
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => Writer.Outline(writer, Request(language, pages: 16)));
 
         Assert.Empty(ai.Calls);
     }
@@ -136,28 +154,28 @@ public class StoryWriterOutlineTests
         var genre = Genre("own-genre", ("x1", 20), ("x2", 30), ("x3", 50));
         var ai = Ai(
             Skeleton(),
-            Beat(Event("e1", "x1", 60) with { Opens = ["t1"] }),
-            Beat(Event("e2", "x2", 90)),
-            Beat(Event("e3", "x3", 75), Event("e4", "x3", 75) with { Closes = ["t1"] }));
-
+            Beat(Event("e1", "x1", 70) with { Opens = ["t1"] }, Event("e2", "x1", 70)),
+            Beat(Event("e3", "x2", 105), Event("e4", "x2", 105)),
+            Beat([Event("e5", "x3", 88), Event("e6", "x3", 88), Event("e7", "x3", 88),
+                Event("e8", "x3", 88) with { Closes = ["t1"] }]));
         var outline = await Create(ai, Request(genre: "own-genre"), genre);
 
         Assert.Equal(4, ai.Calls.Count);
         Assert.Contains("Guidance-for-x1.", ai.Calls[1].Text);
         Assert.Contains("Guidance-for-x2.", ai.Calls[2].Text);
         Assert.Contains("Guidance-for-x3.", ai.Calls[3].Text);
-        Assert.Equal(["x1", "x2", "x3", "x3"], outline.Events.Select(e => e.BeatId));
+        Assert.Equal(["x1", "x1", "x2", "x2", "x3", "x3", "x3", "x3"], outline.Events.Select(e => e.BeatId));
     }
 
-    // T24: preschool, 16 pages: middle of 200-400 is 300, German is 255.
+    // T24: preschool, 32 pages: middle of 500-900 is 700, German is 595.
     [Fact]
     public async Task CreateOutlineAsync_German_TargetIs85Percent()
     {
-        var ai = Ai(Skeleton(), First(64), Last(64));
+        var ai = Ai(Skeleton(), First(74), Last(74));
 
         var outline = await Create(ai, Request("de"), TwoBeats);
 
-        Assert.Equal(255, outline.TargetWords);
+        Assert.Equal(595, outline.TargetWords);
         Assert.Equal(3, ai.Calls.Count);
     }
 
@@ -187,7 +205,7 @@ public class StoryWriterOutlineTests
         Assert.DoesNotContain("not_present", ai.Calls[1].Text);
         Assert.Contains("not_present", ai.Calls[2].Text);
         Assert.Contains("Guidance-for-b1.", ai.Calls[2].Text);
-        Assert.Equal(["e1", "e2", "e3", "e4"], outline.Events.Select(e => e.Id));
+        Assert.Equal(["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"], outline.Events.Select(e => e.Id));
         Assert.Equal(["hero", "friend"], outline.Events[0].PresentIds);
     }
 
@@ -227,20 +245,21 @@ public class StoryWriterOutlineTests
     {
         var repeated = Beat(
             [new Fact("f1", "The key is bent.", true, false)],
-            Event("e1", "b2", 75) with { Learns = [new("friend", "f1")], Shows = ["f1"] },
-            Event("e2", "b2", 75) with { Uses = [new("friend", "f1")], Closes = ["t1"] });
+            [Event("e1", "b2", 88) with { Learns = [new("friend", "f1")], Shows = ["f1"] },
+             Event("e2", "b2", 88) with { Uses = [new("friend", "f1")], Closes = ["t1"] },
+             .. Fill("b2", 88, "again")]);
         var ai = Ai(Skeleton(), First(), repeated);
 
         var outline = await Create(ai, Request(), TwoBeats);
 
         Assert.Equal(3, ai.Calls.Count);
-        Assert.Equal(["e1", "e2", "e3", "e4"], outline.Events.Select(e => e.Id));
+        Assert.Equal(["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"], outline.Events.Select(e => e.Id));
         Assert.Equal(["f1", "f2"], outline.Facts.Select(f => f.Id));
         Assert.Equal("The key is bent.", outline.Facts[1].Text);
         Assert.Equal("f1", Assert.Single(outline.Events[0].Learns).FactId);
-        Assert.Equal("f2", Assert.Single(outline.Events[2].Learns).FactId);
-        Assert.Equal(["f2"], outline.Events[2].Shows);
-        Assert.Equal("f2", Assert.Single(outline.Events[3].Uses).FactId);
+        Assert.Equal("f2", Assert.Single(outline.Events[4].Learns).FactId);
+        Assert.Equal(["f2"], outline.Events[4].Shows);
+        Assert.Equal("f2", Assert.Single(outline.Events[5].Uses).FactId);
     }
 
     // Removes a field, or sets it to null, in the object at the path.
@@ -296,7 +315,7 @@ public class StoryWriterOutlineTests
 
         Assert.Equal(4, ai.Calls.Count);
         Assert.Contains("unreadable_reply", ai.Calls[2].Instruction);
-        Assert.Equal(["e1", "e2", "e3", "e4"], outline.Events.Select(e => e.Id));
+        Assert.Equal(["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"], outline.Events.Select(e => e.Id));
     }
 
     // T28
@@ -361,20 +380,20 @@ public class StoryWriterOutlineTests
             Skeleton(),
             Beat(
                 [new Fact("f1", "The lantern is gone.", true, false)],
-                Event("LEAK-one", "b1", 75) with { Learns = [new("hero", "f1")], Shows = ["f1"], Opens = ["t1"] },
-                Event("e9", "b1", 75)),
-            Beat(Event("LEAK-one", "b2", 75), Event("LEAK-two", "b2", 75) with { Closes = ["t1"] }));
-
+                [Event("LEAK-one", "b1", 88) with { Learns = [new("hero", "f1")], Shows = ["f1"], Opens = ["t1"] },
+                 Event("e9", "b1", 88), .. Fill("b1", 88, "LEAK-first")]),
+            Beat([Event("LEAK-one", "b2", 88), Event("LEAK-two", "b2", 88),
+                .. Fill("b2", 88, "LEAK-last")[..1], Event("LEAK-end", "b2", 88) with { Closes = ["t1"] }]));
         var outline = await Create(ai, Request(), TwoBeats);
 
-        Assert.Equal(["e1", "e2", "e3", "e4"], outline.Events.Select(e => e.Id));
+        Assert.Equal(["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"], outline.Events.Select(e => e.Id));
     }
 
     // PR #76 review, R4
     [Fact]
     public async Task CreateOutlineAsync_RejectedBeat_FaultLinesNameCodeAssignedIdsOnly()
     {
-        var bad = Beat(Event("LEAK-one", "b1", 1), Event("LEAK-two", "b1", 149));
+        var bad = Beat(Event("LEAK-one", "b1", 1), Event("LEAK-two", "b1", 349));
         var ai = Ai(Skeleton(), bad, bad);
         var reasons = new List<string?>();
         var writer = new StoryWriter(ai, new Catalog(TwoBeats),

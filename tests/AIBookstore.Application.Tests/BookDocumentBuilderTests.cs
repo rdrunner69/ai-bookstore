@@ -23,14 +23,17 @@ public sealed class BookDocumentBuilderTests
 
     // 40 words each, the preschool page limit, with the name in every paragraph.
     private static ParsedStory NameHeavyTemplate() =>
-        Template(string.Join("\n\n", Enumerable.Range(1, 9).Select(p =>
+        Template(string.Join("\n\n", Enumerable.Range(1, 14).Select(p =>
             string.Join(' ', Enumerable.Range(1, 20).Select(w => $"{{name}} w{p}x{w}")) + ".")));
 
     private static ParsedStory ShortTemplate() => Template(
         "{name} found a lantern in the snow. {He is|She is|They are} very brave.\n\n[page]\n\n"
         + "The owl asked {name} to carry {his|her|their} lamp home through the quiet wood.\n\n[page]\n\n"
         + "At the door, {he|she|they} smiled at the owl and said good night to every star above "
-        + "the hill where the small house stood waiting for them.");
+        + "the hill where the small house stood waiting for them." + Filler());
+
+    // Enough text after it for a 32 page preschool book.
+    private static string Filler() => "\n\n" + string.Join("\n\n", Enumerable.Range(20, 14).Select(p => Paragraph(p, 35)));
 
     private static ChildName Name(string value)
     {
@@ -51,7 +54,7 @@ public sealed class BookDocumentBuilderTests
 
     // T1
     [Theory]
-    [InlineData("age11-14", 9, 150, 16)]
+    [InlineData("age11-14", 15, 150, 32)]
     [InlineData("class1-4", 29, 90, 32)]
     public void Build_ValidStory_ReturnsExactlyTheAutomaticSizeNumberedFromOne(
         string age, int paragraphs, int words, int size)
@@ -73,7 +76,7 @@ public sealed class BookDocumentBuilderTests
     public void Build_AnyStory_KindsAndImagesMatchThePlan()
     {
         const string id = "age11-14/long-walk";
-        var story = Story("age11-14", 9, 150);
+        var story = Story("age11-14", 15, 150);
         var plan = Plan(story);
         Assert.Contains(plan.Pages, p => p.Kind == BookPageKind.Picture);
         Assert.Contains(plan.Pages, p => p.Kind == BookPageKind.Text && p.HasPicture);
@@ -113,7 +116,7 @@ public sealed class BookDocumentBuilderTests
     {
         var story = NameHeavyTemplate();
         var plan = Plan(story);
-        Assert.Equal(16, plan.Pages.Count);
+        Assert.Equal(32, plan.Pages.Count);
 
         foreach (var value in new[] { "Bo", "Mary Jane Ann Lou" })
         {
@@ -165,7 +168,7 @@ public sealed class BookDocumentBuilderTests
     [Fact]
     public void Build_StoryWithArtLines_ExposesNoArtNoteText()
     {
-        var plain = Story("preschool", 9, 30);
+        var plain = Story("preschool", 16, 30);
         var story = plain with
         {
             Body = "[art: SECRETFIRST lantern]\n\n" + plain.Body.Replace(
@@ -188,20 +191,20 @@ public sealed class BookDocumentBuilderTests
     [Fact]
     public void Build_FallbackTranslation_PlansInTheLanguageOfTheShownText()
     {
-        var shown = Story("preschool", 12, 40);
+        var shown = Story("class1-4", 29, 90);
         var asGerman = shown with { Language = "de" };
         // Precondition: the same text would make a different book with German limits.
-        Assert.Equal(16, BookSizes.Automatic(Paragraphs(shown), "preschool", "en"));
-        Assert.Equal(32, BookSizes.Automatic(Paragraphs(asGerman), "preschool", "de"));
+        Assert.Equal(32, BookSizes.Automatic(Paragraphs(shown), "class1-4", "en"));
+        Assert.Equal(64, BookSizes.Automatic(Paragraphs(asGerman), "class1-4", "de"));
 
         var english = BookSeam.Document(
             BookSeam.Build(shown, translation: StoryTranslation.Fallback));
         var german = BookSeam.Document(BookSeam.Build(asGerman));
 
         Assert.Equal("en", BookSeam.Get(english, "Language"));
-        Assert.Equal(16, BookSeam.Sheets(english).Count);
+        Assert.Equal(32, BookSeam.Sheets(english).Count);
         Assert.Equal("de", BookSeam.Get(german, "Language"));
-        Assert.Equal(32, BookSeam.Sheets(german).Count);
+        Assert.Equal(64, BookSeam.Sheets(german).Count);
     }
 
     // T8

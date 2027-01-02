@@ -1,18 +1,19 @@
-﻿using AngleSharp.Html.Dom;
+using AngleSharp.Html.Dom;
 
 namespace AIBookstore.Web.Tests;
 
 /// <summary>#61 review: the book views mark English like the reading pages do, and titles say their language.</summary>
 public class PartialBookTests
 {
-    // 30 words each, so that both stories are long enough for a book.
+    // 30 words each; 14 paragraphs make both stories long enough for a 32 page book.
     private static readonly string German = string.Join(' ', Enumerable.Repeat("Wort", 29)) + " Ende.";
     private static readonly string English = string.Join(' ', Enumerable.Repeat("word", 29)) + " end.";
 
     private static string Add(StoreTestSite site, string extra = "PARTIAL: 2\n", string title = "Der Fuchs")
     {
-        var id = site.Add("preschool", "fox", "The Fox", body: $"{English}\n\n{English}\n");
-        site.AddVariant(id, title, $"{German}\n\n{(extra.Contains('2') ? English : German)}\n", extra);
+        var id = site.Add("preschool", "fox", "The Fox", body: string.Join("\n\n", Enumerable.Repeat(English, 14)) + "\n");
+        var second = extra.Contains('2') ? English : German;
+        site.AddVariant(id, title, string.Join("\n\n", new[] { German, second }.Concat(Enumerable.Repeat(German, 12))) + "\n", extra);
         return id;
     }
 

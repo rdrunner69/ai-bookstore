@@ -7,17 +7,21 @@ namespace AIBookstore.Application.Tests;
 /// <summary>#61 review: marks follow the text through the book layout without changing it.</summary>
 public class PartialBookPlanTests
 {
-    private static string Words(string word) => string.Join(' ', Enumerable.Repeat(word, 11)) + ".";
+    private static string Words(string word) =>
+        string.Join(' ', Enumerable.Repeat(string.Join(' ', Enumerable.Repeat(word, 11)) + ".", 3));
 
-    // Six paragraphs are too few for a preschool book, so pages are divided, also inside a paragraph.
+    // Twelve paragraphs are too few for a preschool book, so pages are divided, also inside a paragraph.
     [Fact]
     public void Plan_DividedPages_KeepTheMarksOnTheirTextAndTheSameLayout()
     {
         string[] paragraphs =
-            [Words("Wort"), Words("word"), Words("Wort"), Words("word"), Words("Wort"), Words("Wort")];
+        [
+            Words("Wort"), Words("word"), Words("Wort"), Words("word"), Words("Wort"), Words("Wort"),
+            Words("Wort"), Words("Wort"), Words("Wort"), Words("Wort"), Words("Wort"), Words("Wort")
+        ];
 
-        var plain = BookPlanner.Plan(paragraphs, "preschool", "de", 16);
-        var marked = BookPlanner.Plan(paragraphs, "preschool", "de", 16, new HashSet<int> { 2, 4 });
+        var plain = BookPlanner.Plan(paragraphs, "preschool", "de", 32);
+        var marked = BookPlanner.Plan(paragraphs, "preschool", "de", 32, new HashSet<int> { 2, 4 });
 
         Assert.Null(marked.Rejection);
         Assert.Equal(plain.Pages.Select(p => p.Text), marked.Pages.Select(p => p.Text));

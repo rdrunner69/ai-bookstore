@@ -18,7 +18,7 @@ public class StoryWriterAttemptTests
         public IReadOnlyList<string> Interests => [];
     }
 
-    private static readonly StoryRequest Request = new("en", "preschool", "test-genre", 16, []);
+    private static readonly StoryRequest Request = new("en", "preschool", "test-genre", 32, []);
 
     private static StoryDraft Draft() => new(
         Request,

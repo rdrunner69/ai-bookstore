@@ -10,7 +10,7 @@ public class StoryWriterFinishTests
     private static StoryEvent Event(string id) => new(id, "b1", $"Summary-of-{id}.", "p1", ["hero"], 22, "a garden path", [], [], [], [], [], [], []);
 
     private static StoryDraft Draft(StoryEvent[] events = default) => new(
-        new StoryRequest("en", "preschool", "test-genre", 16, []),
+        new StoryRequest("en", "preschool", "test-genre", 32, []),
         new StoryOutline(
             "The Lantern", "A lantern goes missing.", "Curiosity", 300,
             [
@@ -49,6 +49,9 @@ public class StoryWriterFinishTests
         return (WrittenStory)finish;
     }
 
+    // 20 events, one paragraph each, are enough text for a 32 page preschool book.
+    private static StoryEvent[] Book() => Enumerable.Range(1, 20).Select(i => Event($"e{i}")).ToArray();
+
     // A draft is complete only when every paragraph slot has been written.
     private static async Task<StoryDraft> Complete(
         object writer, ScriptedAi ai, StoryEvent[] events, Func<int, string>? paragraph = null)
@@ -69,7 +72,7 @@ public class StoryWriterFinishTests
     {
         var ai = new ScriptedAi();
         var writer = Create(ai);
-        var draft = await Complete(writer, ai, [Event("e1"), Event("e2")], Named);
+        var draft = await Complete(writer, ai, Book(), Named);
 
         var story = Story(await Writer.Finish(writer, draft));
 
@@ -91,7 +94,7 @@ public class StoryWriterFinishTests
     {
         var ai = new ScriptedAi();
         var writer = Create(ai);
-        var draft = await Complete(writer, ai, [Event("e1"), Event("e2")], Named);
+        var draft = await Complete(writer, ai, Book(), Named);
 
         var story = Story(await Writer.Finish(writer, draft));
 
@@ -118,15 +121,16 @@ public class StoryWriterFinishTests
         var ai = new ScriptedAi();
         var writer = Create(ai);
         // Braces and brackets in an art note must not reach the rendered line.
-        var draft = await Complete(
-            writer, ai, [Event("e1"), Event("e2") with { Art = "a {garden} [path]" }, Event("e3")], Named);
+        var events = Book();
+        events[1] = events[1] with { Art = "a {garden} [path]" };
+        var draft = await Complete(writer, ai, events, Named);
 
         var story = Story(await Writer.Finish(writer, draft));
 
         var artLines = story.FileText.Split('\n')
             .Where(line => line.StartsWith("[art:", StringComparison.Ordinal))
             .ToArray();
-        Assert.Equal(3, artLines.Length);
+        Assert.Equal(20, artLines.Length);
         Assert.All(artLines, line => Assert.Equal("[art: a garden path]", line));
 
         // No braces anywhere in the rendered text except the name token.
@@ -166,7 +170,7 @@ public class StoryWriterFinishTests
     {
         var ai = new ScriptedAi();
         var writer = Create(ai);
-        // One short paragraph against a 16-page plan is far too short: TooShort.
+        // One short paragraph against a 32-page plan is far too short: TooShort.
         var draft = await Complete(writer, ai, [Event("e1")], Named);
 
         var thrown = (StoryWritingException)await Writer.Fails(() => Writer.Finish(writer, draft));

@@ -92,7 +92,7 @@ internal sealed class Sample
         WritingSeam.Make("KnowledgeUse", ("CharacterId", use.Who), ("FactId", use.Fact));
 
     private object Request() => WritingSeam.Make("StoryRequest",
-        ("Language", Language), ("AgeGroup", AgeGroup), ("GenreId", "test"), ("PageCount", 16),
+        ("Language", Language), ("AgeGroup", AgeGroup), ("GenreId", "test"), ("PageCount", 32),
         ("InterestIds", Array.Empty<string>()));
 
     private object Genre() => WritingSeam.Make("GenreDefinition",
