@@ -85,6 +85,20 @@ public class StoryWriterFinishTests
         Assert.True(parsed.IsTemplate);
     }
 
+    // #80 T8: the shop's own stories say so in the header.
+    [Fact]
+    public async Task Finish_CompleteDraft_HeaderNamesAiBookstoreAsSource()
+    {
+        var ai = new ScriptedAi();
+        var writer = Create(ai);
+        var draft = await Complete(writer, ai, [Event("e1"), Event("e2")], Named);
+
+        var story = Story(await Writer.Finish(writer, draft));
+
+        var header = story.FileText.Split('\n').TakeWhile(line => line != "---");
+        Assert.Contains("SOURCE: AI Bookstore", header);
+    }
+
     // T45: The rendered text personalises for every wording (name tokens and pronouns).
     [Fact]
     public async Task Finish_Output_PersonalisesForAllWordings()
