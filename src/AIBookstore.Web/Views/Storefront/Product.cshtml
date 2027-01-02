@@ -3,12 +3,14 @@
 @inject IStringLocalizer<Catalog> C
 @{
     ViewData["Title"] = Model.Title;
+    var titleLanguage = Model.Untranslated.Contains(0) ? "en" : null;
+    ViewData["TitleLanguage"] = titleLanguage;
     var options = Model.Options;
 }
 <nav class="crumbs" aria-label="@T["Breadcrumbs"]" data-testid="breadcrumbs">
     <a href="/">@L["NavHome"]</a>
     <a href="/stories">@L["NavStories"]</a>
-    <span aria-current="page">@Model.Title</span>
+    <span aria-current="page" lang="@titleLanguage">@Model.Title</span>
 </nav>
 
 <div class="product">
@@ -16,7 +18,7 @@
         @await Html.PartialAsync("_Cover", CoverArt.For(Model.Id))
     </div>
     <div>
-        <h1 lang="@(Model.Untranslated.Contains(0) ? "en" : null)" data-testid="product-title">@Model.Title</h1>
+        <h1 lang="@titleLanguage" data-testid="product-title">@Model.Title</h1>
         @if (Model.IsDraft)
         {
             <p><span class="tag" data-testid="product-draft">@T["DraftMark"]</span></p>

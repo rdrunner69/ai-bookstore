@@ -96,7 +96,9 @@ public static class StoryVariants
             Language = info.Language
         };
         var (story, translation) = await catalog.LocaliseAsync(info.Id, original, language, ct);
-        return (info with { Title = story.Title, Body = story.Body }, translation);
+        return (
+            info with { Title = story.Title, Body = story.Body, IsTitleUntranslated = story.Untranslated.Contains(0) },
+            translation);
     }
 
     // A reviewer may reword, so only the presence of each kind of token is required here.

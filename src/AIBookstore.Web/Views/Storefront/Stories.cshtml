@@ -66,7 +66,7 @@ else
             <li class="card book" data-testid="story-item">
                 <a href="@StoryLibraryViewModel.ProductUrl(story.Id)" data-testid="story-link">
                     @await Html.PartialAsync("_Cover", CoverArt.For(story.Id))
-                    <h2 data-testid="story-title">@story.Title</h2>
+                    <h2 lang="@(story.TitleIsEnglish ? "en" : null)" data-testid="story-title">@story.Title</h2>
                 </a>
                 <span class="tag">@AgeLabel(story.AgeGroup)</span>
                 @if (story.Translation is StoryTranslation.Fallback or StoryTranslation.Machine)

@@ -85,7 +85,8 @@ public sealed class PersonaliseController : Controller
         var title = result.Document?.Title ?? Personaliser.Personalise(shown.Title, name, model.Wording);
         return View("Book", new BookViewModel(id, title, isDraft, result.Document)
         {
-            Translation = translation
+            Translation = translation,
+            Untranslated = shown.Untranslated
         });
     }
 

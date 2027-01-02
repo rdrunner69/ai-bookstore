@@ -5,6 +5,9 @@ public sealed record StoryInfo(string Id, string Title, string AgeGroup, bool Is
     /// <summary>A template that nobody has approved yet.</summary>
     public bool IsDraft { get; init; }
 
+    /// <summary>A translation left the title as written.</summary>
+    public bool IsTitleUntranslated { get; init; }
+
     /// <summary>All tags of the story file, in file order.</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
 

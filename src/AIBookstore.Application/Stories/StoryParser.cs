@@ -80,19 +80,50 @@ public static class StoryParser
                 throw new StoryFormatException(StoryFormatReason.BraceInArtNote);
             }
 
-            Personaliser.Validate(title, language);
-            Personaliser.Validate(body, language);
+            ValidateTemplate(title, body, language, ReadNumbers(header, "PARTIAL:"));
         }
 
         return new ParsedStory(title, tags, age, body)
         {
             IsTemplate = isTemplate,
             Language = language,
-            IsReviewed = ReadValue(header, "TRANSLATION:") == "reviewed",
+            IsReviewed = SaysReviewed(header),
             SourceHash = ReadValue(header, "SOURCE:"),
             Untranslated = ReadNumbers(header, "PARTIAL:")
         };
     }
+
+    // What a variant names as left in English follows the English rules, such as "{name}'s".
+    private static void ValidateTemplate(string title, string body, string language, IReadOnlyList<int> original)
+    {
+        if (original.Count == 0)
+        {
+            Personaliser.Validate(title, language);
+            Personaliser.Validate(body, language);
+            return;
+        }
+
+        Personaliser.Validate(title, original.Contains(0) ? "en" : language);
+        Personaliser.Validate(body, "en");
+        var paragraphs = StoryCleaner.Clean(body, title).Paragraphs;
+        for (var i = 0; i < paragraphs.Count; i++)
+        {
+            if (!original.Contains(i + 1))
+            {
+                Personaliser.Validate(paragraphs[i], language);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether the header says a person approved the file, read as <see cref="Parse"/> reads it,
+    /// also for a file that is otherwise no story.
+    /// </summary>
+    public static bool IsReviewed(string fileText) =>
+        SaysReviewed(fileText.TrimStart('\uFEFF').ReplaceLineEndings("\n").Split('\n')
+            .TakeWhile(line => line.Trim() != "---").ToArray());
+
+    private static bool SaysReviewed(string[] header) => ReadValue(header, "TRANSLATION:") == "reviewed";
 
     // Anything that is not a number becomes -1, which no story has: the variant then fails validation.
     private static IReadOnlyList<int> ReadNumbers(string[] header, string key) =>

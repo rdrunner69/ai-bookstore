@@ -133,7 +133,8 @@ public sealed class StorefrontController : Controller
             var title = result.Document?.Title ?? Title(story.Title, story.IsTemplate);
             return View("Book", new BookViewModel(info.Id, title, info.IsDraft, result.Document)
             {
-                Translation = translation
+                Translation = translation,
+                Untranslated = story.Untranslated
             });
         }
         catch (StoryFormatException)
@@ -184,7 +185,11 @@ public sealed class StorefrontController : Controller
         var cards = hits
             .Skip((number - 1) * StoryLibraryViewModel.PageSize)
             .Take(StoryLibraryViewModel.PageSize)
-            .Select(s => new StoryCard(s.Id, Title(s), s.AgeGroup) { Translation = translations[s.Id] })
+            .Select(s => new StoryCard(s.Id, Title(s), s.AgeGroup)
+            {
+                Translation = translations[s.Id],
+                TitleIsEnglish = s.IsTitleUntranslated
+            })
             .ToList();
 
         return View("Stories", model with { Stories = cards, Page = number });

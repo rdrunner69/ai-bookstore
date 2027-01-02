@@ -53,6 +53,7 @@
   <data name="TranslationFallback" xml:space="preserve"><value>Diese Geschichte ist noch nicht übersetzt. Sie sehen das Original.</value></data>
   <data name="TranslationMachine" xml:space="preserve"><value>Maschinell übersetzt, noch nicht geprüft.</value></data>
   <data name="TranslationPartial" xml:space="preserve"><value>Teile dieser Geschichte sind noch auf Englisch. Die Absätze sind markiert.</value></data>
+  <data name="TitleStillEnglish" xml:space="preserve"><value>Der Titel dieser Geschichte ist noch auf Englisch.</value></data>
   <data name="EnglishMark" xml:space="preserve"><value>Englisch</value></data>
   <data name="SeeAsBook" xml:space="preserve"><value>Als Buch ansehen</value></data>
   <data name="BookBack" xml:space="preserve"><value>Zur&#252;ck zur Geschichte</value></data>

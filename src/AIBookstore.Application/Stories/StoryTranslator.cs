@@ -203,30 +203,28 @@ public sealed class StoryTranslator
             return TranslationFailure.BadAnswer;
         }
 
-        if (original.Contains(0))
+        // What the header names may have been translated by hand since: then it has to pass as a translation.
+        if (!(original.Contains(0) && variant.Title == source.Title)
+            && Check(source.Title, variant.Title, language, true) is { } title)
         {
-            if (variant.Title != source.Title)
-            {
-                return TranslationFailure.BadAnswer;
-            }
-        }
-        else if (Check(source.Title, variant.Title, language, true) is { } title)
-        {
-            return title;
+            return original.Contains(0) ? TranslationFailure.BadAnswer : title;
         }
 
         for (var i = 0; i < translated.Length; i++)
         {
-            if (IsMarker(paragraphs[i]) || original.Contains(i + 1))
+            var marked = original.Contains(i + 1);
+            if (IsMarker(paragraphs[i]))
             {
                 if (paragraphs[i] != translated[i])
                 {
                     return TranslationFailure.BadAnswer;
                 }
             }
-            else if (Check(paragraphs[i], translated[i], language, false) is { } failure)
+            else if (!(marked && paragraphs[i] == translated[i])
+                && Check(paragraphs[i], translated[i], language, false) is { } failure)
             {
-                return failure;
+                // Marked, yet neither the original nor an acceptable translation.
+                return marked ? TranslationFailure.BadAnswer : failure;
             }
         }
 

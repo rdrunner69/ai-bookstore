@@ -1,5 +1,8 @@
 @model BookDocument
 @inject IStringLocalizer<Product> T
+@{
+    var titleLanguage = Model.Untranslated.Contains(0) ? "en" : null;
+}
 @* All pages in reading order. Without script this is a readable list of spreads. Text is always encoded. *@
 @* The script shows these. Without it there are no dead buttons. *@
 <div class="book-controls" hidden>
@@ -14,7 +17,7 @@
             <div class="leaf kind-@sheet.Kind.ToString().ToLowerInvariant()">
                 @if (sheet.Kind == BookPageKind.Title)
                 {
-                    <h2>@Model.Title</h2>
+                    <h2 lang="@titleLanguage">@Model.Title</h2>
                 }
                 @if (sheet.Image is BookImage.Drawing drawing)
                 {
@@ -23,9 +26,9 @@
                 @if (sheet.Paragraphs.Count > 0)
                 {
                     <div class="words">
-                        @foreach (var paragraph in sheet.Paragraphs)
+                        @foreach (var (text, english) in sheet.Paragraphs.Select((p, i) => (p, sheet.Original.Contains(i))))
                         {
-                            <p>@paragraph</p>
+                            <p lang="@(english ? "en" : null)" class="@(english ? "original" : null)">@text</p>
                         }
                     </div>
                 }

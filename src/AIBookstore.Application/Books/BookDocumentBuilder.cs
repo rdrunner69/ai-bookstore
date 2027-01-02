@@ -66,7 +66,7 @@ public sealed class BookDocumentBuilder : IBookDocumentBuilder
         var story = source.Story;
         var paragraphs = StoryCleaner.Clean(story.Body, story.Title).Paragraphs;
         var size = BookSizes.Automatic(paragraphs, story.AgeGroup, story.Language);
-        var plan = BookPlanner.Plan(paragraphs, story.AgeGroup, story.Language, size ?? 16);
+        var plan = BookPlanner.Plan(paragraphs, story.AgeGroup, story.Language, size ?? 16, story.Untranslated);
         if (plan.Rejection is { } rejection)
         {
             return Fail(rejection == BookRejection.TooLong ? BookFailure.TooLong : BookFailure.TooShort);
@@ -80,12 +80,18 @@ public sealed class BookDocumentBuilder : IBookDocumentBuilder
                 index + 1,
                 page.Kind,
                 Paragraphs(page, show, texts),
-                page.HasPicture ? new BookImage.Drawing(cover.ForPage(index + 1)) : null))
+                page.HasPicture ? new BookImage.Drawing(cover.ForPage(index + 1)) : null)
+            {
+                Original = page.OriginalBlocks
+            })
             .ToList();
 
         return new BookDocumentResult(
             new BookDocument(
-                show(story.Title), story.Language, story.AgeGroup, source.IsDraft, cover, sheets),
+                show(story.Title), story.Language, story.AgeGroup, source.IsDraft, cover, sheets)
+            {
+                Untranslated = story.Untranslated
+            },
             null);
     }
 
