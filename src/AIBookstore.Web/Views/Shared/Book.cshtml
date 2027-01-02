@@ -2,9 +2,10 @@
 @inject IStringLocalizer<Product> T
 @inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider Versions
 @{
-    ViewData["Title"] = Model.Title;
     var titleLanguage = Model.Untranslated.Contains(0) ? "en" : null;
-    ViewData["TitleLanguage"] = titleLanguage;
+    // The page title lands in browser history: never the child's name.
+    ViewData["Title"] = Model.IsPersonalised ? T["PersonalisedBookTitle"].Value : Model.Title;
+    ViewData["TitleLanguage"] = Model.IsPersonalised ? null : titleLanguage;
     var productUrl = StoryLibraryViewModel.ProductUrl(Model.Id);
 }
 @section Head {

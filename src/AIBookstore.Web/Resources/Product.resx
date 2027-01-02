@@ -56,6 +56,7 @@
   <data name="TitleStillEnglish" xml:space="preserve"><value>Der Titel dieser Geschichte ist noch auf Englisch.</value></data>
   <data name="EnglishMark" xml:space="preserve"><value>Englisch</value></data>
   <data name="SeeAsBook" xml:space="preserve"><value>Als Buch ansehen</value></data>
+  <data name="PersonalisedBookTitle" xml:space="preserve"><value>Dein Buch</value></data>
   <data name="BookBack" xml:space="preserve"><value>Zur&#252;ck zur Geschichte</value></data>
   <data name="BookUnavailable" xml:space="preserve"><value>Diese Geschichte passt in keine Buchgr&#246;&#223;e. Sie k&#246;nnen sie Seite f&#252;r Seite lesen.</value></data>
   <data name="BookPrevious" xml:space="preserve"><value>Zur&#252;ckbl&#228;ttern</value></data>
