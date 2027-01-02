@@ -57,7 +57,12 @@ public static class StoryVariants
         }
 
         return new(
-            variant with { Tags = original.Tags, Untranslated = StillOriginal(original, variant) },
+            variant with
+            {
+                Tags = original.Tags,
+                Source = original.Source,
+                Untranslated = StillOriginal(original, variant)
+            },
             variant.IsReviewed ? StoryTranslation.Reviewed : StoryTranslation.Machine);
     }
 

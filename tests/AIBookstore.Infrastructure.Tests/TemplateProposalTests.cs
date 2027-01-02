@@ -67,6 +67,20 @@ public sealed class TemplateProposalTests : IDisposable
         Assert.Equal(source, File.ReadAllBytes(_site.SourceFile));
     }
 
+    // #80 T7: the draft keeps the credit of its story.
+    [Fact]
+    public async Task ProposeAsync_StoryWithSource_DraftKeepsTheSourceHeader()
+    {
+        Arrange();
+        var text = File.ReadAllText(_site.SourceFile).Replace("TITLE: The Lantern", "TITLE: The Lantern\r\nSOURCE: Brothers Grimm");
+        File.WriteAllText(_site.SourceFile, text);
+
+        await _site.Accepted();
+
+        var header = File.ReadAllText(_site.DraftFile).ReplaceLineEndings("\n").Split('\n').TakeWhile(line => line != "---");
+        Assert.Contains("SOURCE: Brothers Grimm", header);
+    }
+
     // T3: the draft is a loadable template that renders without braces in all wordings.
     [Theory]
     [InlineData(ChildWording.Boy, "Max took the lantern.", "up his coat")]

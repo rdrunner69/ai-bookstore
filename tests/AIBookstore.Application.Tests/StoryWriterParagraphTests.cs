@@ -292,6 +292,80 @@ public class StoryWriterParagraphTests
         Assert.Equal([0.7, 0.7], ai.Calls.Select(c => c.Temperature));
     }
 
+    // #82: the model is told the hard limit before its first try (22-word event, German preschool: 34 words).
+    [Fact]
+    public async Task WriteNextParagraphAsync_Prompt_StatesTargetAndWordLimit()
+    {
+        var ai = new ScriptedAi();
+
+        await Write(Create(ai), ai, Draft("de", Event("e1")), GoodGerman(1));
+
+        var instruction = Assert.Single(ai.Calls).Instruction;
+        Assert.Contains("about 22 words", instruction);
+        Assert.Contains("never more than 34 words", instruction);
+    }
+
+    // #82: Qwen4 went from 72 to 127 words when the retry only listed the fault.
+    [Fact]
+    public async Task WriteNextParagraphAsync_OverPageLimit_RetryAsksToShorten()
+    {
+        var ai = new ScriptedAi();
+        var tooLong = string.Join(" ", Enumerable.Repeat(GoodGerman(1), 6));
+        ai.Reply(Reply(tooLong), Reply(GoodGerman(2)));
+
+        await Writer.WriteNext(Create(ai), Draft("de", Event("e1")));
+
+        var added = ai.Calls[1].Instruction[ai.Calls[0].Instruction.Length..];
+        Assert.Contains("Shorten it", added);
+        Assert.Contains("at most 34 words", added);
+        Assert.Contains("tooLongParagraph", ai.Calls[1].Data);
+    }
+
+    // #82: only a text that is sound apart from its length goes back to the model.
+    [Fact]
+    public async Task WriteNextParagraphAsync_TooLongWithAnotherFault_IsNotResent()
+    {
+        var ai = new ScriptedAi();
+        var bad = "{Anna} waits by the gate. " + Long(6);
+        ai.Reply(Reply(bad), Reply(Good(1)));
+
+        await Writer.WriteNext(Create(ai), Draft(Event("e1")));
+
+        var retry = ai.Calls[1];
+        Assert.Contains("too_long", retry.Instruction);
+        Assert.DoesNotContain("{Anna} waits", retry.Data);
+        Assert.DoesNotContain("tooLongParagraph", retry.Instruction);
+    }
+
+    // #82: the rejected paragraph must not push the request over the 12,000 character limit.
+    [Fact]
+    public async Task WriteNextParagraphAsync_RejectedParagraphOverPromptLimit_IsNotResent()
+    {
+        var ai = new ScriptedAi();
+        ai.Reply(Reply(Long(300)), Reply(Good(1)));
+
+        await Writer.WriteNext(Create(ai), Draft(Event("e1")));
+
+        var retry = ai.Calls[1];
+        Assert.InRange(retry.Instruction.Length + retry.Data.Length, 1, 12_000);
+        Assert.Contains("Shorten it", retry.Instruction);
+        Assert.DoesNotContain("tooLongParagraph", retry.Instruction);
+        Assert.DoesNotContain("The small garden", retry.Data);
+    }
+
+    // #82: dropping what comes last would cut the ending of the event.
+    [Fact]
+    public async Task WriteNextParagraphAsync_OverPageLimit_RetryKeepsTheEnding()
+    {
+        var ai = new ScriptedAi();
+        ai.Reply(Reply(Long(6)), Reply(Good(1)));
+
+        await Writer.WriteNext(Create(ai), Draft(Event("e1")));
+
+        Assert.Contains("Keep how it starts and how it ends, and drop details.", ai.Calls[1].Instruction);
+        Assert.DoesNotContain("only what happens first", ai.Calls[1].Instruction);
+    }
+
     private static async Task AssertRejectedThenAccepted(StoryDraft draft, string bad, string good)
     {
         var ai = new ScriptedAi();

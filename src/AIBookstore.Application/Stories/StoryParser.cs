@@ -15,6 +15,11 @@ public sealed record ParsedStory(string Title, IReadOnlyList<string> Tags, strin
     /// <summary>The hash of the text a variant was translated from, empty if the file names none.</summary>
     public string SourceHash { get; init; } = string.Empty;
 
+    /// <summary>Where the story came from, empty if the file names nobody. A variant takes its original's.</summary>
+    public string Source { get; init; } = string.Empty;
+
+    public bool IsPublicDomain => Tags.Contains("public-domain", StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
     /// What a variant leaves in the original language: paragraph numbers from 1, and 0 for the title.
     /// </summary>
@@ -23,6 +28,7 @@ public sealed record ParsedStory(string Title, IReadOnlyList<string> Tags, strin
 
 public static class StoryParser
 {
+    private const int MaxSourceLength = 120;
     private static readonly string[] AgeGroups = ["preschool", "class1-4", "age11-14", "age15-18"];
     private static readonly string[] HeaderKeys =
         ["TITLE:", "TAGS:", "AGE:", "KIND:", "LANGUAGE:", "LANG:", "TRANSLATION:", "SOURCE:", "PARTIAL:"];
@@ -83,14 +89,42 @@ public static class StoryParser
             ValidateTemplate(title, body, language, ReadNumbers(header, "PARTIAL:"));
         }
 
+        // "SOURCE:" credits a story; in a file with a "TRANSLATION:" line it is the hash of the original text.
+        var source = ReadValue(header, "SOURCE:");
+        var isVariant = header.Any(line => line.StartsWith("TRANSLATION:", StringComparison.Ordinal));
+
         return new ParsedStory(title, tags, age, body)
         {
             IsTemplate = isTemplate,
             Language = language,
             IsReviewed = SaysReviewed(header),
-            SourceHash = ReadValue(header, "SOURCE:"),
+            SourceHash = isVariant ? source : string.Empty,
+            Source = isVariant ? string.Empty : Credit(source),
             Untranslated = ReadNumbers(header, "PARTIAL:")
         };
+    }
+
+    // The credit is printed as written, never personalised: one with a token is dropped.
+    private static string Credit(string source)
+    {
+        if (source.AsSpan().IndexOfAny('{', '}') >= 0)
+        {
+            return string.Empty;
+        }
+
+        if (source.Length <= MaxSourceLength)
+        {
+            return source;
+        }
+
+        // Room for the ellipsis, and never half of a surrogate pair.
+        var end = MaxSourceLength - 1;
+        if (char.IsHighSurrogate(source[end - 1]))
+        {
+            end--;
+        }
+
+        return source[..end].TrimEnd() + "\u2026";
     }
 
     // What a variant names as left in English follows the English rules, such as "{name}'s".

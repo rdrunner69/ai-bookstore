@@ -91,7 +91,7 @@ public class BookPreviewPageTests
         Assert.NotEmpty(sheets);
         Assert.Contains("Der Fuchs", sheets[0].TextContent);
         Assert.Equal(
-            new ResxBookTextSource().For("de", string.Empty, StoryTranslation.Machine).Imprint,
+            LibraryImprint("de", StoryTranslation.Machine),
             Paragraphs(sheets[^1]));
     }
 
@@ -107,7 +107,7 @@ public class BookPreviewPageTests
 
         Assert.NotEmpty(sheets);
         Assert.Equal(
-            new ResxBookTextSource().For("en", string.Empty, StoryTranslation.Original).Imprint,
+            LibraryImprint("en", StoryTranslation.Original),
             Paragraphs(sheets[^1]));
     }
 
@@ -126,6 +126,10 @@ public class BookPreviewPageTests
         Assert.Empty(Sheets(document));
         Assert.NotEmpty(document.ById("book-unavailable").Text());
     }
+
+    // The test library tags its files public-domain and names no source, like the real one.
+    private static IReadOnlyList<string> LibraryImprint(string language, StoryTranslation translation) =>
+        new ResxBookTextSource().For(language, string.Empty, translation, string.Empty, isPublicDomain: true).Imprint;
 
     // T16
     [Theory]

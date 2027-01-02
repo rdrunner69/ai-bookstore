@@ -154,7 +154,11 @@ Validate the request: known language and age group, genre exists and fits the ag
 
 ### 7.2 Outline
 1. **Skeleton** call: title, premise, theme, characters, places, objects, threads. Input: age rules, themes and avoid list, genre guidance, interest ids, language.
-2. **One call per beat**: the events of that beat and any new facts. Input: skeleton, state after the earlier beats, summaries of earlier events, the beat's guidance and word budget. The last beat is told which threads are still open.
+2. **One call per beat**: the events of that beat and any new facts. Input: skeleton, state after the earlier beats (with the usable objects listed by place and by carrier; destroyed ones are left out), summaries of earlier events, the beat's guidance and word budget. The prompt states how many events to write and their lengths.
+
+Code plans the threads; the model sends no `opens` or `closes`. The first beat gets every thread as `threadsToOpen` and code opens them in its first event. The last beat gets `threadsToClose` and code closes them in its last event. For `age15-18` the first thread with `MayStayOpen` is left open, but only if another thread is closed.
+
+The reply schema limits every place, character and object reference to the declared ids. With no objects, `usedObjectIds` and `changes` must be empty.
 
 One call per beat keeps each reply well under `num_predict` (8192), also for 64 pages. Ids of new facts and events are assigned by code if the reply repeats one.
 
@@ -168,6 +172,10 @@ The word target of the next slot is the words still open in the event divided by
 
 Facts that nobody present knows and this event does not reveal are **left out**, not listed as forbidden.
 
+The instruction states the word target and the page limit.
+
+A retry for a paragraph over the page limit asks to shorten it, keeping how it starts and how it ends. The rejected text is sent back as `tooLongParagraph` only if length was its sole fault and the request stays within 12,000 characters with it.
+
 Reply schema: `{"paragraph": "..."}`. The model is not asked for new facts or changes (they could not be verified).
 
 Older summaries are dropped oldest-first so that instruction plus data stay under about 12,000 characters. The tool currently runs with `num_ctx` 8192.
@@ -175,8 +183,22 @@ Older summaries are dropped oldest-first so that instruction plus data stay unde
 ## 8. Validation
 
 ### 8.1 Skeleton and events (hard)
+
+Each parsed skeleton and beat reply is first normalised by code (no model call). Only these slips are repaired; anything else stays a fault:
+
+- A blank `ownerId` / `placeId` becomes null.
+- A known place id in `ownerId` moves to `placeId`, and a known character id in `placeId` moves to `ownerId`, when the other field is empty.
+- A declared object with a valid owner and a valid place keeps the owner.
+- An object change with both keeps the side that differs from the object's state just before it (earlier changes of the same beat included). If both or neither differ, the fault stays.
+- `{name}` in `Art` becomes "the hero" / "die Hauptfigur".
+- Object ids are removed from `shows`.
+- Event `Words` of the new beat are rescaled to its budget when a length or the sum is out of range and this number of events can meet it.
+
+The rules after normalisation:
+
 - JSON parses and matches the schema; required text is not empty; ids unique; all references exist.
 - Exactly one hero; code sets the hero's name to `{name}`.
+- At least one place; a skeleton without one is rejected at the skeleton stage (`no_places`).
 - No braces anywhere except the literal `{name}`; none at all in `Art`.
 - A learner, user or object user is present in that event.
 - A used fact was known before the event or is learned in it.
@@ -207,6 +229,7 @@ Throws if the draft is not complete. Renders `TITLE`, `TAGS` (genre and interest
 ## 9. Retry and errors
 
 - Every model call has **at most 2 attempts** (skeleton, each beat, each paragraph, each review part). The second carries the concrete fault codes, for example `too_long: 52 words, limit 34`.
+- A skeleton or beat retry also carries one hint per fault: the object, event or character, the field, and the allowed values or range. Hints contain no model-written free text. An id is repeated only if it is plain (1 to 24 of `A-Z a-z 0-9 _ -`), else it reads `(unnamed)`; allowed lists leave such ids out, and if none remain the hint says to use an id from that list. Hints go into the prompt only: `StoryAttempt.Reason`, the exception and the logs keep codes.
 - Temperature: `StoryWriterOptions.CreativeTemperature` (default 0.7) for outline and paragraphs, on both attempts; 0 for review.
 - Second failure: `StoryWritingException(reason, stage, eventId?, paragraphIndex?)`. It carries no story text or model output, like `TemplateProposalException`.
 - An empty reply (unreadable or cut off) counts as a failed attempt.

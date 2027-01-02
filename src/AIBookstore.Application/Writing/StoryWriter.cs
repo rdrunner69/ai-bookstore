@@ -8,6 +8,7 @@ public sealed partial class StoryWriter : IStoryWriter
 {
     private const int MaxAttempts = 2;
     private const int MaxInterests = 3;
+    private const int MaxHints = 20;
     private const string HeroRole = "hero";
 
     private readonly IAiClient _ai;
@@ -71,7 +72,7 @@ public sealed partial class StoryWriter : IStoryWriter
             StoryPrompts.SkeletonSchema,
             skeleton =>
             {
-                var outline = skeleton.ToOutline(target);
+                var outline = OutlineNormaliser.Declarations(skeleton.ToOutline(target));
                 return (outline, OutlineValidator.ValidatePartial(outline, request, genre, beatsWritten: 0));
             },
             ct);
@@ -82,14 +83,18 @@ public sealed partial class StoryWriter : IStoryWriter
     {
         var beat = genre.Beats[index];
 
+        var budget = outline.TargetWords * beat.Share / genre.Beats.Sum(b => b.Share);
+        var plan = PlanThreads(outline, request, genre, index);
+
         return AskAsync<BeatReply>(
             "beat",
-            StoryPrompts.Beat(request),
-            BeatData(outline, genre, beat),
-            StoryPrompts.BeatSchema,
+            StoryPrompts.Beat(request, budget),
+            BeatData(outline, genre, beat, budget, plan),
+            BeatSchema(outline),
             reply =>
             {
-                var extended = Append(outline, beat, reply);
+                var extended = OutlineNormaliser.Beat(
+                    Append(outline, beat, reply, plan), request, genre, beat, outline.Events.Count);
                 return (extended, OutlineValidator.ValidatePartial(extended, request, genre, index + 1));
             },
             ct);
@@ -115,6 +120,7 @@ public sealed partial class StoryWriter : IStoryWriter
             var duration = timer.Elapsed;
 
             faults = "unreadable_reply";
+            var hints = string.Empty;
             if (ReplyReader.Read<TReply>(text) is { } reply)
             {
                 var result = apply(reply);
@@ -127,10 +133,15 @@ public sealed partial class StoryWriter : IStoryWriter
                 faults = string.Join(", ", result.Faults
                     .Select(f => f.EventId is null ? f.Code : $"{f.Code} ({f.EventId})")
                     .Distinct());
+                hints = string.Concat(result.Faults
+                    .Where(f => f.Hint is not null)
+                    .Select(f => $"\n{f.Hint}")
+                    .Distinct()
+                    .Take(MaxHints));
             }
 
             Report(stage, attempt, faults, duration);
-            prompt = $"{instruction}\nThe previous reply was rejected. Correct these faults: {faults}";
+            prompt = $"{instruction}\nThe previous reply was rejected. Correct these faults: {faults}{hints}";
         }
 
         throw new StoryWritingException(faults, stage);
@@ -140,7 +151,8 @@ public sealed partial class StoryWriter : IStoryWriter
         _options.AttemptFinished?.Invoke(new StoryAttempt(stage, attempt, reason, duration));
 
     // The state comes from the outline so far, never from what the model says.
-    private static object BeatData(StoryOutline outline, GenreDefinition genre, GenreBeat beat)
+    private static object BeatData(
+        StoryOutline outline, GenreDefinition genre, GenreBeat beat, int budget, ThreadPlan plan)
     {
         var state = KnowledgeState.Before(outline, outline.Events.Count);
 
@@ -157,17 +169,22 @@ public sealed partial class StoryWriter : IStoryWriter
             known = state.Known,
             readerFacts = state.ReaderFacts,
             objectState = state.Objects,
+            objectsAtPlace = ObjectsBy(state, o => o.PlaceId),
+            objectsCarried = ObjectsBy(state, o => o.OwnerId),
             openThreads = state.OpenThreads,
+            threadsToOpen = plan.Open,
+            threadsToClose = plan.Close,
             earlierEvents = outline.Events.Select(e => new { e.Id, e.Summary }),
             beat = beat.Id,
             guidance = beat.Guidance,
-            words = outline.TargetWords * beat.Share / genre.Beats.Sum(b => b.Share),
+            words = budget,
             lastBeat = beat == genre.Beats[^1]
         };
     }
 
-    // Code assigns the beat id and the event ids, which are printed, and a new fact id wherever the reply repeats one.
-    private static StoryOutline Append(StoryOutline outline, GenreBeat beat, BeatReply reply)
+    // Code assigns the threads, the beat id, the event ids, which are printed, and a new fact id wherever the reply
+    // repeats one.
+    private static StoryOutline Append(StoryOutline outline, GenreBeat beat, BeatReply reply, ThreadPlan plan)
     {
         var factIds = outline.Facts.Select(f => f.Id).ToHashSet();
         var renamed = new Dictionary<string, string>();
@@ -200,7 +217,7 @@ public sealed partial class StoryWriter : IStoryWriter
         return outline with
         {
             Facts = [.. outline.Facts, .. facts],
-            Events = [.. outline.Events, .. events]
+            Events = [.. outline.Events, .. Threaded(events, plan)]
         };
     }
 

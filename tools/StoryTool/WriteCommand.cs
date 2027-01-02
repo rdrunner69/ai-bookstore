@@ -11,7 +11,11 @@ public sealed record WriteSetup(
     IStoryGenreCatalog Genres,
     string OutputFolder,
     IReadOnlyList<string> Forbidden,
-    TimeProvider Clock);
+    TimeProvider Clock)
+{
+    /// <summary>Moves a saved temporary file over the draft. Replaced in tests.</summary>
+    public Action<string, string> Move { get; init; } = (source, destination) => File.Move(source, destination, overwrite: true);
+}
 
 // write, design section 13. Drafts are for a person to read; nothing is published.
 public static partial class StoryToolApp
@@ -136,7 +140,7 @@ public static partial class StoryToolApp
 
                 Directory.CreateDirectory(folder);
                 stem = FreeStem(folder, setup.Clock, request);
-                await SaveAsync(stem + DraftEnding, draft);
+                await SaveAsync(setup.Move, stem + DraftEnding, draft);
                 saved = stem + DraftEnding;
             }
 
@@ -144,7 +148,7 @@ public static partial class StoryToolApp
             {
                 var timer = Stopwatch.StartNew();
                 draft = await setup.Writer.WriteNextParagraphAsync(draft, ct);
-                await SaveAsync(stem + DraftEnding, draft);
+                await SaveAsync(setup.Move, stem + DraftEnding, draft);
                 output.WriteLine(string.Create(CultureInfo.InvariantCulture,
                     $"paragraph {draft.Paragraphs.Count}/{draft.ParagraphCount}, {timer.Elapsed.TotalSeconds:0} s"));
             }
@@ -231,11 +235,37 @@ public static partial class StoryToolApp
 
     // Through a temporary file, so that an interrupted save cannot damage the draft. Never cancelled:
     // the paragraph is already paid for.
-    private static async Task SaveAsync(string path, StoryDraft draft)
+    private static async Task SaveAsync(Action<string, string> move, string path, StoryDraft draft)
     {
         var temporary = path + ".tmp";
         await File.WriteAllTextAsync(temporary, JsonSerializer.Serialize(draft, DraftJson));
-        File.Move(temporary, path, overwrite: true);
+        await ReplaceAsync(move, temporary, path);
+    }
+
+    // Windows refuses the move while another process, such as a virus scanner, briefly holds either file.
+    // Waits 20, 40, 80, 160 and 320 ms; the sixth failure is reported and the source file is kept.
+    private static async Task ReplaceAsync(Action<string, string> move, string source, string destination)
+    {
+        const int attempts = 6;
+        var delay = TimeSpan.FromMilliseconds(20);
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                move(source, destination);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (attempt == attempts)
+                {
+                    throw new IOException($"{ex.Message} The new draft is kept in {source}", ex);
+                }
+
+                await Task.Delay(delay);
+                delay *= 2;
+            }
+        }
     }
 
     // Null if the file is not a whole draft.

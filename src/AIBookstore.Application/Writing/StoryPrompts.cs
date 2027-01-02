@@ -1,3 +1,5 @@
+using AIBookstore.Application.Books;
+
 namespace AIBookstore.Application.Writing;
 
 // Fixed rules only; everything about the story travels in the data. Age rules: story-structure.md section 3.
@@ -14,23 +16,29 @@ internal static class StoryPrompts
         {{GenitiveRule(request)}}
         """;
 
-    public static string Beat(StoryRequest request) => $$"""
+    public static string Beat(StoryRequest request, int budget) => $$"""
         Write the events of one story beat, and any new facts they need, for the outline in the data.
         {{AgeRules(request)}}
-        Write {name} literally and use no other braces; art uses no braces at all.
-        Use only the character, place, object and thread ids of the data. Give new events and facts new ids.
+        Write {name} literally and use no other braces.
+        art describes the picture. Call the hero "{{(request.Language == "de" ? "die Hauptfigur" : "the hero")}}" in art; never write {name} or braces in art.
+        Use only the character, place and object ids of the data. Give new events and facts new ids.
+        Across this beat's events, raise the questions in threadsToOpen and answer those in threadsToClose.
+        Leave every other question of openThreads unanswered.
+        shows lists fact ids only, never object ids.
         Only a character listed in presentIds may learn or use a fact or use an object.
-        A fact must be learned before it is used. A clue must be shown before it is used.
-        A used object lies at the event's place or belongs to a present character.
-        A thread is opened before it is closed and closed only once. In the last beat, close the open threads.
-        The words of the events add up to the words in the data.
-        Each event has {{Words(request)}} words.
+        A character may use a fact only if known lists it for that character in the data. Otherwise put it in learns first,
+        in the same event or an earlier one. A clue must be in shows of an earlier event before it is used.
+        usedObjectIds lists only objects that objectsAtPlace lists for this event's place or that objectsCarried lists
+        for a character in presentIds; an earlier change in this beat moves an object.
+        changes is empty unless an object moves. In a change set ownerId or placeId and set the other to null;
+        both are null only when destroyed is true.
+        {{EventRule(request, budget)}}
         """;
 
-    public static string Paragraph(StoryRequest request) => $$"""
+    public static string Paragraph(StoryRequest request, int words) => $$"""
         Write the next paragraph of the children's story described in the data.
         {{AgeRules(request)}}
-        Write one paragraph on one line, with about the number of words in the data.
+        Write one short paragraph on one line: about {{words}} words, never more than {{BookPlanner.WordLimit(request.AgeGroup, request.Language)}} words.
         Sentences have {{SentenceLength(request.AgeGroup)}} words.
         Tell only what happens in thisEvent; nextEvent comes later. Do not repeat previousParagraphs.
         Add no new named character. Write {name} literally and use no other braces.
@@ -60,10 +68,14 @@ internal static class StoryPrompts
         {"type":"object","required":["paragraph"],"properties":{"paragraph":{"type":"string"}}}
         """;
 
-    private static string Words(StoryRequest request)
+    // Enough events to hold the budget, and no more than the budget can fill.
+    private static string EventRule(StoryRequest request, int budget)
     {
         var (min, max) = ParagraphBand.For(request.AgeGroup, request.Language);
-        return $"{min} to {3 * max}";
+        var longest = 3 * max;
+        var fewest = Math.Max(2, (budget + longest - 1) / longest);
+        var most = Math.Clamp(budget / min, fewest, Math.Max(6, 2 * fewest));
+        return $"Write {fewest} to {most} events. Their words add up to {budget}; each has {min} to {longest} words.";
     }
 
     private static string AgeRules(StoryRequest request)
@@ -124,7 +136,7 @@ internal static class StoryPrompts
          "properties":{
           "events":{"type":"array","items":{"type":"object",
             "required":["id","beatId","summary","placeId","presentIds","words","art","learns","uses","shows",
-              "usedObjectIds","changes","opens","closes"],
+              "usedObjectIds","changes"],
             "properties":{"id":{"type":"string"},"beatId":{"type":"string"},"summary":{"type":"string"},
               "placeId":{"type":"string"},"presentIds":{"type":"array","items":{"type":"string"}},
               "words":{"type":"integer"},"art":{"type":"string"},
@@ -137,9 +149,7 @@ internal static class StoryPrompts
               "changes":{"type":"array","items":{"type":"object",
                 "required":["objectId","ownerId","placeId","destroyed"],
                 "properties":{"objectId":{"type":"string"},"ownerId":{"type":["string","null"]},
-                  "placeId":{"type":["string","null"]},"destroyed":{"type":"boolean"}}}},
-              "opens":{"type":"array","items":{"type":"string"}},
-              "closes":{"type":"array","items":{"type":"string"}}}}},
+                  "placeId":{"type":["string","null"]},"destroyed":{"type":"boolean"}}}}}}},
           "facts":{"type":"array","items":{"type":"object","required":["id","text","isTrue","isClue"],
             "properties":{"id":{"type":"string"},"text":{"type":"string"},
               "isTrue":{"type":"boolean"},"isClue":{"type":"boolean"}}}}}}
