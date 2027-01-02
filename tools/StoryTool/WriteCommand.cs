@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using AIBookstore.Application.Stories;
 using AIBookstore.Application.Writing;
 
 namespace StoryTool;
@@ -14,6 +15,12 @@ public sealed record WriteSetup(
     TimeProvider Clock)
 {
     /// <summary>Moves a saved temporary file over the draft. Replaced in tests.</summary>
+    /// <summary>Printed before a run on the local model. Null prints nothing.</summary>
+    public string? LocalModel { get; init; }
+
+    /// <summary>The writer for --provider claude, by model name. Null if not set up.</summary>
+    public Func<string, IStoryWriter>? Claude { get; init; }
+
     public Action<string, string> Move { get; init; } = (source, destination) => File.Move(source, destination, overwrite: true);
 }
 
@@ -27,7 +34,11 @@ public static partial class StoryToolApp
     private static readonly JsonSerializerOptions DraftJson = new() { WriteIndented = true };
 
     // Request is null exactly when Resume is set.
-    private sealed record WriteOptions(StoryRequest? Request, string? Out, string? Resume);
+    private sealed record WriteOptions(StoryRequest? Request, string? Out, string? Resume)
+    {
+        /// <summary>The Claude model asked for; null is the local model.</summary>
+        public string? ClaudeModel { get; init; }
+    }
 
     /// <summary>One line about one model reply, with no story text.</summary>
     public static string AttemptLine(StoryAttempt attempt) => string.Create(CultureInfo.InvariantCulture,
@@ -49,16 +60,27 @@ public static partial class StoryToolApp
             {
                 interests.Add(args[i + 1]);
             }
-            else if (args[i] is not ("--lang" or "--age" or "--genre" or "--pages" or "--out" or "--resume")
+            else if (args[i] is not ("--lang" or "--age" or "--genre" or "--pages" or "--out" or "--resume"
+                    or "--provider" or "--model")
                 || !values.TryAdd(args[i], args[i + 1]))
             {
                 return null;
             }
         }
 
+        // --model names the Claude model and only that; the local one is set by Ollama__Model.
+        values.Remove("--provider", out var provider);
+        values.Remove("--model", out var model);
+        if (provider is not (null or "ollama" or "claude") || (provider == "claude") != (model is not null))
+        {
+            return null;
+        }
+
         if (values.TryGetValue("--resume", out var resume))
         {
-            return values.Count == 1 && interests.Count == 0 ? new WriteOptions(null, null, resume) : null;
+            return values.Count == 1 && interests.Count == 0
+                ? new WriteOptions(null, null, resume) { ClaudeModel = model }
+                : null;
         }
 
         return values.TryGetValue("--lang", out var language)
@@ -68,6 +90,9 @@ public static partial class StoryToolApp
             && int.TryParse(count, NumberStyles.None, CultureInfo.InvariantCulture, out var pages)
             ? new WriteOptions(
                 new StoryRequest(language, age, genre, pages, interests), values.GetValueOrDefault("--out"), null)
+            {
+                ClaudeModel = model
+            }
             : null;
     }
 
@@ -97,6 +122,15 @@ public static partial class StoryToolApp
         {
             error.WriteLine($"Not a usable output folder: {ex.Message}");
             return Usage;
+        }
+
+        if (options.ClaudeModel is { } paid)
+        {
+            output.WriteLine($"Model: {paid} (Anthropic API, paid)");
+        }
+        else if (setup.LocalModel is { } local)
+        {
+            output.WriteLine($"Model: {local}");
         }
 
         // Set as soon as there is a draft file to continue from.
@@ -173,7 +207,7 @@ public static partial class StoryToolApp
             return Ok;
         }
         catch (Exception ex) when (ex is StoryWritingException or HttpRequestException or OperationCanceledException
-            or IOException or UnauthorizedAccessException)
+            or IOException or UnauthorizedAccessException or AiProviderException)
         {
             error.WriteLine(ex switch
             {
@@ -184,7 +218,8 @@ public static partial class StoryToolApp
             });
             if (saved is not null)
             {
-                error.WriteLine(ResumeLine(saved, options.Out is null ? null : folder));
+                error.WriteLine(ResumeLine(saved, options.Out is null ? null : folder)
+                    + (options.ClaudeModel is null ? "" : $" --provider claude --model {options.ClaudeModel}"));
             }
 
             return Failed;

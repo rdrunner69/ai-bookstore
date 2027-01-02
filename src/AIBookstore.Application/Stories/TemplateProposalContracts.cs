@@ -3,6 +3,9 @@ namespace AIBookstore.Application.Stories;
 /// <summary>A language model that answers with JSON. Implementations stay on this machine.</summary>
 public interface IAiClient
 {
+    // False for a model that refuses the parameter; a caller that can do without then passes 0.
+    bool AcceptsTemperature => true;
+
     // Temperature 0..2. A client that cannot vary it refuses instead of silently ignoring it.
     Task<string> CompleteJsonAtAsync(
         string instruction, string data, string schema, double temperature, CancellationToken ct = default)
@@ -83,6 +86,25 @@ public sealed class TemplateProposalException : Exception
     }
 
     public TemplateProposalReason Reason { get; }
+}
+
+public enum AiProviderError
+{
+    KeyRejected,
+    UsageLimit,
+    Failed
+}
+
+// A model provider that cannot answer. The message is for the person running the tool: no story text.
+public sealed class AiProviderException : Exception
+{
+    public AiProviderException(AiProviderError reason, string message)
+        : base(message)
+    {
+        Reason = reason;
+    }
+
+    public AiProviderError Reason { get; }
 }
 
 public sealed class StoryNotFoundException : Exception

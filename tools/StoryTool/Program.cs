@@ -103,7 +103,21 @@ WriteSetup? Writing()
     providers.Add(provider);
 
     var model = settings["Ollama:Model"] is { Length: > 0 } name ? name : DependencyInjection.DefaultAiModel;
-    Console.WriteLine($"Model: {model}");
+
+    // Built only for --provider claude. The API key comes from the environment or from user secrets.
+    IStoryWriter ClaudeWriter(string claudeModel)
+    {
+        var secrets = new ConfigurationBuilder()
+            .AddUserSecrets(typeof(StoryToolApp).Assembly, optional: true)
+            .AddEnvironmentVariables()
+            .Build();
+        var paid = new ServiceCollection().AddAppLogging(secrets);
+        paid.AddClaudeStoryWriter(secrets, claudeModel,
+            attempt => Console.Error.WriteLine(StoryToolApp.AttemptLine(attempt)));
+        var paidProvider = paid.BuildServiceProvider();
+        providers.Add(paidProvider);
+        return paidProvider.GetRequiredService<IStoryWriter>();
+    }
 
     var output = settings["StoryWriter:OutputPath"] is { Length: > 0 } folder
         ? folder
@@ -112,7 +126,11 @@ WriteSetup? Writing()
 
     return new WriteSetup(
         provider.GetRequiredService<IStoryWriter>(), provider.GetRequiredService<IStoryGenreCatalog>(),
-        output, [library, variants], TimeProvider.System);
+        output, [library, variants], TimeProvider.System)
+    {
+        LocalModel = model,
+        Claude = ClaudeWriter
+    };
 }
 
 async Task<int> ProposeAsync(string storyKey, string protagonist)

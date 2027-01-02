@@ -61,7 +61,7 @@ public sealed partial class StoryWriter
                 prompt,
                 data,
                 StoryPrompts.ParagraphSchema,
-                _options.CreativeTemperature,
+                Temperature,
                 ct);
             var duration = timer.Elapsed;
 
