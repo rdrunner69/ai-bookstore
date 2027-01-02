@@ -116,6 +116,10 @@ internal static class Writer
 
     public static StoryOutline OutlineOf(object draft) => (StoryOutline)WritingSeam.Get(draft, "Outline")!;
 
+    // Slice 3e: Finish method exposed by reflection.
+    public static async Task<object> Finish(object writer, StoryDraft draft, CancellationToken ct = default)
+        => (object)await Call(writer, "Finish", draft, ct);
+
     // Exactly StoryWritingException; returns it so the caller can check what it carries.
     public static async Task<Exception> Fails(Func<Task> act)
     {

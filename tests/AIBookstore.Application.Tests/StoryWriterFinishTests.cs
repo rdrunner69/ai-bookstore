@@ -1,0 +1,145 @@
+using System.Text.Json;
+using AIBookstore.Application.Stories;
+using AIBookstore.Application.Writing;
+
+namespace AIBookstore.Application.Tests;
+
+// #65 slice 3e, design tests 44-48. Testing the Finish method.
+public class StoryWriterFinishTests
+{
+    private static StoryEvent Event(string id) => new(id, "b1", $"Summary-of-{id}.", "p1", ["hero"], 22, "a garden path", [], [], [], [], [], [], []);
+
+    private static StoryDraft Draft(StoryEvent[] events = default) => new(
+        new StoryRequest("en", "preschool", "test-genre", 16, []),
+        new StoryOutline(
+            "The Lantern", "A lantern goes missing.", "Curiosity", 300,
+            [
+                new Character("hero", "{name}", "hero", "Find it.", ["Trait-hero"], []),
+                new Character("friend", "Robin", "friend", "Help.", ["Trait-friend"], []),
+                new Character("stranger", "Kim", "other", "Hide.", ["Trait-stranger"], [])
+            ],
+            [new Place("p1", "Place-garden", ["wet grass"])],
+            [], [], [], events),
+        [], []);
+
+    private static string Good(int number) => $"Paragraph {number} is here. The garden is quiet and the grass is wet.";
+
+    private static string GoodGerman(int number)
+        => $"Absatz {number} ist hier. Der Garten ist still und das Gras ist nass.";
+
+    private static string Reply(string? paragraph) => JsonSerializer.Serialize(new { paragraph }, Writer.Json);
+
+    private static object Create(ScriptedAi ai) => Writer.Create(ai);
+
+    private static async Task<StoryDraft> Write(object writer, ScriptedAi ai, StoryDraft draft, string paragraph)
+    {
+        ai.Reply(Reply(paragraph));
+        return await Writer.WriteNext(writer, draft);
+    }
+
+    // Unwrap the Finish result to its WrittenStory; a missing seam fails the assertion, not the build.
+    private static WrittenStory Story(object finish)
+    {
+        Assert.NotNull(finish);
+        Assert.IsType<WrittenStory>(finish);
+        return (WrittenStory)finish;
+    }
+
+    // A draft is complete only when every paragraph slot has been written.
+    private static async Task<StoryDraft> Complete(object writer, ScriptedAi ai, StoryEvent[] events)
+    {
+        var draft = Draft(events);
+        foreach (var ev in events)
+        {
+            var n = draft.Paragraphs.Count + 1;
+            draft = await Write(writer, ai, draft, Good(n));
+        }
+        return draft;
+    }
+
+    // T44: Finish should render the file text, parse it as a template, and include the language.
+    [Fact]
+    public async Task Finish_CompleteDraft_ParsesAsTemplateWithLanguage()
+    {
+        var ai = new ScriptedAi();
+        var writer = Create(ai);
+        var draft = await Complete(writer, ai, [Event("e1"), Event("e2")]);
+
+        var story = Story(await Writer.Finish(writer, draft));
+
+        Assert.Contains("The Lantern", story.FileText);
+        Assert.Contains("A lantern goes missing.", story.FileText);
+        Assert.Contains("Curiosity", story.FileText);
+        Assert.Contains("LANGUAGE: en", story.FileText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("KIND: template", story.FileText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("---", story.FileText);
+
+        // The rendered text must parse as a template in the draft's language.
+        var parsed = StoryParser.Parse(story.FileText);
+        Assert.Equal("The Lantern", parsed.Title);
+        Assert.Equal("en", parsed.Language);
+        Assert.True(parsed.IsTemplate);
+    }
+
+    // T45: The rendered text personalises for every wording (name tokens and pronouns).
+    [Fact]
+    public async Task Finish_Output_PersonalisesForAllWordings()
+    {
+        var ai = new ScriptedAi();
+        var writer = Create(ai);
+        var draft = await Complete(writer, ai, [Event("e1"), Event("e2")]);
+
+        var story = Story(await Writer.Finish(writer, draft));
+
+        // The hero is a {name} token; the friend has a fixed name. Both must survive validation.
+        Personaliser.Validate(story.FileText);
+        Assert.Contains("{name}", story.FileText);
+        Assert.Contains("Robin", story.FileText);
+    }
+
+    // T46: Exactly one [art: ...] line per event, and no stray braces in the summaries.
+    [Fact]
+    public async Task Finish_Art_IsOneLinePerEventWithoutBraces()
+    {
+        var ai = new ScriptedAi();
+        var writer = Create(ai);
+        var draft = await Complete(writer, ai, [Event("e1"), Event("e2"), Event("e3")]);
+
+        var story = Story(await Writer.Finish(writer, draft));
+
+        var artLines = story.FileText.Split('\n')
+            .Where(line => line.StartsWith("[art:", StringComparison.Ordinal))
+            .ToArray();
+        Assert.Equal(3, artLines.Length);
+        Assert.Contains("[art: a garden path]", story.FileText);
+
+        // No leftover template braces anywhere in the rendered text.
+        Assert.DoesNotContain("{", story.FileText);
+        Assert.Contains("Paragraph 1 is here.", story.FileText);
+    }
+
+    // T47: An incomplete draft throws before anything is rendered.
+    [Fact]
+    public async Task Finish_IncompleteDraft_Throws()
+    {
+        var ai = new ScriptedAi();
+        var writer = Create(ai);
+        var draft = Draft([Event("e1"), Event("e2")]); // nothing written yet
+
+        var thrown = (StoryWritingException)await Writer.Fails(() => Writer.Finish(writer, draft));
+        Assert.Contains("incomplete", thrown.Reason, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // T48: When the book planner rejects, the failure carries the planner reason.
+    [Fact]
+    public async Task Finish_BookRejected_ThrowsWithPlannerReason()
+    {
+        var ai = new ScriptedAi();
+        var writer = Create(ai);
+        // One short paragraph against a 16-page plan is far too short: TooShort.
+        var draft = await Complete(writer, ai, [Event("e1")]);
+
+        var thrown = (StoryWritingException)await Writer.Fails(() => Writer.Finish(writer, draft));
+        Assert.Contains("TooShort", thrown.Reason, StringComparison.OrdinalIgnoreCase);
+    }
+}

@@ -1,3 +1,5 @@
+using AIBookstore.Application.Books;
+
 namespace AIBookstore.Application.Writing;
 
 // Every value is a closed choice: no name and no free text ever reaches the model.
@@ -64,3 +66,6 @@ public sealed record StoryEvent(
 public sealed record KnowledgeUse(string CharacterId, string FactId);
 
 public sealed record ObjectChange(string ObjectId, string? OwnerId, string? PlaceId, bool Destroyed);
+
+// Design section 5: the finished story plus its book plan and any warnings.
+public sealed record WrittenStory(string FileText, BookPlan Plan, IReadOnlyList<StoryWarning> Warnings);
