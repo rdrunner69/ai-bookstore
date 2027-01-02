@@ -230,7 +230,7 @@ One at a time, tests first (tester), then implementation (coding-agent).
 | 3e | `Finish` (render, book check) | Output parses, personalises and plans |
 | 3f | `ReviewAsync`, DI, a `StoryTool write` command | Manual run on Ollama; compare models, read the German |
 
-3f needs its own short design note for the command's arguments and output folder. Resume needs the caller to serialise the draft; the command does that.
+Section 13 describes the command. Resume needs the caller to serialise the draft; the command does that.
 
 ## 11. Test list
 
@@ -305,3 +305,106 @@ Fake `IAiClient` records instruction, data and temperature and returns scripted 
 - Repeating `{name}` instead of pronouns may read stiffly (A2). Check in the same run.
 - German genitive of names ending in s, x or z (`{name}s`) comes out wrong; the prompt should prefer "von {name}".
 - Word targets may not fit the planner for short paragraphs; test 48 and the 3f run show how often.
+
+## 13. 3f: `StoryTool write`
+
+A manual run of the merged `StoryWriter` against local Ollama, to compare models and read the German. Nothing is published.
+
+### Arguments
+
+```
+StoryTool write --lang de|en --age group --genre id --pages n [--interest id]... [--out folder]
+StoryTool write --resume draft.json
+```
+
+- The first form needs all of `--lang`, `--age`, `--genre`, `--pages`. `--interest` may be given 0 to 3 times. No free text and no name argument.
+- `--resume` takes no other option; the request comes from the file.
+- Genre, interests and page count are checked by `StoryWriter` (7.1). Its `ArgumentException` is exit 2 with its message; no model call.
+- An unknown genre or interest also prints the ids of `IStoryGenreCatalog`.
+
+### Wiring
+
+`StoryToolApp` gets one more optional factory, as for `translation`: `Func<WriteSetup?>? writing`, with `record WriteSetup(IStoryWriter Writer, IStoryGenreCatalog Genres, string OutputFolder, IReadOnlyList<string> Forbidden, TimeProvider Clock)`. `Program.cs` builds it with `AddAppLogging`, `AddAiClient(settings)` and `AddStoryWriter(settings)`.
+
+Ollama settings are those of `translate`: `Ollama__BaseUrl` (local http only, enforced by `AddAiClient`), `Ollama__Model`, `Ollama__ContextSize` (default 8192 here too). The output header names the model.
+
+### Output folder
+
+- `--out`, else `StoryWriter__OutputPath`, else `story-drafts` beside the library (so outside the repository and outside `story-library`).
+- A folder that is, or lies inside, the library or the variant folder is refused (exit 2). Compare full paths, ignoring case and a trailing separator, on whole segments (`story-library-x` is allowed).
+- Files, with stem `yyyyMMdd-HHmmss-genre-age-lang` from the clock (add `-2`, `-3` if taken; never overwrite):
+
+| File | Content | Written |
+|---|---|---|
+| `stem.draft.json` | `StoryDraft` (System.Text.Json) | after the outline and after every paragraph, via a temporary file and move |
+| `stem.review.txt` | warnings and findings | after the review |
+| `stem.txt` | `WrittenStory.FileText` | only when `Finish` succeeds |
+
+`--resume` keeps the stem of the given file, which must be inside the output folder in force (`--out` is not allowed here; set `StoryWriter__OutputPath` for a custom folder). It may replace that stem's files. A missing or unreadable draft file is exit 1.
+
+### Run and output
+
+Outline, then `while (!draft.IsComplete)`, then `ReviewAsync`, then `Finish`. The console shows one progress line per step (`paragraph 12/40, 8 s`), never paragraph text.
+
+The warnings and findings go to the console and to `stem.review.txt`:
+
+```
+WARNING LongSentence paragraph 4 (event e2)
+REVIEW paragraph 7: <problem>
+REVIEW story: <problem>
+Book: 24 pages
+```
+
+- `StoryWarning.Paragraph` and `WrittenParagraph.Index` count from 0, `ReviewFinding.Paragraph` from 1 with 0 for the whole story. Print both from 1.
+- A finding's text is model output: put it on one line, drop control characters, and replace `{name}` with the sample name.
+- `review_unavailable` is printed like any finding and does not fail the command.
+- The last line gives the three paths that exist.
+
+### Exit codes
+
+| Code | When |
+|---|---|
+| 0 | Story file written, with or without warnings and findings |
+| 1 | `StoryWritingException` (print reason, stage, event, paragraph), including a `Finish` rejection such as `TooShort`; model unreachable or timeout; bad draft file; file write error; Ctrl+C |
+| 2 | Wrong arguments, request refused, forbidden output folder, not set up |
+
+After exit 1, print `Resume: StoryTool write --resume <path>` if a draft file exists. A failed outline leaves no file.
+
+### Logging (section 9)
+
+`Application` has no logger and gets no package. Cheap enough: one optional callback on the options, which the tool prints to stderr.
+
+```csharp
+public Action<StoryAttempt>? AttemptFinished { get; init; }   // on StoryWriterOptions
+public sealed record StoryAttempt(string Stage, int Attempt, string? Reason, TimeSpan Duration);
+```
+
+It is called once per model reply in the three attempt loops (skeleton and beat, paragraph, review). `Reason` is the fault codes, or null when accepted. No prompt, story or reply. A transport error or cancellation reports no attempt. The tool registers its `StoryWriterOptions` as a singleton; line format: `attempt beat 2: too_long (14.2 s)`.
+
+### Tests
+
+Application (`StoryWriter` with the fake client):
+
+1. `AttemptFinished_RejectedThenAccepted_ReportsBothWithStageAndReason`
+2. `AttemptFinished_ParagraphAndReview_ReportStage`
+3. `AttemptFinished_TransportError_ReportsNothing`
+
+`StoryTool.Tests` (`WriteCommandTests`, fake `IStoryWriter`, temporary folders):
+
+4. `Write_ValidRequest_WritesDraftReviewAndStoryAndExitsZero`
+5. `Write_MissingOrRepeatedOption_ExitsTwoWithoutWriting`
+6. `Write_Interests_ArePassedInTheRequest`
+7. `Write_RequestRefused_ExitsTwoWithMessage`
+8. `Write_OutputInsideLibraryOrVariants_ExitsTwo`
+9. `Write_SiblingWithSamePrefix_IsAllowed`
+10. `Write_ExistingStem_DoesNotOverwrite`
+11. `Write_WarningsAndFindings_ArePrintedAndSavedCountingFromOne`
+12. `Write_Finding_IsOneLineWithoutNameToken`
+13. `Write_ParagraphFails_KeepsDraftPrintsResumeAndExitsOne`
+14. `Write_FinishRejected_KeepsDraftAndReviewWithoutStoryFile`
+15. `Write_ModelUnreachable_ExitsOne`
+16. `Write_Resume_ContinuesAtNextParagraphWithoutNewOutline`
+17. `Write_ResumeBadOrOutsideFile_ExitsOne`
+18. `Write_Output_ContainsNoParagraphText`
+
+Manual run: one German and one English story per model; read the German for A2 and the genitive risk (section 12).
