@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 
 namespace AIBookstore.Application.Writing;
@@ -60,8 +61,12 @@ public sealed partial class StoryWriter
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             var prompt = attempt == 1 ? instruction : instruction + ReviewRetry;
+            var timer = Stopwatch.StartNew();
             var reply = await _ai.CompleteJsonAtAsync(prompt, data, ReviewSchema, 0, ct);
-            if (ReplyReader.Read<ReviewReply>(reply) is { } read)
+            var duration = timer.Elapsed;
+            var read = ReplyReader.Read<ReviewReply>(reply);
+            Report("review", attempt, read is null ? "unreadable_reply" : null, duration);
+            if (read is not null)
             {
                 return read.Findings;
             }

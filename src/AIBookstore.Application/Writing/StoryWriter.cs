@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using AIBookstore.Application.Stories;
 
@@ -109,7 +110,9 @@ public sealed partial class StoryWriter : IStoryWriter
 
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
+            var timer = Stopwatch.StartNew();
             var text = await _ai.CompleteJsonAtAsync(prompt, json, schema, _options.CreativeTemperature, ct);
+            var duration = timer.Elapsed;
 
             faults = "unreadable_reply";
             if (ReplyReader.Read<TReply>(text) is { } reply)
@@ -117,6 +120,7 @@ public sealed partial class StoryWriter : IStoryWriter
                 var result = apply(reply);
                 if (result.Faults.Count == 0)
                 {
+                    Report(stage, attempt, null, duration);
                     return result.Outline;
                 }
 
@@ -125,11 +129,15 @@ public sealed partial class StoryWriter : IStoryWriter
                     .Distinct());
             }
 
+            Report(stage, attempt, faults, duration);
             prompt = $"{instruction}\nThe previous reply was rejected. Correct these faults: {faults}";
         }
 
         throw new StoryWritingException(faults, stage);
     }
+
+    private void Report(string stage, int attempt, string? reason, TimeSpan duration) =>
+        _options.AttemptFinished?.Invoke(new StoryAttempt(stage, attempt, reason, duration));
 
     // The state comes from the outline so far, never from what the model says.
     private static object BeatData(StoryOutline outline, GenreDefinition genre, GenreBeat beat)
