@@ -29,7 +29,7 @@ public sealed class TemplateProposalService : ITemplateProposalService
     };
 
     private static readonly Regex Separator = new(@"^[ \t]*---[ \t\r]*(\n|$)", RegexOptions.Multiline);
-    private static readonly Regex LanguageLine = new(@"^LANG:[ \t]*(de|en)[ \t\r]*$", RegexOptions.Multiline);
+    private static readonly Regex LanguageLine = new(@"^(?:LANG|LANGUAGE):[ \t]*(de|en)[ \t\r]*$", RegexOptions.Multiline);
     private static readonly Regex KindLine = new(@"^KIND:[^\r\n]*\r?\n", RegexOptions.Multiline);
     private static readonly Regex GermanWords = new(@"\b(und|nicht|ein|eine|der|die|ist)\b");
 
@@ -103,7 +103,9 @@ public sealed class TemplateProposalService : ITemplateProposalService
         var template = applied.Template;
 
         var newline = header.Contains("\r\n") ? "\r\n" : "\n";
-        var draft = KindLine.Replace(header, string.Empty) + "KIND: template" + newline
+        // A guessed language is written down, so the draft is checked by the same rules later.
+        var languageLine = declared.Success ? string.Empty : "LANGUAGE: " + language + newline;
+        var draft = KindLine.Replace(header, string.Empty) + languageLine + "KIND: template" + newline
             + separator.Value + template;
         StoryParser.Parse(draft);
 
