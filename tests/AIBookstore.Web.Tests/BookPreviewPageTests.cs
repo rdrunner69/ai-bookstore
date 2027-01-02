@@ -111,11 +111,11 @@ public class BookPreviewPageTests
             Paragraphs(sheets[^1]));
     }
 
-    // T6: the preview shows the book as printed, so it never has fewer than 32 sheets.
+    // T6: too short to print keeps the short page-turn preview, on screen only.
     [Theory]
     [InlineData("preschool", 6, 30)]
     [InlineData("class1-4", 12, 60)]
-    public async Task Book_StoryTooShortFor32Pages_SaysUnavailableAndShowsNoSheets(string age, int paragraphs, int words)
+    public async Task Book_StoryTooShortFor32Pages_ShowsScreenOnlyPreview(string age, int paragraphs, int words)
     {
         using var site = new StoreTestSite();
         var id = site.Add(age, "short", "Short", body: StoreTestSite.Body(paragraphs, words));
@@ -123,8 +123,22 @@ public class BookPreviewPageTests
 
         var document = await host.Page($"/stories/{id}/book");
 
-        Assert.Empty(Sheets(document));
-        Assert.NotEmpty(document.ById("book-unavailable").Text());
+        Assert.Equal(16, Sheets(document).Length);
+        Assert.Contains("too short for a printed book", document.ById("book-screen-only").Text());
+    }
+
+    // Guard: the note belongs to short stories only.
+    [Fact]
+    public async Task Book_PrintableStory_HasNoScreenOnlyNote()
+    {
+        using var site = new StoreTestSite();
+        var id = site.Add("preschool", "fox", "The Fox");
+        var host = site.Open(english: true);
+
+        var document = await host.Page($"/stories/{id}/book");
+
+        Assert.NotEmpty(Sheets(document));
+        Assert.Empty(document.AllById("book-screen-only"));
     }
 
     // The test library tags its files public-domain and names no source, like the real one.

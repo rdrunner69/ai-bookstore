@@ -94,7 +94,7 @@ public class StoryWriterFinishTests
     {
         var ai = new ScriptedAi();
         var writer = Create(ai);
-        var draft = await Complete(writer, ai, [Event("e1"), Event("e2")], Named);
+        var draft = await Complete(writer, ai, Book(), Named);
 
         var story = Story(await Writer.Finish(writer, draft));
 

@@ -14,6 +14,9 @@ public sealed record ProductViewModel(
     string Sample,
     BookOptions Options)
 {
+    /// <summary>Too short for a printed book, but it has the screen preview.</summary>
+    public bool TooShortForPrint { get; init; }
+
     public StoryTranslation Translation { get; init; }
 
     /// <summary>What of the shown translation is still in English; 0 is the title.</summary>

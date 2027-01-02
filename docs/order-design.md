@@ -22,7 +22,7 @@ Accounts off (no connection string) means orders are off. Every step is a server
 The wizard is one `Draft` order in the database, so no name sits in session or cookie. The current order travels in a hidden field. `My orders` lists orders by date and title.
 
 ## 2. Book size
-Sizes are 32 or 64 interior pages (sv2 section 7). Printed books are hardcover with at least 32 pages (owner decision, #83).
+Sizes are 32 or 64 interior pages (sv2 section 7). Printed books are hardcover with at least 32 pages (owner decision, #83). The order flow takes sizes from `BookSizes` only and must refuse a document with `BookDocument.ScreenOnly` (the screen preview of a story too short to print); it never calls `ScreenPreview`.
 
 **Library story: automatic.** The size is the **smallest size the planner accepts** for that story version and language (`BookSizes.Fitting(...)` first entry; age limits of sv2 section 7 apply). It is computed from the template text, never from the personalised text, so every child gets the same size. German may come out larger than English. It is stored as `bookSize` in the edition's metadata and in the snapshot. No control to change it; a posted size is ignored, and no editor override exists. If no size fits, the edition cannot be published or ordered (sv2 section 7: volumes or a condensed edition as a new version).
 

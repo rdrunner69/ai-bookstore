@@ -67,7 +67,10 @@ public sealed class BookDocumentBuilder : IBookDocumentBuilder
         var paragraphs = StoryCleaner.Clean(story.Body, story.Title).Paragraphs;
         var size = BookSizes.Automatic(paragraphs, story.AgeGroup, story.Language);
         var plan = BookPlanner.Plan(paragraphs, story.AgeGroup, story.Language, size ?? 32, story.Untranslated);
-        if (plan.Rejection is { } rejection)
+        var preview = plan.Rejection is null
+            ? null
+            : ScreenPreview.For(paragraphs, story.AgeGroup, story.Language, story.Untranslated);
+        if (preview is null && plan.Rejection is { } rejection)
         {
             return Fail(rejection == BookRejection.TooLong ? BookFailure.TooLong : BookFailure.TooShort);
         }
@@ -76,7 +79,7 @@ public sealed class BookDocumentBuilder : IBookDocumentBuilder
         var cover = CoverArt.For(source.StoryId);
         var texts = _texts?.For(story.Language, source.DedicationKey, source.Translation,
             story.Source, story.IsPublicDomain);
-        var sheets = plan.Pages
+        var sheets = (preview ?? plan).Pages
             .Select((page, index) => new BookSheet(
                 index + 1,
                 page.Kind,
@@ -91,7 +94,8 @@ public sealed class BookDocumentBuilder : IBookDocumentBuilder
             new BookDocument(
                 show(story.Title), story.Language, story.AgeGroup, source.IsDraft, cover, sheets)
             {
-                Untranslated = story.Untranslated
+                Untranslated = story.Untranslated,
+                ScreenOnly = preview is not null
             },
             null);
     }

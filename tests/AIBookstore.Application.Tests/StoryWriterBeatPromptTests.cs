@@ -3,11 +3,11 @@ using AIBookstore.Application.Writing;
 
 namespace AIBookstore.Application.Tests;
 
-// #82: what the first beat call tells the model. preschool/en, 16 pages, two equal beats: beat budget 150.
+// #82: what the first beat call tells the model. preschool/en, 32 pages: first beat budget 150.
 public class StoryWriterBeatPromptTests
 {
     private static readonly GenreDefinition TwoBeats = new(
-        "test-genre", ["preschool"], [new("b1", 50, "Guidance one."), new("b2", 50, "Guidance two.")], "Genre.");
+        "test-genre", ["preschool"], [new("b1", 3, "Guidance one."), new("b2", 11, "Guidance two.")], "Genre.");
 
     private sealed class Catalog : IStoryGenreCatalog
     {
@@ -31,7 +31,7 @@ public class StoryWriterBeatPromptTests
         ai.Reply(skeleton, "no", "no");
 
         await Assert.ThrowsAsync<StoryWritingException>(() => new StoryWriter(ai, new Catalog())
-            .CreateOutlineAsync(new StoryRequest(language, "preschool", "test-genre", 16, [])));
+            .CreateOutlineAsync(new StoryRequest(language, "preschool", "test-genre", 32, [])));
 
         return ai.Calls[1].Instruction;
     }

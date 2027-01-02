@@ -103,6 +103,8 @@ Header gains `LANG: de|en`; new token `{name:gen}` (German: "Lenas", but "Max’
 
 **Definition (Q4):** N = interior PDF pages. The cover is a separate 2-page file (front, back). Interior: page 1 title, page 2 dedication (classics: "This book belongs to" line), pages 3 to N-1 content, page N imprint (rights, source, AI-illustration notice). Content slots **S = N-3 = 29 or 61**. The minimum is 32 because printed books are hardcover (#83).
 
+A story too short for 32 pages has no print size. It keeps a screen-only page-turn preview that cannot be printed or ordered (#83, `book-preview-design.md` D4a).
+
 | Age | Words per text page (en) | Allowed N | Layout |
 |---|---|---|---|
 | preschool | ≤40 | 32 | picture on each page |

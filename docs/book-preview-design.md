@@ -16,6 +16,7 @@ Date 2027-01-02, branch `feat/book-preview`. Design only, nothing built or teste
 | D2 | Page breaks come only from `BookPlanner`. Page geometry never moves text between pages; it decides only whether a page **fits**. | A change of trim size cannot re-paginate a book. |
 | D3 | The plan is made from the text with tokens; personalisation is applied page by page afterwards. | Same size and breaks for every child. |
 | D4 | Size is `BookSizes.Automatic` in the language of the text actually shown (`ParsedStory.Language` after `LocaliseAsync`). | Rule of `order-design.md` section 2. |
+| D4a | A story too short for 32 pages gets a screen-only page-turn preview (`ScreenPreview`, the former 16 sheet layout; `BookDocument.ScreenOnly`). The preview and product pages say it is too short for a printed book and offer no print, order or page count. Stories too long, or too short even for this layout, have no preview. | Owner decision, #83: 32 pages is the minimum for print and order only. |
 | D5 | Plain CSS and one small script served from `wwwroot`. No HTMX, no library, no CDN. | All pages arrive in one response, so there is nothing to fetch. HTMX history caching could also put a child's name into `localStorage`. |
 | D6 | "Breaks match" means same content per page, **not** same line breaks. Browser and Word wrap lines differently. | Honest limit of both formats. |
 | D7 | The DOCX is the **interior only** (N pages, no cover, no spine). The print file remains the PDF. | DOCX has no bleed or colour profile and is editable by anyone. |

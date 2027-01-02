@@ -106,7 +106,7 @@ public class ProductPageTests
 
         Assert.Empty(PageSizes(document));
         Assert.Equal(0, Offered(document, "page-count"));
-        Assert.NotEmpty(document.ById("product-no-size").Text());
+        Assert.Contains("zu kurz", document.ById("product-no-size").Text());
     }
 
     // T5

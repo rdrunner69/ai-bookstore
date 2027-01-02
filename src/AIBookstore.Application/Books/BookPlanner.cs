@@ -9,7 +9,7 @@ namespace AIBookstore.Application.Books;
 /// </summary>
 public static class BookPlanner
 {
-    private const int MinStoryWords = 40;
+    internal const int MinStoryWords = 40;
 
     // No half of a divided page is smaller than this.
     private const int MinPartWords = 4;
@@ -78,7 +78,7 @@ public static class BookPlanner
     }
 
     // Divides the fullest page until there are enough. Null when no page can be divided further.
-    private static IReadOnlyList<StoryPage>? Spread(IReadOnlyList<StoryPage> natural, int target)
+    internal static IReadOnlyList<StoryPage>? Spread(IReadOnlyList<StoryPage> natural, int target)
     {
         var pages = natural.ToList();
         while (pages.Count < target)
@@ -164,7 +164,7 @@ public static class BookPlanner
     }
 
     // Text pages are spaced evenly over the free pages; each gap shows the scene just read.
-    private static List<BookPage> Layout(IReadOnlyList<StoryPage> text, int slots)
+    internal static List<BookPage> Layout(IReadOnlyList<StoryPage> text, int slots)
     {
         var pages = new List<BookPage>
         {
