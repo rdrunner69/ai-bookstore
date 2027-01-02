@@ -5,6 +5,9 @@ namespace AIBookstore.Application.Stories;
 
 public static class PageSplitter
 {
+    private static readonly Regex OrdinalBeforeChapter = new(
+        @"\G(?<=\b\d+)\.(?=\s+kapitel\b)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
     public static IReadOnlyList<StoryPage> Split(IReadOnlyList<string> paragraphs, string ageGroup) =>
         Split(paragraphs, WordLimit(ageGroup));
 
@@ -111,9 +114,9 @@ public static class PageSplitter
         return pages;
     }
 
-    // A {a|b|c} token is one unit even when its options contain spaces.
+    // A {a|b|c} token is one unit even when its options contain spaces, and so is "2. Kapitel".
     private static IEnumerable<string> Words(string text) =>
-        Regex.Matches(text, @"(?:\{[^{}]*\}|[^\s{}]|[{}])+").Select(m => m.Value);
+        Regex.Matches(text, @"\b\d+\.\s+(?i:kapitel)\b[^\s{}]*|(?:\{[^{}]*\}|[^\s{}]|[{}])+").Select(m => m.Value);
 
     internal static int WordLimit(string ageGroup) => ageGroup switch
     {
@@ -143,6 +146,12 @@ public static class PageSplitter
         var start = 0;
         foreach (Match end in StoryMarkers.SentenceEnd.Matches(paragraph))
         {
+            // The dot of "2. Kapitel" is an ordinal, not the end of a sentence.
+            if (OrdinalBeforeChapter.IsMatch(paragraph, end.Index))
+            {
+                continue;
+            }
+
             yield return paragraph[start..(end.Index + end.Length)].Trim();
             start = end.Index + end.Length;
         }

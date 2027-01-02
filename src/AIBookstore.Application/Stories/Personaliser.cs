@@ -20,9 +20,9 @@ public static class Personaliser
         RegexOptions.Compiled);
 
     // Apostrophes and what is typed instead of one. U+2018 is one too, unless it closes a
-    // German quote opened by U+201A in the same line.
+    // German quote opened by U+201A in the same paragraph: a blank line ends the search.
     private static readonly Regex ApostropheAfterName = new(
-        @"\{name\}['\u2019\u00B4`]|(?<!\u201A[^\u2018\n]*)\{name\}\u2018", RegexOptions.Compiled);
+        @"\{name\}['\u2019\u00B4`]|(?<!\u201A(?:[^\u2018\n]|\n(?![^\S\n]*\n))*)\{name\}\u2018", RegexOptions.Compiled);
 
     /// <summary>
     /// True if the name token is used in a way plain replacement gets wrong in the language.
