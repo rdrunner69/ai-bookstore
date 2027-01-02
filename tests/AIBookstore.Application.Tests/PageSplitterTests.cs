@@ -66,6 +66,19 @@ public class PageSplitterTests
         Assert.Equal(Words(string.Join(' ', story)), pages.SelectMany(p => Words(p.Text)));
     }
 
+    // #74: a sentence longer than a page is cut into words; "2. Kapitel" stays one of them.
+    [Fact]
+    public void Split_OversizedSentenceWithNumberedChapter_KeepsOrdinalWithKapitel()
+    {
+        var sentence = Run("a", 39) + " 2. Kapitel " + Run("b", 5) + ".";
+
+        var pages = PageSplitter.Split(new[] { sentence }, "preschool");
+
+        Assert.Equal(2, pages.Count);
+        Assert.Equal(Words(Run("a", 39)), Words(pages[0].Text));
+        Assert.StartsWith("2. Kapitel ", pages[1].Text);
+    }
+
     // T6
     [Fact]
     public void Split_PageMarker_ForcesBreakAndIsRemoved()
