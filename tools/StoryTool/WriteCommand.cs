@@ -235,7 +235,28 @@ public static partial class StoryToolApp
     {
         var temporary = path + ".tmp";
         await File.WriteAllTextAsync(temporary, JsonSerializer.Serialize(draft, DraftJson));
-        File.Move(temporary, path, overwrite: true);
+        await ReplaceAsync(temporary, path);
+    }
+
+    // Windows refuses the move while another process, such as a virus scanner, briefly holds either file.
+    // Waits 20, 40, 80, 160 and 320 ms; the sixth failure is reported.
+    private static async Task ReplaceAsync(string source, string destination)
+    {
+        const int attempts = 6;
+        var delay = TimeSpan.FromMilliseconds(20);
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(source, destination, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < attempts)
+            {
+                await Task.Delay(delay);
+                delay *= 2;
+            }
+        }
     }
 
     // Null if the file is not a whole draft.
