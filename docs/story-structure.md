@@ -11,7 +11,7 @@ Marks: **[C]** read in our code or library, **[S]** from a linked source, **[I]*
 | Age groups [C] | `preschool`, `class1-4`, `age11-14`, `age15-18` (`PageSplitter.WordLimit`) |
 | Languages [C] | `de` and `en`; the site default is `de-DE` (`Web/Program.cs`, `SiteCultures`) |
 | Words per page [C] | en 40 / 90 / 200 / 300; de 85 % of that: 34 / 76 / 170 / 255 (`BookPlanner`) |
-| Book sizes [C] | 16 and 32 pages for preschool; 16, 32, 64 for the others; 3 pages are fixed, so 13 / 29 / 61 text pages |
+| Book sizes [C] | 32 pages for preschool; 32 and 64 for the others; 3 pages are fixed, so 29 / 61 text pages |
 | Minimum [C] | 40 words. A 32 or 64 page book needs about 20 or 41 natural text pages, or half that many pages' worth of words |
 | Genre [C] | No genre concept in the code. Only free `TAGS` in story files |
 | Genre list in section 4 | [I] proposal, needs owner approval |
@@ -47,14 +47,14 @@ Published ranges read by a third-party survey of publisher pages: picture books 
 
 Targets in words of **English**; multiply by 0.85 for German to match the page limits [C]. Targets stay below the theoretical maximum because whole paragraphs leave pages partly empty [I].
 
-| Age group | 16 pages | 32 pages | 64 pages | Words per paragraph (en / de) | Paragraphs per page |
-|---|---|---|---|---|---|
-| preschool | 200-400 | 500-900 | not offered | 10-35 / 10-30 | 1-2 |
-| class1-4 | 400-900 | 1,200-2,200 | 2,500-4,500 | 20-60 / 20-50 | 1-3 |
-| age11-14 | 1,200-2,200 | 3,000-5,000 | 6,000-10,000 | 40-120 / 35-100 | 2-4 |
-| age15-18 | 1,800-3,200 | 4,000-7,000 | 8,000-15,000 | 60-150 / 50-130 | 2-4 |
+| Age group | 32 pages | 64 pages | Words per paragraph (en / de) | Paragraphs per page |
+|---|---|---|---|---|
+| preschool | 500-900 | not offered | 10-35 / 10-30 | 1-2 |
+| class1-4 | 1,200-2,200 | 2,500-4,500 | 20-60 / 20-50 | 1-3 |
+| age11-14 | 3,000-5,000 | 6,000-10,000 | 40-120 / 35-100 | 2-4 |
+| age15-18 | 4,000-7,000 | 8,000-15,000 | 60-150 / 50-130 | 2-4 |
 
-**Paragraph count** [I]: `paragraphs = round(target words / mid paragraph length)`. Examples (en): preschool 16 pages, 300 words: about 12. class1-4 32 pages, 1,600 words: about 40. age11-14 32 pages, 4,000 words: about 50. age15-18 32 pages, 5,500 words: about 55. The dialogue-heavy upper ages will have more, shorter paragraphs; treat the count as a budget of words, not a fixed number. After writing, code must run `BookPlanner.Plan` and check the requested size [I].
+**Paragraph count** [I]: `paragraphs = round(target words / mid paragraph length)`. Examples (en): preschool 32 pages, 700 words: about 31. class1-4 32 pages, 1,600 words: about 40. age11-14 32 pages, 4,000 words: about 50. age15-18 32 pages, 5,500 words: about 55. The dialogue-heavy upper ages will have more, shorter paragraphs; treat the count as a budget of words, not a fixed number. After writing, code must run `BookPlanner.Plan` and check the requested size [I].
 
 ## 3. By age group
 

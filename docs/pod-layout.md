@@ -5,9 +5,9 @@ As of 2027-01-02. Research and proposal only: no code, account, quote or order. 
 Marks: **[V]** read on the provider's own page or guide on 2027-01-02. **[S]** seen only as a search excerpt. **[U]** not verified. **[P]** our proposal. **[D]** derived from verified numbers.
 
 ## 1. Summary
-- **A 16 page book cannot be a hardcover** at any provider with a verified minimum (lowest is 24). It can only be a stapled booklet. Many of our stories are sized at 16 pages.
+- **A 16 page book cannot be a hardcover** at any provider with a verified minimum (lowest is 24). It can only be a stapled booklet, so we offer no 16 page size (owner decision, #83).
 - **No PDF renderer exists yet**, so the print rules can be built in from the start.
-- **[P]** Trim 210 x 210 mm, sizes 32 and 64 as hardcover, 16 only as booklet or PDF. Bleed, colour and cover geometry are a **per-provider profile**, not constants.
+- **[P]** Trim 210 x 210 mm, sizes 32 and 64 as hardcover. Bleed, colour and cover geometry are a **per-provider profile**, not constants.
 - **[P]** No provider is chosen. Request a printed proof from one German printer (mybuchdruck) and one provider with an order API (Gelato or Lulu) before deciding.
 
 ## 2. Providers
@@ -55,7 +55,7 @@ Counts are interior pages. Endpapers are added by the printer and not counted [V
 | epubli | 36 to 980 [S] | [U] | [U] | [U] |
 | KDP | 75 to 550 [V] | from 24 [S] | none | 2 [U] |
 
-**Our sizes:** 32 and 64 are multiples of 4 and work as hardcover at BoD, Lulu, Gelato and Peecho. 16 works only as booklet (BoD [V]). A short file is padded with blank pages by BoD and mybuchdruck [V]; we must never rely on that. Gelato's upload template is one PDF with the cover first and two blank pages (second and last) around the interior [V].
+**Our sizes:** 32 and 64 are multiples of 4 and work as hardcover at BoD, Lulu, Gelato and Peecho. 16 would work only as booklet (BoD [V]) and is not offered. A short file is padded with blank pages by BoD and mybuchdruck [V]; we must never rely on that. Gelato's upload template is one PDF with the cover first and two blank pages (second and last) around the interior [V].
 
 ## 5. Images and colour
 | Provider | Resolution | Colour | PDF standard |
@@ -119,7 +119,7 @@ Checked on branch `docs/pod-layout` (same as `origin/main`).
 | # | App today | Needed |
 |---|---|---|
 | 1 | No QuestPDF package, renderer, fonts or image generator | All of sections 3 to 8 |
-| 2 | Sizes 16, 32, 64; library stories get the **smallest** that fits (`BookSizes.Automatic`) | Hardcover needs 32+. Decide: minimum 32 for print, or 16 as booklet only |
+| 2 | Sizes 32, 64; library stories get the **smallest** that fits (`BookSizes.Automatic`) | Done (#83): minimum 32 pages, hardcover |
 | 3 | `PrintCheck.PageSideMm = 210` assumes the page is the slot | Use the real slot **including bleed** (216+), from the provider profile |
 | 4 | `PrintCheck` calls 250 dpi fine, 150 to 249 soft | Providers ask 300. Either warn below 300 or record that 250 is our own limit |
 | 5 | Pictures are converted to sRGB; no CMYK step | Enough for BoD and Lulu; FOGRA39 CMYK for mybuchdruck needs a conversion stage |
@@ -132,7 +132,7 @@ Checked on branch `docs/pod-layout` (same as `origin/main`).
 | 12 | Image plan: "aim for 300 DPI", upscaling step not built | Generate or upscale to the sizes in section 8; check upscaled art by eye on a proof |
 
 ## 10. Open questions for the owner
-1. Is print a 32 page minimum, or do we sell 16 page booklets?
+1. Decided (#83): printed books are hardcover with at least 32 pages; no 16 page booklets.
 2. German printer (manual or batch upload) or an API provider, even if its square is 216 instead of 210?
 3. Hardcover only, or also softcover?
 4. May a child's name and photo go to a print provider, and for how long may the print file exist?

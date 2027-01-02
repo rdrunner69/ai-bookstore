@@ -3,7 +3,7 @@
 Date 2027-01-02, branch `feat/book-preview`. Design only, nothing built or tested. Extends `order-design.md` and `store-v2-design.md`; their privacy and draft rules apply unchanged.
 
 ## 0. What exists today
-- `BookPlanner.Plan(paragraphs, ageGroup, language, pageCount)` returns exactly 16, 32 or 64 interior `BookPage`s (Title, Dedication, Text, Picture, End) with `HasPicture`. Nothing displays them yet.
+- `BookPlanner.Plan(paragraphs, ageGroup, language, pageCount)` returns exactly 32 or 64 interior `BookPage`s (Title, Dedication, Text, Picture, End) with `HasPicture`. Nothing displays them yet.
 - The read page and the personalise preview use `PageSplitter` (story pages, not book pages). **Both stay unchanged.**
 - Art is the drawn SVG (`_Art`, `_Cover`, `CoverArt`). There are no generated illustrations.
 - Order pictures have processing and encrypted storage. There is no order, snapshot or PDF code yet (`order-design.md` T6 to T8).
@@ -77,7 +77,7 @@ Validation: all sizes positive, bleed not negative, content box at least 60 x 60
 - **Below 800 px:** one page at a time, short slide, no 3D.
 - **`prefers-reduced-motion: reduce`:** instant change, no transform; the script also checks `matchMedia` and skips the leaf.
 - **Controls:** visible Previous/Next buttons (44 px), ArrowLeft/Right and PageUp/Down, Home/End. Keys are ignored with modifiers or when focus is in a form field. Optional horizontal swipe; vertical scrolling stays.
-- **Screen readers:** a polite live region announces "Pages 2 to 3 of 16"; hidden sheets are out of the tree; drawings stay `aria-hidden`; photos get a translated `alt` without the child's name. Label templates are rendered server-side from `.resx` (de and en); the script holds no visible text.
+- **Screen readers:** a polite live region announces "Pages 2 to 3 of 32"; hidden sheets are out of the tree; drawings stay `aria-hidden`; photos get a translated `alt` without the child's name. Label templates are rendered server-side from `.resx` (de and en); the script holds no visible text.
 
 ## 5. DOCX export
 - Package `DocumentFormat.OpenXml` (Open XML SDK, MIT) in **Infrastructure** only; pin the current stable 3.x and record it in the PR.
@@ -162,7 +162,7 @@ Run 40 before S7. If real stories overflow the default, tune margins or font wit
 
 ### S7 DOCX writer (I)
 41. `WriteAsync_ValidBook_PassesOpenXmlValidator`
-42. `WriteAsync_NPages_HasExactlyNMinusOnePageBreaks` (16, 32, 64)
+42. `WriteAsync_NPages_HasExactlyNMinusOnePageBreaks` (32, 64)
 43. `WriteAsync_EachPage_HoldsTheSameTextAsTheDocument`
 44. `WriteAsync_Layout_SetsPageSizeMarginsMirrorAndBleed`
 45. `WriteAsync_Drawings_EmbedOnePngPerPictureWithUniqueIds`

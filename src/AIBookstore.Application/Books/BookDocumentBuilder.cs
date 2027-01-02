@@ -66,7 +66,7 @@ public sealed class BookDocumentBuilder : IBookDocumentBuilder
         var story = source.Story;
         var paragraphs = StoryCleaner.Clean(story.Body, story.Title).Paragraphs;
         var size = BookSizes.Automatic(paragraphs, story.AgeGroup, story.Language);
-        var plan = BookPlanner.Plan(paragraphs, story.AgeGroup, story.Language, size ?? 16, story.Untranslated);
+        var plan = BookPlanner.Plan(paragraphs, story.AgeGroup, story.Language, size ?? 32, story.Untranslated);
         if (plan.Rejection is { } rejection)
         {
             return Fail(rejection == BookRejection.TooLong ? BookFailure.TooLong : BookFailure.TooShort);
