@@ -83,15 +83,18 @@ public sealed partial class StoryWriter : IStoryWriter
     {
         var beat = genre.Beats[index];
 
+        var budget = outline.TargetWords * beat.Share / genre.Beats.Sum(b => b.Share);
+        var plan = PlanThreads(outline, request, genre, index);
+
         return AskAsync<BeatReply>(
             "beat",
-            StoryPrompts.Beat(request),
-            BeatData(outline, genre, beat),
-            StoryPrompts.BeatSchema,
+            StoryPrompts.Beat(request, budget),
+            BeatData(outline, genre, beat, budget, plan),
+            BeatSchema(outline),
             reply =>
             {
                 var extended = OutlineNormaliser.Beat(
-                    Append(outline, beat, reply), request, genre, beat, outline.Events.Count);
+                    Append(outline, beat, reply, plan), request, genre, beat, outline.Events.Count);
                 return (extended, OutlineValidator.ValidatePartial(extended, request, genre, index + 1));
             },
             ct);
@@ -148,7 +151,8 @@ public sealed partial class StoryWriter : IStoryWriter
         _options.AttemptFinished?.Invoke(new StoryAttempt(stage, attempt, reason, duration));
 
     // The state comes from the outline so far, never from what the model says.
-    private static object BeatData(StoryOutline outline, GenreDefinition genre, GenreBeat beat)
+    private static object BeatData(
+        StoryOutline outline, GenreDefinition genre, GenreBeat beat, int budget, ThreadPlan plan)
     {
         var state = KnowledgeState.Before(outline, outline.Events.Count);
 
@@ -165,17 +169,22 @@ public sealed partial class StoryWriter : IStoryWriter
             known = state.Known,
             readerFacts = state.ReaderFacts,
             objectState = state.Objects,
+            objectsAtPlace = ObjectsBy(state, o => o.PlaceId),
+            objectsCarried = ObjectsBy(state, o => o.OwnerId),
             openThreads = state.OpenThreads,
+            threadsToOpen = plan.Open,
+            threadsToClose = plan.Close,
             earlierEvents = outline.Events.Select(e => new { e.Id, e.Summary }),
             beat = beat.Id,
             guidance = beat.Guidance,
-            words = outline.TargetWords * beat.Share / genre.Beats.Sum(b => b.Share),
+            words = budget,
             lastBeat = beat == genre.Beats[^1]
         };
     }
 
-    // Code assigns the beat id and the event ids, which are printed, and a new fact id wherever the reply repeats one.
-    private static StoryOutline Append(StoryOutline outline, GenreBeat beat, BeatReply reply)
+    // Code assigns the threads, the beat id, the event ids, which are printed, and a new fact id wherever the reply
+    // repeats one.
+    private static StoryOutline Append(StoryOutline outline, GenreBeat beat, BeatReply reply, ThreadPlan plan)
     {
         var factIds = outline.Facts.Select(f => f.Id).ToHashSet();
         var renamed = new Dictionary<string, string>();
@@ -208,7 +217,7 @@ public sealed partial class StoryWriter : IStoryWriter
         return outline with
         {
             Facts = [.. outline.Facts, .. facts],
-            Events = [.. outline.Events, .. events]
+            Events = [.. outline.Events, .. Threaded(events, plan)]
         };
     }
 

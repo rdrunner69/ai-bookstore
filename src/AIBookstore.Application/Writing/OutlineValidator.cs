@@ -13,7 +13,7 @@ public static partial class OutlineValidator
 {
     private const string NameToken = "{name}";
     private const string HeroRole = "hero";
-    private const string OpenEndingAgeGroup = "age15-18";
+    internal const string OpenEndingAgeGroup = "age15-18";
 
     public static IReadOnlyList<OutlineFault> Validate(
         StoryOutline outline, StoryRequest request, GenreDefinition genre) =>
@@ -92,6 +92,12 @@ public static partial class OutlineValidator
         if (outline.Characters.SelectMany(c => c.KnowsAtStart).Any(id => !facts.Contains(id)))
         {
             faults.Add(new OutlineFault("unknown_reference", null) { Hint = "Characters, knowsAtStart: must be empty." });
+        }
+
+        // Every event takes place somewhere, so no beat could be written.
+        if (places.Count == 0)
+        {
+            faults.Add(new OutlineFault("no_places", null) { Hint = "Places: declare at least one place." });
         }
 
         foreach (var item in outline.Objects)

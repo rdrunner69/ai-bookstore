@@ -8,7 +8,7 @@ namespace AIBookstore.Application.Writing;
 internal static class ReplyReader
 {
     // Only these may be absent or null.
-    private static readonly string[] Optional = ["ownerId", "placeId", "destroyed"];
+    private static readonly string[] Optional = ["ownerId", "placeId", "destroyed", "opens", "closes"];
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
