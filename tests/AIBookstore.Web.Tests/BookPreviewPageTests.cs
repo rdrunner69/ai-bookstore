@@ -36,6 +36,9 @@ public class BookPreviewPageTests
         return BookPlanner.Plan(paragraphs, age, "en", size!.Value).Pages;
     }
 
+    // A template long enough for a book; its first paragraph carries the name.
+    private static string TemplateBody => "{name} went out to play.\n\n" + StoreTestSite.Body(1, 35);
+
     // T15
     [Theory]
     [InlineData("preschool", 6, 30)]
@@ -79,7 +82,8 @@ public class BookPreviewPageTests
     {
         using var site = new StoreTestSite();
         var id = site.Add("preschool", "fox", "The Fox", body: StoreTestSite.Body(6, 30));
-        site.AddVariant(id, "Der Fuchs", "Der Fuchs lief.\n\n[page]\n\nDer Fuchs schlief.\n");
+        site.AddVariant(id, "Der Fuchs",
+            "Der Fuchs lief.\n\n" + StoreTestSite.Body(1, 20) + "\n[page]\n\nDer Fuchs schlief.\n\n" + StoreTestSite.Body(1, 20));
         var host = site.Open();
 
         var sheets = Sheets(await host.Page($"/stories/{id}/book"));
@@ -146,12 +150,12 @@ public class BookPreviewPageTests
     public async Task Book_DraftOutsideDevelopment_ReturnsNotFound()
     {
         using var development = new StoreTestSite { TemplateFolder = "templates-draft" };
-        var draft = development.AddTemplate("preschool", "play", "{name} Plays");
+        var draft = development.AddTemplate("preschool", "play", "{name} Plays", body: TemplateBody);
         var allowed = await development.Open().Page($"/stories/{draft}/book");
         Assert.NotEmpty(Sheets(allowed));
 
         using var production = new StoreTestSite { TemplateFolder = "templates-draft" };
-        var hidden = production.AddTemplate("preschool", "play", "{name} Plays");
+        var hidden = production.AddTemplate("preschool", "play", "{name} Plays", body: TemplateBody);
         var published = production.Add("preschool", "fox", "The Fox");
         var host = production.Open(environment: "Production");
 
@@ -164,7 +168,7 @@ public class BookPreviewPageTests
     public async Task Book_TemplateWithNameInQuery_ShowsOnlyTheSampleName()
     {
         using var site = new StoreTestSite();
-        var id = site.AddTemplate("preschool", "play", "{name} Plays");
+        var id = site.AddTemplate("preschool", "play", "{name} Plays", body: TemplateBody);
         var host = site.Open();
 
         var document = await host.Page($"/stories/{id}/book?childName=Zelda&name=Zelda");
@@ -203,7 +207,7 @@ public class BookPreviewPageTests
     {
         const string text = "<script>alert('x')</script> & <img src=x onerror=alert(1)>";
         using var site = new StoreTestSite();
-        var id = site.Add("preschool", "fox", "The <b>Fox</b>", body: text + "\n");
+        var id = site.Add("preschool", "fox", "The <b>Fox</b>", body: text + "\n\n" + StoreTestSite.Body(1, 40));
         var host = site.Open(english: true);
 
         var document = await host.Page($"/stories/{id}/book");
@@ -222,9 +226,13 @@ public class BookPreviewPageTests
         var id = site.Add("preschool", "fox", "The Fox");
         var host = site.Open();
 
-        var german = (await host.Page($"/stories/{id}/book")).ById("book-back");
+        var germanPage = await host.Page($"/stories/{id}/book");
+        var german = germanPage.ById("book-back");
         host.Client.UseEnglish();
-        var english = (await host.Page($"/stories/{id}/book")).ById("book-back");
+        var englishPage = await host.Page($"/stories/{id}/book");
+        var english = englishPage.ById("book-back");
+        Assert.NotEmpty(Sheets(germanPage));
+        Assert.NotEmpty(Sheets(englishPage));
 
         Assert.Equal($"/stories/{id}", german.GetAttribute("href"));
         Assert.Equal($"/stories/{id}", english.GetAttribute("href"));
@@ -243,6 +251,7 @@ public class BookPreviewPageTests
 
         var document = await host.Page($"/stories/{id}/book");
 
+        Assert.NotEmpty(Sheets(document));
         var styles = document.QuerySelectorAll("link[href]").Select(e => e.GetAttribute("href")!).ToArray();
         var scripts = document.QuerySelectorAll("script").ToArray();
         Assert.Contains(styles, href => href.StartsWith("/css/book.css", StringComparison.Ordinal));
