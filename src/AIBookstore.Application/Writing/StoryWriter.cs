@@ -166,7 +166,7 @@ public sealed partial class StoryWriter : IStoryWriter
         };
     }
 
-    // Code assigns the beat id, and a new id wherever the reply repeats one.
+    // Code assigns the beat id and the event ids, which are printed, and a new fact id wherever the reply repeats one.
     private static StoryOutline Append(StoryOutline outline, GenreBeat beat, BeatReply reply)
     {
         var factIds = outline.Facts.Select(f => f.Id).ToHashSet();
@@ -188,10 +188,9 @@ public sealed partial class StoryWriter : IStoryWriter
         KnowledgeUse[] Remap(IEnumerable<KnowledgeUse> uses) =>
             uses.Select(u => u with { FactId = Renamed(u.FactId) }).ToArray();
 
-        var eventIds = outline.Events.Select(e => e.Id).ToHashSet();
-        var events = reply.Events.Select(e => e with
+        var events = reply.Events.Select((e, index) => e with
         {
-            Id = Unused(eventIds, e.Id, "e"),
+            Id = $"e{outline.Events.Count + index + 1}",
             BeatId = beat.Id,
             Learns = Remap(e.Learns),
             Uses = Remap(e.Uses),

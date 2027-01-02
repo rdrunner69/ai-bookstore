@@ -73,14 +73,23 @@ public static partial class StoryToolApp
         string folder;
         try
         {
-            folder = FullFolder(options.Out ?? setup.OutputFolder);
-            if (setup.Forbidden.Any(f => IsInside(folder, FullFolder(f))))
+            var wanted = options.Out ?? setup.OutputFolder;
+            folder = FullFolder(wanted);
+            var target = OutputFolder.Resolve(folder);
+            if (new[] { wanted, folder, target }.Any(OutputFolder.IsDeviceOrNetwork))
+            {
+                error.WriteLine($"Drafts need a local folder, not a device or network path: {folder}");
+                return Usage;
+            }
+
+            if (setup.Forbidden.Any(f => IsInside(target, OutputFolder.Resolve(f))))
             {
                 error.WriteLine($"Drafts must not be written into the story library or its variants: {folder}");
                 return Usage;
             }
         }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException
+            or UnauthorizedAccessException)
         {
             error.WriteLine($"Not a usable output folder: {ex.Message}");
             return Usage;
@@ -171,12 +180,19 @@ public static partial class StoryToolApp
             });
             if (saved is not null)
             {
-                error.WriteLine($"Resume: StoryTool write --resume {saved}");
+                error.WriteLine(ResumeLine(saved, options.Out is null ? null : folder));
             }
 
             return Failed;
         }
     }
+
+    // A later --resume accepts only the folder in force, so after --out that folder has to be set.
+    private static string ResumeLine(string draft, string? chosenFolder) =>
+        (chosenFolder is null ? "Resume: " : $"Resume, with StoryWriter__OutputPath={Quoted(chosenFolder)} set: ")
+        + $"StoryTool write --resume {Quoted(draft)}";
+
+    private static string Quoted(string path) => path.Contains(' ') ? $"\"{path}\"" : path;
 
     private static string FullFolder(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
 
@@ -229,13 +245,7 @@ public static partial class StoryToolApp
         try
         {
             var draft = JsonSerializer.Deserialize<StoryDraft>(text, DraftJson);
-            if (draft is not
-                {
-                    Request: { Language: not null, AgeGroup: not null, GenreId: not null, InterestIds: not null },
-                    Outline: { Title: not null, Characters: not null, Places: not null, Events: not null },
-                    Paragraphs: not null,
-                    Warnings: not null
-                })
+            if (draft is null || !WholeDraft.Check(draft))
             {
                 return null;
             }

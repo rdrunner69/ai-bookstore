@@ -106,7 +106,19 @@ public static partial class StoryToolApp
                     return Wrong();
                 }
 
-                if (writing?.Invoke() is { } writer)
+                WriteSetup? writer;
+                try
+                {
+                    writer = writing?.Invoke();
+                }
+                catch (ArgumentException ex)
+                {
+                    // A refused setting, such as a model address that is not local.
+                    error.WriteLine(ex.Message);
+                    return Usage;
+                }
+
+                if (writer is not null)
                 {
                     return await WriteAsync(writer, story, output, error, cancellation);
                 }
