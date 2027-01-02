@@ -27,6 +27,13 @@ public static class BookSizes
             .ToList();
 
     /// <summary>
+    /// The size of a library story's book: the smallest the planner accepts, null if none does.
+    /// Pass the story as written, never personalised, so that every child gets the same size.
+    /// </summary>
+    public static int? Automatic(IReadOnlyList<string> paragraphs, string ageGroup, string language) =>
+        Fitting(paragraphs, ageGroup, language).Select(size => (int?)size).FirstOrDefault();
+
+    /// <summary>
     /// A first estimate from the number of text pages alone: never narrower than the planner, which
     /// also counts words. Use the overload with the story to offer sizes.
     /// </summary>

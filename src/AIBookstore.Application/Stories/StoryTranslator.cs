@@ -368,7 +368,9 @@ public sealed class StoryTranslator
 
         if (TemplateTokens.Count(source) != TemplateTokens.Count(result)
             || source.Count(c => c == '{') != result.Count(c => c == '{')
-            || source.Count(c => c == '}') != result.Count(c => c == '}'))
+            || source.Count(c => c == '}') != result.Count(c => c == '}')
+            // A genitive such as "{name}s" would make the whole variant unloadable.
+            || Personaliser.IsNameMisused(result, language))
         {
             return TranslationFailure.TokensChanged;
         }
@@ -426,6 +428,13 @@ public sealed class StoryTranslator
             || (answered.Count >= JudgedWords && answered.Count(evidence.Contains) * 10 < answered.Count)
                 ? TranslationFailure.Untranslated
                 : null;
+    }
+
+    // More than one everyday word of the other language, and more of those than of the wanted one.
+    internal static bool IsWrongLanguage(string text, string language)
+    {
+        var (wanted, other) = language == "de" ? (GermanWords, EnglishWords) : (EnglishWords, GermanWords);
+        return IsForeign(Words(WithoutTokens(text)), wanted, other);
     }
 
     private static bool IsForeign(IReadOnlyList<string> words, HashSet<string> wanted, HashSet<string> other) =>
@@ -488,7 +497,7 @@ public sealed class StoryTranslator
         Regex.Matches(text, @"\p{L}+").Select(m => m.Value).ToList();
 
     // Letters beyond Latin, such as Chinese or Cyrillic, that some local models slip in.
-    private static bool HasForeignScript(string text) =>
+    internal static bool HasForeignScript(string text) =>
         text.Any(c => c > '\u024F' && char.IsLetter(c));
 
     private static bool IsMarker(string paragraph) =>
@@ -569,6 +578,11 @@ public sealed class StoryTranslator
             var (example, translation) = language == "de"
                 ? ("{His|Her|Their}", "{Seine|Ihre|Seine}")
                 : ("{Seine|Ihre|Seine}", "{His|Her|Their}");
+            if (language == "de")
+            {
+                text.Append(" Never add letters or an apostrophe to {name}: write \"der Ball von {name}\", not a genitive.");
+            }
+
             text.Append(" Copy {name} exactly as it is, never with bars. A token with two bars holds the forms for a boy, ")
                 .Append($"a girl and a neutral child. Keep its braces and bars and translate the three forms into {to}: ")
                 .Append($"{example} becomes {translation}. Never leave {from} words inside a token. ")

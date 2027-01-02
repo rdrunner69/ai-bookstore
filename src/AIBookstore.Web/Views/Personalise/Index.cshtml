@@ -72,6 +72,13 @@
         </div>
         @await Html.PartialAsync("_TranslationNotice", preview.Translation)
         @await Html.PartialAsync("_PartialNotice", preview.Untranslated)
+        <form method="post" action="/personalise/book" data-testid="personalise-book-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="storyId" value="@Model.StoryId" />
+            <input type="hidden" name="wording" value="@Model.Wording.ToString().ToLowerInvariant()" />
+            <input type="hidden" name="childName" value="@preview.Child.Reveal()" />
+            <button class="btn" type="submit">@T["SeeAsBook"]</button>
+        </form>
         <ol class="pages">
             @foreach (var sheet in preview.Pages)
             {

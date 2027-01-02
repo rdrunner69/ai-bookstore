@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace AIBookstore.Web.Models;
+namespace AIBookstore.Application.Books;
 
 /// <summary>
 /// The drawn cover of a story. Colour and motif follow from the story id alone, so a story looks

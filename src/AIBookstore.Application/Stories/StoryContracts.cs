@@ -19,6 +19,9 @@ public sealed record StoryPage(int Number, string Text, string ArtNote)
 {
     /// <summary>The text blocks of this page (from 0) that are still in the original language.</summary>
     public IReadOnlyList<int> OriginalBlocks { get; init; } = [];
+
+    /// <summary>The page follows a page break or holds a chapter heading.</summary>
+    public bool StartsScene { get; init; }
 }
 
 public interface IStoryCatalog

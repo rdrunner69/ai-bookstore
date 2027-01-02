@@ -20,6 +20,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@ViewData["Title"] - @L["Brand"]</title>
     @await Html.PartialAsync("_Styles")
+    @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
     @await Html.PartialAsync("_Art")
@@ -75,5 +76,6 @@
             <p>@L["Footer"]</p>
         </div>
     </footer>
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

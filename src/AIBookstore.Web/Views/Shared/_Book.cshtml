@@ -1,0 +1,36 @@
+@model BookDocument
+@inject IStringLocalizer<Product> T
+@* All pages in reading order. Without script this is a readable list of spreads. Text is always encoded. *@
+@* The script shows these. Without it there are no dead buttons. *@
+<div class="book-controls" hidden>
+    <button type="button" data-testid="book-previous">@T["BookPrevious"]</button>
+    <p class="book-status" data-testid="book-status" aria-live="polite" data-one="@T["BookStatusOne"]" data-two="@T["BookStatusTwo"]" data-region="@T["BookPageRegion"]"></p>
+    <button type="button" data-testid="book-next">@T["BookNext"]</button>
+</div>
+<ol class="book age-@Model.AgeGroup" lang="@Model.Language">
+    @foreach (var sheet in Model.Pages)
+    {
+        <li class="sheet" data-side="@(sheet.Side == BookSide.Left ? "left" : "right")">
+            <div class="leaf kind-@sheet.Kind.ToString().ToLowerInvariant()">
+                @if (sheet.Kind == BookPageKind.Title)
+                {
+                    <h2>@Model.Title</h2>
+                }
+                @if (sheet.Image is BookImage.Drawing drawing)
+                {
+                    @await Html.PartialAsync("_Cover", drawing.Art)
+                }
+                @if (sheet.Paragraphs.Count > 0)
+                {
+                    <div class="words">
+                        @foreach (var paragraph in sheet.Paragraphs)
+                        {
+                            <p>@paragraph</p>
+                        }
+                    </div>
+                }
+                <span class="folio">@sheet.Number</span>
+            </div>
+        </li>
+    }
+</ol>

@@ -1,9 +1,13 @@
+using AIBookstore.Infrastructure.Books;
+using AIBookstore.Application.Books;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using AIBookstore.Application;
 using AIBookstore.Application.Logging;
 using AIBookstore.Application.Stories;
+using AIBookstore.Application.Writing;
 using AIBookstore.Infrastructure.Ai;
 using AIBookstore.Infrastructure.Logging;
 using AIBookstore.Infrastructure.Stories;
@@ -12,6 +16,9 @@ namespace AIBookstore.Infrastructure
 {
     public static class DependencyInjection
     {
+        /// <summary>The Ollama model used unless Ollama:Model names another.</summary>
+        public const string DefaultAiModel = "qwen3:14b";
+
         public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
         {
             services.AddOutboundLogging();
@@ -38,7 +45,7 @@ namespace AIBookstore.Infrastructure
                 throw new ArgumentException("Ollama:BaseUrl must be a local http address.", nameof(configuration));
             }
 
-            var model = configuration["Ollama:Model"] is { Length: > 0 } name ? name : "qwen3:14b";
+            var model = configuration["Ollama:Model"] is { Length: > 0 } name ? name : DefaultAiModel;
 
             var contextSize = int.TryParse(configuration["Ollama:ContextSize"], out var size) && size > 0 ? size : 16384;
 
@@ -85,7 +92,28 @@ namespace AIBookstore.Infrastructure
             return services;
         }
 
+        /// <summary>
+        /// Writes stories from closed choices. Needs an IAiClient. The default genres are an unapproved
+        /// proposal; an IStoryGenreCatalog registered by the caller replaces them.
+        /// </summary>
+        public static IServiceCollection AddStoryWriter(
+            this IServiceCollection services, IConfiguration configuration)
+        {
+            services.TryAddSingleton<IStoryGenreCatalog, DefaultStoryGenreCatalog>();
+            services.AddTransient<IStoryWriter, StoryWriter>();
+
+            return services;
+        }
+
         /// <summary>File-based story catalog. Needs no database.</summary>
+        /// <summary>Book pages and their printed sentences; both are stateless.</summary>
+        public static IServiceCollection AddBooks(this IServiceCollection services)
+        {
+            services.AddSingleton<IBookTextSource, ResxBookTextSource>();
+            services.AddSingleton<IBookDocumentBuilder, BookDocumentBuilder>();
+            return services;
+        }
+
         public static IServiceCollection AddStoryCatalog(
             this IServiceCollection services,
             string libraryPath,
