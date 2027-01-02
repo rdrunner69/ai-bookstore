@@ -83,10 +83,12 @@ public sealed partial class StoryWriter : IStoryWriter
     {
         var beat = genre.Beats[index];
 
+        var budget = outline.TargetWords * beat.Share / genre.Beats.Sum(b => b.Share);
+
         return AskAsync<BeatReply>(
             "beat",
-            StoryPrompts.Beat(request),
-            BeatData(outline, genre, beat),
+            StoryPrompts.Beat(request, budget),
+            BeatData(outline, genre, beat, budget),
             StoryPrompts.BeatSchema,
             reply =>
             {
@@ -148,7 +150,7 @@ public sealed partial class StoryWriter : IStoryWriter
         _options.AttemptFinished?.Invoke(new StoryAttempt(stage, attempt, reason, duration));
 
     // The state comes from the outline so far, never from what the model says.
-    private static object BeatData(StoryOutline outline, GenreDefinition genre, GenreBeat beat)
+    private static object BeatData(StoryOutline outline, GenreDefinition genre, GenreBeat beat, int budget)
     {
         var state = KnowledgeState.Before(outline, outline.Events.Count);
 
@@ -169,7 +171,7 @@ public sealed partial class StoryWriter : IStoryWriter
             earlierEvents = outline.Events.Select(e => new { e.Id, e.Summary }),
             beat = beat.Id,
             guidance = beat.Guidance,
-            words = outline.TargetWords * beat.Share / genre.Beats.Sum(b => b.Share),
+            words = budget,
             lastBeat = beat == genre.Beats[^1]
         };
     }

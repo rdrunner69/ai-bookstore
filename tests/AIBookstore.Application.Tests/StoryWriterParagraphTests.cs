@@ -292,6 +292,35 @@ public class StoryWriterParagraphTests
         Assert.Equal([0.7, 0.7], ai.Calls.Select(c => c.Temperature));
     }
 
+    // #82: the model is told the hard limit before its first try (22-word event, German preschool: 34 words).
+    [Fact]
+    public async Task WriteNextParagraphAsync_Prompt_StatesTargetAndWordLimit()
+    {
+        var ai = new ScriptedAi();
+
+        await Write(Create(ai), ai, Draft("de", Event("e1")), GoodGerman(1));
+
+        var instruction = Assert.Single(ai.Calls).Instruction;
+        Assert.Contains("about 22 words", instruction);
+        Assert.Contains("never more than 34 words", instruction);
+    }
+
+    // #82: Qwen4 went from 72 to 127 words when the retry only listed the fault.
+    [Fact]
+    public async Task WriteNextParagraphAsync_OverPageLimit_RetryAsksToShorten()
+    {
+        var ai = new ScriptedAi();
+        var tooLong = string.Join(" ", Enumerable.Repeat(GoodGerman(1), 6));
+        ai.Reply(Reply(tooLong), Reply(GoodGerman(2)));
+
+        await Writer.WriteNext(Create(ai), Draft("de", Event("e1")));
+
+        var added = ai.Calls[1].Instruction[ai.Calls[0].Instruction.Length..];
+        Assert.Contains("Shorten it", added);
+        Assert.Contains("at most 34 words", added);
+        Assert.Contains("tooLongParagraph", ai.Calls[1].Data);
+    }
+
     private static async Task AssertRejectedThenAccepted(StoryDraft draft, string bad, string good)
     {
         var ai = new ScriptedAi();

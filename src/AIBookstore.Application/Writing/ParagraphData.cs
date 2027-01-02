@@ -10,7 +10,7 @@ internal static class ParagraphData
     private const int VerbatimParagraphs = 2;
 
     // maxLength is met by dropping the oldest summaries; nothing else is cut.
-    public static string For(StoryDraft draft, ParagraphSlot slot, int maxLength)
+    public static string For(StoryDraft draft, ParagraphSlot slot, int maxLength, string? tooLong = null)
     {
         var outline = draft.Outline;
         var scene = outline.Events[slot.EventIndex];
@@ -58,7 +58,8 @@ internal static class ParagraphData
                 nextEvent = outline.Events.ElementAtOrDefault(slot.EventIndex + 1)?.Summary,
                 previousParagraphs = draft.Paragraphs.TakeLast(VerbatimParagraphs).Select(p => p.Text),
                 paragraph = $"{slot.Number} of {slot.Count}",
-                words = WordTarget(draft, slot)
+                words = WordTarget(draft, slot),
+                tooLongParagraph = tooLong
             },
             ReplyReader.Json);
 
@@ -73,7 +74,7 @@ internal static class ParagraphData
     }
 
     // The words still open in the event, shared by the slots still open, inside the age band.
-    private static int WordTarget(StoryDraft draft, ParagraphSlot slot)
+    public static int WordTarget(StoryDraft draft, ParagraphSlot slot)
     {
         var (min, max) = ParagraphBand.For(draft.Request.AgeGroup, draft.Request.Language);
         var scene = draft.Outline.Events[slot.EventIndex];
