@@ -38,6 +38,13 @@ public class SceneStartTests
     public void Split_HeadingJoinedToAParagraphOverThePageLimit_IsNotMissed(string join) =>
         Assert.Equal([false, true, false], Starts(Sentences("a", 4), "Chapter 2" + join + Sentences("b", 6)));
 
+    // #74 T3: the "2." of "2. Kapitel" still fits on the page before; the chapter text does not.
+    [Theory]
+    [InlineData("\n")]
+    [InlineData(" ")]
+    public void Split_NumberedHeadingJoinedToALongParagraph_MarksThePageWithTheChapterText(string join) =>
+        Assert.Equal([false, true, false], Starts(Sentences("a", 3), "2. Kapitel" + join + Sentences("b", 6)));
+
     // Title, 4 picture pages, the first of 9 text pages and the 2 pages that start a scene.
     [Fact]
     public void PictureCount_Age15WithSceneBreaks_CountsEverySceneStart()

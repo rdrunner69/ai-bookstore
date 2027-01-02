@@ -27,4 +27,23 @@ public class NameTokenGluedTests
     [InlineData("\u2018Come, {name}\u2019, he said.", "en")]
     public void Validate_NameBeforeQuoteOrWording_IsAccepted(string body, string language) =>
         Personaliser.Validate(body, language);
+
+    // #74 T1: a German quote may wrap onto the next line.
+    [Theory]
+    [InlineData("\u201AKomm her,\n{name}\u2018, rief er.")]
+    [InlineData("\u201AKomm her,\r\n{name}\u2018, rief er.")]
+    public void Validate_GermanQuoteWrappedOntoNextLine_IsAccepted(string body) =>
+        Assert.Null(Record.Exception(() => Personaliser.Validate(body, "de")));
+
+    // #74 T2: a blank line ends the quote, so U+2018 is an apostrophe again.
+    [Theory]
+    [InlineData("\u201AKomm her,\n\n{name}\u2018, rief er.")]
+    [InlineData("\u201AKomm her,\r\n\r\n{name}\u2018, rief er.")]
+    [InlineData("\u201AKomm her,\n \t\n{name}\u2018, rief er.")]
+    public void Validate_BlankLineBetweenQuoteAndName_IsRefused(string body)
+    {
+        var error = Assert.Throws<StoryFormatException>(() => Personaliser.Validate(body, "de"));
+
+        Assert.Equal(StoryFormatReason.BadTemplateToken, error.Reason);
+    }
 }
