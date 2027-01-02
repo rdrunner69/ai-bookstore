@@ -27,7 +27,7 @@ Records; no packages; no I/O.
 - `BookSheet(int Number, BookPageKind Kind, IReadOnlyList<string> Paragraphs, BookImage? Image)`, side is derived: odd = right, even = left.
 - `BookImage` is one of `Drawing(CoverArt)` or `Photo(ReadOnlyMemory<byte> Bytes, string ContentType, int Width, int Height)`. `Photo.ToString()` must not expose bytes.
 - `CoverArt` moves from `Web/Models` to `Application/Books` (unchanged hash and `ForPage`). Drawing on sheet N is `ForPage(N)`.
-- `BookTexts(Dedication?, Imprint lines)`: printed sentences in the **book language**, from `IBookTextSource.For(language, dedicationKey)`, implemented in Infrastructure over `Resources/Book.resx` + `.en.resx`. Imprint: rights, source, AI or translation notice.
+- `BookTexts(Dedication?, Imprint lines)`: printed sentences in the **book language**, from `IBookTextSource.For(language, dedicationKey, StoryTranslation translation)`, implemented in Infrastructure over `Resources/Book.resx` + `.en.resx`. Imprint: rights, source, AI or translation notice.
 - `IBookDocumentBuilder` (pure): `BookDocumentResult Build(BookSource source)`, where `BookSource` holds the parsed localised story, id, draft flag, optional `(ChildName, ChildWording)`, dedication key and translation state. Result is a document or a closed reason: `TooLong`, `TooShort`, `InvalidStory`, `NameRequired`.
 - `Spreads.Of(pages)`: page 1 alone on the right, then 2|3, 4|5, and page N alone on the left. N/2 + 1 spreads.
 
