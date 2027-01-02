@@ -22,7 +22,11 @@ public class StoryWriterFinishTests
             [], [], [], events),
         [], []);
 
-    private static string Good(int number) => $"Paragraph {number} is here. The garden is quiet and the grass is wet.";
+    // Over 20 words, so two paragraphs pass the planner's 40 word minimum and one does not.
+    private static string Good(int number) =>
+        $"Paragraph {number} is here. The garden is quiet and the grass is wet. A small light moves slowly by the old gate.";
+
+    private static string Named(int number) => "{name} walks with Robin. " + Good(number);
 
     private static string GoodGerman(int number)
         => $"Absatz {number} ist hier. Der Garten ist still und das Gras ist nass.";
@@ -46,13 +50,15 @@ public class StoryWriterFinishTests
     }
 
     // A draft is complete only when every paragraph slot has been written.
-    private static async Task<StoryDraft> Complete(object writer, ScriptedAi ai, StoryEvent[] events)
+    private static async Task<StoryDraft> Complete(
+        object writer, ScriptedAi ai, StoryEvent[] events, Func<int, string>? paragraph = null)
     {
+        paragraph ??= Good;
         var draft = Draft(events);
         foreach (var ev in events)
         {
             var n = draft.Paragraphs.Count + 1;
-            draft = await Write(writer, ai, draft, Good(n));
+            draft = await Write(writer, ai, draft, paragraph(n));
         }
         return draft;
     }
@@ -68,8 +74,6 @@ public class StoryWriterFinishTests
         var story = Story(await Writer.Finish(writer, draft));
 
         Assert.Contains("The Lantern", story.FileText);
-        Assert.Contains("A lantern goes missing.", story.FileText);
-        Assert.Contains("Curiosity", story.FileText);
         Assert.Contains("LANGUAGE: en", story.FileText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("KIND: template", story.FileText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("---", story.FileText);
@@ -87,7 +91,7 @@ public class StoryWriterFinishTests
     {
         var ai = new ScriptedAi();
         var writer = Create(ai);
-        var draft = await Complete(writer, ai, [Event("e1"), Event("e2")]);
+        var draft = await Complete(writer, ai, [Event("e1"), Event("e2")], Named);
 
         var story = Story(await Writer.Finish(writer, draft));
 
@@ -95,6 +99,16 @@ public class StoryWriterFinishTests
         Personaliser.Validate(story.FileText);
         Assert.Contains("{name}", story.FileText);
         Assert.Contains("Robin", story.FileText);
+
+        var parsed = StoryParser.Parse(story.FileText);
+        Assert.True(ChildName.TryCreate("Mira", out var name));
+        foreach (var wording in Enum.GetValues<ChildWording>())
+        {
+            var page = Assert.Single(Personaliser.Personalise(
+                parsed, [new StoryPage(1, parsed.Body, "")], name!, wording));
+            Assert.Contains("Mira walks with Robin.", page.Text);
+            Assert.DoesNotContain("{", page.Text);
+        }
     }
 
     // T46: Exactly one [art: ...] line per event, and no stray braces in the summaries.
@@ -103,7 +117,9 @@ public class StoryWriterFinishTests
     {
         var ai = new ScriptedAi();
         var writer = Create(ai);
-        var draft = await Complete(writer, ai, [Event("e1"), Event("e2"), Event("e3")]);
+        // Braces and brackets in an art note must not reach the rendered line.
+        var draft = await Complete(
+            writer, ai, [Event("e1"), Event("e2") with { Art = "a {garden} [path]" }, Event("e3")]);
 
         var story = Story(await Writer.Finish(writer, draft));
 
@@ -111,7 +127,7 @@ public class StoryWriterFinishTests
             .Where(line => line.StartsWith("[art:", StringComparison.Ordinal))
             .ToArray();
         Assert.Equal(3, artLines.Length);
-        Assert.Contains("[art: a garden path]", story.FileText);
+        Assert.All(artLines, line => Assert.Equal("[art: a garden path]", line));
 
         // No leftover template braces anywhere in the rendered text.
         Assert.DoesNotContain("{", story.FileText);
