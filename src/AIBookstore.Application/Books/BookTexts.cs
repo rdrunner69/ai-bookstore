@@ -14,4 +14,8 @@ public interface IBookTextSource
     /// <param name="translation">How the shown story relates to the book language.</param>
     /// <exception cref="ArgumentException">The dedication key is unknown.</exception>
     BookTexts For(string language, string dedicationKey, StoryTranslation translation);
+
+    /// <inheritdoc cref="For(string, string, StoryTranslation)"/>
+    /// <param name="source">Where the story came from, empty for the shop's own library.</param>
+    BookTexts For(string language, string dedicationKey, StoryTranslation translation, string source);
 }

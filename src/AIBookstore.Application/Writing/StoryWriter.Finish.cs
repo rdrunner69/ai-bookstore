@@ -45,6 +45,7 @@ public sealed partial class StoryWriter
             $"AGE: {request.AgeGroup}",
             "KIND: template",
             $"LANGUAGE: {request.Language}",
+            "SOURCE: AI Bookstore",
             "---"
         };
 

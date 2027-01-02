@@ -8,6 +8,6 @@
   <data name="Dedication_adventure" xml:space="preserve"><value>Here is to many adventures together!</value></data>
   <data name="Dedication_dream" xml:space="preserve"><value>Dream big and keep reading.</value></data>
   <data name="ImprintRights" xml:space="preserve"><value>Rights to text and pictures remain with their respective owners.</value></data>
-  <data name="ImprintSource" xml:space="preserve"><value>A story from the AI Bookstore library.</value></data>
+  <data name="ImprintSource" xml:space="preserve"><value>Source: {0}</value></data>
   <data name="ImprintMachineTranslation" xml:space="preserve"><value>Machine translated, not yet reviewed.</value></data>
 </root>

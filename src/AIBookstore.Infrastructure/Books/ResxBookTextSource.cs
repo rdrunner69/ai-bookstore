@@ -14,7 +14,12 @@ public sealed class ResxBookTextSource : IBookTextSource
     private static readonly ResourceManager Resources =
         new("AIBookstore.Infrastructure.Resources.Book", typeof(ResxBookTextSource).Assembly);
 
-    public BookTexts For(string language, string dedicationKey, StoryTranslation translation)
+    private const string OwnSource = "AI Bookstore";
+
+    public BookTexts For(string language, string dedicationKey, StoryTranslation translation) =>
+        For(language, dedicationKey, translation, string.Empty);
+
+    public BookTexts For(string language, string dedicationKey, StoryTranslation translation, string source)
     {
         if (dedicationKey.Length > 0 && !BookOptions.Dedications.Contains(dedicationKey))
         {
@@ -22,7 +27,7 @@ public sealed class ResxBookTextSource : IBookTextSource
         }
 
         var culture = CultureInfo.GetCultureInfo(language);
-        var imprint = new List<string> { Text("ImprintRights", culture), Text("ImprintSource", culture) };
+        var imprint = new List<string> { Text("ImprintRights", culture), SourceLine(source, culture) };
         if (translation == StoryTranslation.Machine)
         {
             imprint.Add(Text("ImprintMachineTranslation", culture));
@@ -32,6 +37,9 @@ public sealed class ResxBookTextSource : IBookTextSource
             dedicationKey.Length == 0 ? null : Text("Dedication_" + dedicationKey, culture),
             imprint);
     }
+
+    private static string SourceLine(string source, CultureInfo culture) =>
+        string.Format(culture, Text("ImprintSource", culture), string.IsNullOrWhiteSpace(source) ? OwnSource : source);
 
     private static string Text(string key, CultureInfo culture) =>
         Resources.GetString(key, culture)

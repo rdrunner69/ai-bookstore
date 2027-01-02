@@ -74,7 +74,7 @@ public sealed class BookDocumentBuilder : IBookDocumentBuilder
 
         var show = Personalisation(source);
         var cover = CoverArt.For(source.StoryId);
-        var texts = _texts?.For(story.Language, source.DedicationKey, source.Translation);
+        var texts = _texts?.For(story.Language, source.DedicationKey, source.Translation, story.Source);
         var sheets = plan.Pages
             .Select((page, index) => new BookSheet(
                 index + 1,
