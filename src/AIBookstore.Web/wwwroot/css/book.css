@@ -8,18 +8,22 @@ ol.book{
     --type:4.03cqi;            /* 24 pt on a 210 mm page */
     --paper:#FFFDF6;--edge:#D8C79F;
     display:grid;grid-template-columns:minmax(0,1fr);row-gap:28px;
-    list-style:none;max-width:34rem;margin:24px auto;padding:0}
+    position:relative;list-style:none;max-width:34rem;margin:16px auto 24px;padding:0;
+    align-items:stretch;overflow:visible;border-radius:0}   /* not the library card */
 ol.book.age-class1-4{--type:3.02cqi}
 ol.book.age-age11-14{--type:2.18cqi}
 ol.book.age-age15-18{--type:1.93cqi}
 
 ol.book>li.sheet{display:flex;container-type:inline-size;min-width:0}
 
-/* The page keeps the shape of the print page and grows only if readable type needs it. */
+ol.book>li.sheet[hidden]{display:none}
+ol.book>li.sheet.arriving{visibility:hidden}   /* until the turning leaf lands */
+
+/* Every page keeps the shape of the print page; long text scrolls inside it. */
 ol.book .leaf{
-    position:relative;display:flex;flex-direction:column;justify-content:center;gap:4cqi;
+    display:flex;flex-direction:column;gap:4cqi;overflow-y:auto;
     width:100%;aspect-ratio:var(--page-ratio);
-    padding:var(--margin-block) var(--margin-outer) calc(var(--margin-block) + 4cqi);
+    padding:var(--margin-block) var(--margin-outer) 3cqi;
     background:var(--paper);border:1px solid var(--edge);box-shadow:var(--shadow);
     font-family:var(--story);overflow-wrap:break-word;hyphens:auto}
 ol.book .words{font-size:max(1rem,var(--type));line-height:1.35}
@@ -28,12 +32,17 @@ ol.book .words p:last-child{margin-bottom:0}
 ol.book h2{margin:0;font-family:var(--story);font-size:max(1.4rem,7cqi);text-align:center}
 ol.book .cover{flex:none;aspect-ratio:10/7;border-radius:6px}
 ol.book .kind-text .cover{aspect-ratio:2/1}
-ol.book .kind-picture .cover{aspect-ratio:1/1}
+ol.book .kind-picture .cover{aspect-ratio:1/1;width:min(100%,76cqi);align-self:center}
+ol.book .kind-title .cover{width:min(100%,68cqi);align-self:center}
 ol.book .kind-dedication .words{text-align:center;font-style:italic}
 ol.book .kind-end .words{font-size:max(.85rem,2.4cqi);text-align:center}
-ol.book .folio{position:absolute;bottom:3cqi;font-size:max(.8rem,2.4cqi);color:#6B5E3C}
-ol.book [data-side=left] .folio{left:var(--margin-outer)}
-ol.book [data-side=right] .folio{right:var(--margin-outer)}
+
+/* Content sits in the middle and the page number at the foot; both stay in the flow, so nothing overlaps when a page scrolls. */
+ol.book .leaf>*{flex-shrink:0}
+ol.book .leaf>:first-child{margin-top:auto}
+ol.book .leaf>.folio{margin-top:auto;font-size:max(.8rem,2.4cqi);line-height:1.2;color:#6B5E3C}
+ol.book [data-side=left] .leaf>.folio{align-self:flex-start}
+ol.book [data-side=right] .leaf>.folio{align-self:flex-end}
 
 /* Two facing pages: odd numbers right, even numbers left, with a shadow into the gutter. */
 @media(min-width:800px){
@@ -48,4 +57,43 @@ ol.book [data-side=right] .folio{right:var(--margin-outer)}
         padding-left:var(--margin-inner);border-radius:0 10px 10px 0;
         background:linear-gradient(to right,rgba(31,36,64,.22),rgba(31,36,64,.06) 4%,transparent 12%),var(--paper);
         box-shadow:4px 4px 0 #EADBB5,var(--shadow)}
+}
+
+/* Pager controls, shown by the script. */
+.book-controls:not([hidden]){display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.book-controls button{min-width:44px}
+.book-controls button:disabled{opacity:.4;cursor:default}
+.book-status{margin:0;min-width:11em;text-align:center}
+
+@media(max-width:799.98px){.book-status{order:-1;width:100%}}
+
+/* The turning leaf: a copy of the page, hinged on the spine. */
+ol.book>li.turn,ol.book>li.under{position:absolute;pointer-events:none}
+ol.book .face{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;container-type:inline-size}
+ol.book>li.under{display:flex;container-type:inline-size}
+ol.book>li.turn{z-index:2;transform-style:preserve-3d;transition:transform .5s ease-in-out;transform:perspective(2400px) rotateY(0deg)}
+ol.book>li.turn.next{transform-origin:left center}
+ol.book>li.turn.previous{transform-origin:right center}
+ol.book>li.turn.next.turning{transform:perspective(2400px) rotateY(-180deg)}
+ol.book>li.turn.previous.turning{transform:perspective(2400px) rotateY(180deg)}
+ol.book .face{backface-visibility:hidden}
+ol.book .face.back{transform:rotateY(180deg)}
+
+/* One page at a time: a short slide, no 3D. */
+ol.book>li.sheet.slide-next{animation:slide-next .25s ease-out}
+ol.book>li.sheet.slide-previous{animation:slide-previous .25s ease-out}
+@keyframes slide-next{from{transform:translateX(24px);opacity:0}}
+@keyframes slide-previous{from{transform:translateX(-24px);opacity:0}}
+
+@media(prefers-reduced-motion:reduce){
+    ol.book>li.sheet,ol.book>li.turn,ol.book .face{animation:none;transition:none;transform:none}
+    ol.book>li.turn,ol.book>li.under{display:none}
+}
+
+/* Paper gets the whole book: every sheet, as tall as its text. */
+@media print{
+    .book-controls:not([hidden]),ol.book>li.turn,ol.book>li.under{display:none}
+    ol.book{display:block;max-width:34rem}
+    ol.book>li.sheet,ol.book>li.sheet[hidden]{display:flex;visibility:visible;animation:none;margin-bottom:16px;break-inside:avoid}
+    ol.book .leaf{aspect-ratio:auto;overflow:visible;box-shadow:none}
 }

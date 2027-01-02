@@ -1,14 +1,15 @@
 @model BookViewModel
 @inject IStringLocalizer<Product> T
+@inject Microsoft.AspNetCore.Mvc.ViewFeatures.IFileVersionProvider Versions
 @{
     ViewData["Title"] = Model.Title;
     var productUrl = StoryLibraryViewModel.ProductUrl(Model.Id);
 }
 @section Head {
-    <link rel="stylesheet" href="@Url.Content("~/css/book.css")">
+    <link rel="stylesheet" href="@Versions.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/css/book.css"))">
 }
 @section Scripts {
-    <script src="@Url.Content("~/js/book.js")" defer></script>
+    <script src="@Versions.AddFileVersionToPath(Context.Request.PathBase, Url.Content("~/js/book.js"))" defer></script>
 }
 
 <p><a href="@productUrl" data-testid="book-back">@T["BookBack"]</a></p>
