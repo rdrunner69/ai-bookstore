@@ -1,46 +1,80 @@
-﻿namespace StoryTool.Tests;
+namespace StoryTool.Tests;
 
 // #86: on Windows another process can hold the draft for a moment, and the move over it is then refused.
+// The move is replaced here, so that the refusal is the same on every system.
 public sealed partial class WriteCommandTests
 {
-    [Fact]
-    public async Task Write_DraftHeldBrieflyDuringSave_RetriesAndExitsZero()
+    private Action<string, string>? _move;
+
+    [Theory]
+    [InlineData(typeof(IOException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    public async Task Write_MoveFailsAFewTimes_RetriesAndExitsZero(Type refusal)
     {
-        var release = Task.CompletedTask;
-        _writer.BeforeParagraph = draft =>
+        var refused = 0;
+        _move = (source, destination) =>
         {
-            if (draft.Paragraphs.Count > 0) return;
-            // No FileShare.Delete, so the draft cannot be replaced while this is open.
-            var held = new FileStream(Draft(), FileMode.Open, FileAccess.Read, FileShare.Read);
-            release = Task.Delay(100).ContinueWith(_ => held.Dispose(), TaskScheduler.Default);
+            if (refused < 3)
+            {
+                refused++;
+                throw (Exception)Activator.CreateInstance(refusal, "Refused.")!;
+            }
+
+            File.Move(source, destination, overwrite: true);
         };
 
         var code = await Write();
-        await release;
 
         Assert.True(code == 0, Console);
+        Assert.Equal(3, refused);
         Assert.Equal(3, ReadDraft(Draft()).Paragraphs.Count);
     }
 
-    // The retry is bounded: a draft that stays held is reported, and the saved draft is not damaged.
-    [Fact]
-    public async Task Write_DraftStaysHeld_ExitsOneAndKeepsTheDraft()
+    // The first save, of the outline, goes through; every attempt of the next one is refused.
+    [Theory]
+    [InlineData(typeof(IOException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    public async Task Write_MoveKeepsFailing_TriesSixTimesAndKeepsTheSavedDraft(Type refusal)
     {
-        FileStream? held = null;
-        _writer.BeforeParagraph = _ => held ??= new FileStream(Draft(), FileMode.Open, FileAccess.Read, FileShare.Read);
+        var saved = "";
+        var attempts = 0;
+        _move = (source, destination) =>
+        {
+            if (!File.Exists(destination))
+            {
+                File.Move(source, destination);
+                saved = File.ReadAllText(destination);
+                return;
+            }
 
-        int code;
-        try
-        {
-            code = await Write().WaitAsync(TimeSpan.FromSeconds(30));
-        }
-        finally
-        {
-            held?.Dispose();
-        }
+            attempts++;
+            throw (Exception)Activator.CreateInstance(refusal, "Refused.")!;
+        };
+
+        var code = await Write().WaitAsync(TimeSpan.FromSeconds(30));
 
         Assert.Equal(1, code);
+        Assert.Equal(6, attempts);
+        Assert.Equal(saved, File.ReadAllText(Draft()));
         Assert.Contains("--resume", Console);
-        Assert.Empty(ReadDraft(Draft()).Paragraphs);
+    }
+
+    // The temporary file holds the paragraph that was paid for.
+    [Theory]
+    [InlineData(typeof(IOException))]
+    [InlineData(typeof(UnauthorizedAccessException))]
+    public async Task Write_MoveKeepsFailing_KeepsTheTemporaryFileAndNamesIt(Type refusal)
+    {
+        _move = (source, destination) =>
+        {
+            if (File.Exists(destination)) throw (Exception)Activator.CreateInstance(refusal, "Refused.")!;
+            File.Move(source, destination);
+        };
+
+        var code = await Write().WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(1, code);
+        Assert.Single(ReadDraft(Draft() + ".tmp").Paragraphs);
+        Assert.Contains(Draft() + ".tmp", _err.ToString());
     }
 }

@@ -124,6 +124,7 @@ public sealed partial class WriteCommandTests : IDisposable
             ? Activator.CreateInstance(setupType!, _writer, new Genres(), outputFolder,
                 (IReadOnlyList<string>)[Library, Variants], new FixedClock())
             : null;
+        if (_move is not null && setup is WriteSetup real) setup = real with { Move = _move };
         var factory = Expression.Lambda(
             typeof(Func<>).MakeGenericType(setupType!), Expression.Constant(setup, setupType!)).Compile();
 
