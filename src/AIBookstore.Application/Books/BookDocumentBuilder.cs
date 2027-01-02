@@ -39,6 +39,15 @@ public sealed class BookDocumentBuilder : IBookDocumentBuilder
     /// <summary>Stands in for the child: reads well in a story of any language.</summary>
     public const string SampleName = "Kim";
 
+    private readonly IBookTextSource? _texts;
+
+    /// <summary>A book without printed sentences: the dedication and end pages stay empty.</summary>
+    public BookDocumentBuilder()
+    {
+    }
+
+    public BookDocumentBuilder(IBookTextSource texts) => _texts = texts;
+
     public BookDocumentResult Build(BookSource source)
     {
         try
@@ -52,7 +61,7 @@ public sealed class BookDocumentBuilder : IBookDocumentBuilder
         }
     }
 
-    private static BookDocumentResult Lay(BookSource source)
+    private BookDocumentResult Lay(BookSource source)
     {
         var story = source.Story;
         var paragraphs = StoryCleaner.Clean(story.Body, story.Title).Paragraphs;
@@ -65,11 +74,12 @@ public sealed class BookDocumentBuilder : IBookDocumentBuilder
 
         var show = Personalisation(source);
         var cover = CoverArt.For(source.StoryId);
+        var texts = _texts?.For(story.Language, source.DedicationKey, source.Translation);
         var sheets = plan.Pages
             .Select((page, index) => new BookSheet(
                 index + 1,
                 page.Kind,
-                show(page.Text).Split("\n\n", StringSplitOptions.RemoveEmptyEntries),
+                Paragraphs(page, show, texts),
                 page.HasPicture ? new BookImage.Drawing(cover.ForPage(index + 1)) : null))
             .ToList();
 
@@ -78,6 +88,15 @@ public sealed class BookDocumentBuilder : IBookDocumentBuilder
                 show(story.Title), story.Language, story.AgeGroup, source.IsDraft, cover, sheets),
             null);
     }
+
+    // The planner leaves the dedication and end pages empty; their sentences are printed, not personalised.
+    private static IReadOnlyList<string> Paragraphs(BookPage page, Func<string, string> show, BookTexts? texts) =>
+        page.Kind switch
+        {
+            BookPageKind.Dedication => texts?.Dedication is { } dedication ? [dedication] : [],
+            BookPageKind.End => texts?.Imprint ?? [],
+            _ => show(page.Text).Split("\n\n", StringSplitOptions.RemoveEmptyEntries)
+        };
 
     // Classics are shown as written; a template never shows its tokens.
     private static Func<string, string> Personalisation(BookSource source)

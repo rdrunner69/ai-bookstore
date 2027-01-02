@@ -1,0 +1,32 @@
+@model BookViewModel
+@inject IStringLocalizer<Product> T
+@{
+    ViewData["Title"] = Model.Title;
+    var productUrl = StoryLibraryViewModel.ProductUrl(Model.Id);
+}
+@section Head {
+    <link rel="stylesheet" href="@Url.Content("~/css/book.css")">
+}
+@section Scripts {
+    <script src="@Url.Content("~/js/book.js")" defer></script>
+}
+
+<p><a href="@productUrl" data-testid="book-back">@T["BookBack"]</a></p>
+<h1 class="book-heading">@Model.Title</h1>
+@if (Model.IsDraft)
+{
+    <p><span class="tag">@T["DraftMark"]</span></p>
+}
+@await Html.PartialAsync("_TranslationNotice", Model.Translation)
+
+@if (Model.Document is { } document)
+{
+    @await Html.PartialAsync("_Book", document)
+}
+else
+{
+    <div class="card">
+        <p data-testid="book-unavailable">@T["BookUnavailable"]</p>
+        <p><a class="btn" href="@(productUrl + "/pages/1")" data-testid="book-read-link">@T["ReadStory"]</a></p>
+    </div>
+}

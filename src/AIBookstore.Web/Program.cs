@@ -39,6 +39,7 @@ builder.Services.AddStoryCatalog(
     variantPath: builder.Configuration["Stories:VariantPath"] is { Length: > 0 } variants
         ? Path.GetFullPath(variants, builder.Environment.ContentRootPath)
         : null);
+builder.Services.AddBooks();
 builder.Services.AddLocalization(o => o.ResourcesPath = "Resources");
 builder.Services.AddControllersWithViews();
 
@@ -94,6 +95,9 @@ if (!development)
     app.UseHsts();
     app.UseHttpsRedirection();
 }
+
+// wwwroot holds the book style and script.
+app.UseStaticFiles();
 
 if (accounts)
 {

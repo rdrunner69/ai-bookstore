@@ -52,4 +52,7 @@
   <data name="ReadStory" xml:space="preserve"><value>Read page by page</value></data>
   <data name="TranslationFallback" xml:space="preserve"><value>This story has not been translated yet. You are reading the original.</value></data>
   <data name="TranslationMachine" xml:space="preserve"><value>Machine translated, not yet reviewed.</value></data>
+  <data name="SeeAsBook" xml:space="preserve"><value>See as book</value></data>
+  <data name="BookBack" xml:space="preserve"><value>Back to the story</value></data>
+  <data name="BookUnavailable" xml:space="preserve"><value>This story does not fit any book size. You can read it page by page.</value></data>
 </root>

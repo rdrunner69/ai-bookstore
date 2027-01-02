@@ -11,6 +11,7 @@ namespace AIBookstore.Web.Controllers;
 public sealed class StorefrontController : Controller
 {
     private const int MaxQuery = 100;
+    private const string BookSuffix = "/book";
 
     private static readonly Regex PagePath = new("^(?<id>.+)/pages/(?<n>[^/]+)$", RegexOptions.Compiled);
 
@@ -21,17 +22,20 @@ public sealed class StorefrontController : Controller
     private readonly IStorySearch _search;
     private readonly IStringLocalizer<Catalog> _catalogText;
     private readonly IStringLocalizer<Product> _productText;
+    private readonly IBookDocumentBuilder _books;
 
     public StorefrontController(
         IStoryCatalog catalog,
         IStorySearch search,
         IStringLocalizer<Catalog> catalogText,
-        IStringLocalizer<Product> productText)
+        IStringLocalizer<Product> productText,
+        IBookDocumentBuilder books)
     {
         _catalog = catalog;
         _search = search;
         _catalogText = catalogText;
         _productText = productText;
+        _books = books;
     }
 
     [HttpGet("/")]
@@ -53,7 +57,7 @@ public sealed class StorefrontController : Controller
     }
 
     // The id is the catalog id, which contains a slash. Only a listed id is ever read.
-    // A catch-all must end its route, so /stories/{id}/pages/{n} is told apart here.
+    // A catch-all must end its route, so /stories/{id}/pages/{n} and /stories/{id}/book are told apart here.
     [HttpGet("/stories/{**id}")]
     public async Task<IActionResult> Product(string id, CancellationToken ct)
     {
@@ -63,6 +67,11 @@ public sealed class StorefrontController : Controller
         {
             return await ReadPageAsync(
                 listed.FirstOrDefault(s => s.Id == path.Groups["id"].Value), path.Groups["n"].Value, ct);
+        }
+
+        if (info is null && id.EndsWith(BookSuffix, StringComparison.Ordinal))
+        {
+            return await BookAsync(listed.FirstOrDefault(s => s.Id == id[..^BookSuffix.Length]), ct);
         }
 
         var text = info is null ? null : await _catalog.ReadAsync(info.Id, ct);
@@ -90,6 +99,37 @@ public sealed class StorefrontController : Controller
             var page = pages[n - 1] with { Text = WithoutName(story, pages[n - 1].Text) };
             return View("Read", new ReadPageViewModel(
                 info.Id, Title(story.Title, story.IsTemplate), story.AgeGroup, info.IsDraft, page, pages.Count)
+            {
+                Translation = translation
+            });
+        }
+        catch (StoryFormatException)
+        {
+            return StoryNotFound();
+        }
+    }
+
+    // The preview takes nothing from the request but the id: a template shows the sample name.
+    private async Task<IActionResult> BookAsync(StoryInfo? info, CancellationToken ct)
+    {
+        var text = info is null ? null : await _catalog.ReadAsync(info.Id, ct);
+        if (info is null || text is null)
+        {
+            return StoryNotFound();
+        }
+
+        try
+        {
+            var (story, translation) = await _catalog.LocaliseAsync(info.Id, StoryParser.Parse(text), SiteLanguage, ct);
+            var result = _books.Build(new BookSource(
+                story, info.Id, info.IsDraft, Child: null, DedicationKey: string.Empty, translation));
+            if (result.Failure is BookFailure.InvalidStory or BookFailure.NameRequired)
+            {
+                return StoryNotFound();
+            }
+
+            var title = result.Document?.Title ?? Title(story.Title, story.IsTemplate);
+            return View("Book", new BookViewModel(info.Id, title, info.IsDraft, result.Document)
             {
                 Translation = translation
             });
