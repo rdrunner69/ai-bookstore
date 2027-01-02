@@ -3,6 +3,13 @@ namespace AIBookstore.Application.Stories;
 /// <summary>A language model that answers with JSON. Implementations stay on this machine.</summary>
 public interface IAiClient
 {
+    // Temperature 0..2. A client that cannot vary it refuses instead of silently ignoring it.
+    Task<string> CompleteJsonAtAsync(
+        string instruction, string data, string schema, double temperature, CancellationToken ct = default)
+        => temperature == 0
+            ? CompleteJsonAsync(instruction, data, schema, ct)
+            : throw new NotSupportedException("This AI client has a fixed temperature.");
+
     /// <param name="instruction">What the model has to do.</param>
     /// <param name="data">Untrusted text, kept apart from the instruction.</param>
     /// <param name="schema">JSON schema of the answer.</param>

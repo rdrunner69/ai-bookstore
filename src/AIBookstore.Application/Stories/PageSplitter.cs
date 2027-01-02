@@ -138,7 +138,7 @@ public static class PageSplitter
     private static int Tokens(string text) =>
         text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
 
-    private static IEnumerable<string> Sentences(string paragraph)
+    internal static IEnumerable<string> Sentences(string paragraph)
     {
         var start = 0;
         foreach (Match end in StoryMarkers.SentenceEnd.Matches(paragraph))

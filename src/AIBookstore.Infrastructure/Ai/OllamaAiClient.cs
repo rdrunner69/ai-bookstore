@@ -19,9 +19,19 @@ public sealed class OllamaAiClient : IAiClient
         _contextSize = contextSize;
     }
 
-    public async Task<string> CompleteJsonAsync(
+    public Task<string> CompleteJsonAsync(
         string instruction, string data, string schema, CancellationToken ct = default)
+        => CompleteJsonAtAsync(instruction, data, schema, 0, ct);
+
+    public async Task<string> CompleteJsonAtAsync(
+        string instruction, string data, string schema, double temperature, CancellationToken ct = default)
     {
+        // Written this way round so that NaN is refused too.
+        if (!(temperature >= 0 && temperature <= 2))
+        {
+            throw new ArgumentOutOfRangeException(nameof(temperature), "Temperature is 0 to 2.");
+        }
+
         using var format = JsonDocument.Parse(schema);
         var request = new
         {
@@ -35,7 +45,7 @@ public sealed class OllamaAiClient : IAiClient
             stream = false,
             think = false,
             // A looping answer ends here and is refused, instead of running into the timeout.
-            options = new { temperature = 0, num_ctx = _contextSize, num_predict = _contextSize / 2 }
+            options = new { temperature, num_ctx = _contextSize, num_predict = _contextSize / 2 }
         };
 
         using var response = await _http.PostAsJsonAsync("api/chat", request, ct);
