@@ -95,6 +95,10 @@ internal static class Writer
     public static async Task<StoryDraft> WriteNext(object writer, StoryDraft draft, CancellationToken ct = default)
         => (StoryDraft)await Call(writer, "WriteNextParagraphAsync", draft, ct);
 
+    // Slice 3f: the review method and its finding type are reached by name.
+    public static Task<object> Review(object writer, StoryDraft draft, CancellationToken ct = default)
+        => Call(writer, "ReviewAsync", draft, ct);
+
     private static async Task<object> Call(object writer, string name, object argument, CancellationToken ct)
     {
         var method = writer.GetType().GetMethod(name, [argument.GetType(), typeof(CancellationToken)]);

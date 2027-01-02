@@ -63,7 +63,7 @@ public interface IStoryWriter
     // Writes exactly the next unwritten paragraph and returns a new draft. The input is not changed.
     Task<StoryDraft> WriteNextParagraphAsync(StoryDraft draft, CancellationToken ct = default);
 
-    // One call at temperature 0. Findings are warnings for the human reviewer; text is not changed.
+    // Temperature 0; a long story is reviewed in parts. Findings are warnings; text is not changed.
     Task<IReadOnlyList<ReviewFinding>> ReviewAsync(StoryDraft draft, CancellationToken ct = default);
 
     // No model call. Renders the file text and runs BookPlanner for the requested size.
@@ -78,6 +78,15 @@ public interface IStoryGenreCatalog
 ```
 
 The caller loops `while (!draft.IsComplete)` and may save the draft after each step. That gives resume, progress and cancellation without a storage dependency.
+
+`ReviewAsync` keeps each call (instruction and data) within 12,000 characters. A story that fits is one call. A longer one is split between paragraphs, which keep their numbers:
+
+- each call says "part k of n";
+- every part but the last is told not to report open threads or loose ends;
+- later parts carry the summaries of the first event and of the one just before the part, each cut to 200 characters, and none still to come;
+- a part that stays unreadable loses only its own findings; one `review_unavailable` finding is added.
+
+Limit: the last part does not see threads opened in the parts between, so the human reviewer has to check those.
 
 ## 6. Models (records, immutable)
 
@@ -197,13 +206,13 @@ Throws if the draft is not complete. Renders `TITLE`, `TAGS` (genre and interest
 
 ## 9. Retry and errors
 
-- Every model call has **at most 2 attempts** (skeleton, each beat, each paragraph). The second carries the concrete fault codes, for example `too_long: 52 words, limit 34`.
+- Every model call has **at most 2 attempts** (skeleton, each beat, each paragraph, each review part). The second carries the concrete fault codes, for example `too_long: 52 words, limit 34`.
 - Temperature: `StoryWriterOptions.CreativeTemperature` (default 0.7) for outline and paragraphs, on both attempts; 0 for review.
 - Second failure: `StoryWritingException(reason, stage, eventId?, paragraphIndex?)`. It carries no story text or model output, like `TemplateProposalException`.
 - An empty reply (unreadable or cut off) counts as a failed attempt.
 - `HttpRequestException` and timeouts are not retried; they propagate. Cancellation propagates and is never counted as an attempt.
 - A failed paragraph leaves the input draft unchanged, so the caller can call again.
-- Review is best effort: after two unreadable replies it returns one `review_unavailable` finding.
+- Review is best effort: after two unreadable replies for a call it adds one `review_unavailable` finding. The second attempt says the first was rejected (`unreadable_reply`).
 - Logging: stage, attempt, reason code, duration. Never prompt, story or reply.
 
 Cost: about 15 paragraph calls for a small preschool book, up to about 150 for 64 pages at `age15-18`.
