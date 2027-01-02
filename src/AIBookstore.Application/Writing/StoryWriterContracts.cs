@@ -8,6 +8,9 @@ public interface IStoryWriter
 
     // Writes exactly the next unwritten paragraph and returns a new draft. The input is not changed.
     Task<StoryDraft> WriteNextParagraphAsync(StoryDraft draft, CancellationToken ct = default);
+
+    // Renders a complete draft as a template story with its book plan.
+    Task<WrittenStory> Finish(StoryDraft draft, CancellationToken ct = default);
 }
 
 public interface IStoryGenreCatalog
